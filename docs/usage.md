@@ -28,7 +28,7 @@ python3 -m reportcheck check data.csv report.md --contract contract.json --out r
 
 ## 使用 Agent
 
-规则对应不上的数字可以交给 Agent，需要自己的 Anthropic API 密钥：
+规则对应不上或漏掉的数字可以交给 Agent，需要自己的 Anthropic API 密钥：
 
 ```bash
 read -rsp "API key: " ANTHROPIC_API_KEY; export ANTHROPIC_API_KEY

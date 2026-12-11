@@ -5,7 +5,7 @@
 
 Tools:
   check_report    rules only, on this machine: every number, its verdict, calculation and source cells.
-  recheck_report  the same, then the agent (tools/agent_v5.py) for the numbers the rules could not map.
+  recheck_report  the same, then the agent (tools/agent_v6.py) for the numbers the rules could not map or skipped.
                   Needs ANTHROPIC_API_KEY in the server's environment; max_usd caps the spend.
 
 Plain JSON-RPC 2.0, one message per line; no dependencies beyond this repository.

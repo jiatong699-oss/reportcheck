@@ -37,7 +37,6 @@ export type EngineOp =
   | 'agent_plan'
   | 'agent_next'
   | 'agent_finish'
-  | 'qa_next'
   | 'agent_labels'
   | 'ask_next'
   | 'summary_next'

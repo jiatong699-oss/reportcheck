@@ -12,7 +12,6 @@ type Msg = {
     | 'agent_plan'
     | 'agent_next'
     | 'agent_finish'
-    | 'qa_next'
     | 'agent_labels'
     | 'ask_next'
     | 'summary_next'
@@ -67,8 +66,8 @@ ctx.onmessage = async (e: MessageEvent<Msg>) => {
     if (op === 'init') out = rcweb.info();
     else if (op === 'draft') out = rcweb.draft_contract(e.data.csv);
     else if (op === 'prepare') out = rcweb.prepare(e.data.csv, e.data.report, e.data.contract);
-    else if (op === 'run') out = rcweb.run(e.data.csv, e.data.report, e.data.contract);
-    else if (op === 'agent_plan') out = rcweb.agent_plan(e.data.csv, e.data.report, e.data.contract);
+    else if (op === 'run') out = rcweb.check_report(e.data.csv, e.data.report, e.data.contract);
+    else if (op === 'agent_plan') out = rcweb.agent_plan(e.data.csv, e.data.report, e.data.contract, e.data.ids ?? 'null');
     else if (op === 'agent_next') out = rcweb.agent_next(e.data.claim, e.data.answers, e.data.done ?? '{}');
     else if (op === 'agent_finish') out = rcweb.agent_finish(e.data.resolutions);
     else if (op === 'agent_labels') out = rcweb.agent_labels(e.data.claim);
@@ -87,8 +86,6 @@ ctx.onmessage = async (e: MessageEvent<Msg>) => {
     else if (op === 'book_start') out = rcweb.book_start(e.data.report);
     else if (op === 'book_next')
       out = rcweb.book_next(e.data.report, e.data.result, e.data.tables, e.data.ids, e.data.spans, e.data.answers);
-    else if (op === 'qa_next')
-      out = rcweb.qa_next(e.data.csv, e.data.report, e.data.contract, e.data.result, e.data.claim, e.data.question, e.data.answers);
     else out = rcweb.value_matches(e.data.csv, e.data.contract, e.data.result);
     ctx.postMessage({ id, result: JSON.parse(out) });
   } catch (err) {

@@ -15,7 +15,7 @@ function sampleFile() {
   execFileSync(process.env.PYTHON || 'python', ['-B', path.join(root, 'tools/relay_allowlist.py'), '--sample', file], { stdio: 'inherit' });
   return file;
 }
-const sample = JSON.parse(fs.readFileSync(sampleFile(), 'utf8'));
+const { agent: sample, question } = JSON.parse(fs.readFileSync(sampleFile(), 'utf8'));
 const kv = () => {
   const m = new Map();
   return {
@@ -58,7 +58,23 @@ check(
   })) === 'not_allowed',
 );
 check('other model is refused', (await shapeProblem({ ...sample, model: 'other' })) === 'model');
-check('extra field is refused', (await shapeProblem({ ...sample, tools: [] })) === 'unexpected_field');
+check('extra field is refused', (await shapeProblem({ ...sample, tool_choice: { type: 'auto' } })) === 'unexpected_field');
+check('tools cannot be added to another request', (await shapeProblem({ ...sample, tools: question.tools })) === 'format');
+
+// A question is a conversation with tools.
+const said = question.messages;
+const talk = (messages) => shapeProblem({ ...question, messages });
+check('a question with tool results passes', (await shapeProblem(question)) === null && said.length === 3);
+check('a first question passes', (await talk(said.slice(0, 1))) === null);
+check('a changed tool is refused', (await shapeProblem({ ...question, tools: question.tools.slice(1) })) === 'not_allowed');
+check('a conversation may not end with the model', (await talk(said.slice(0, 2))) === 'messages');
+check('a conversation has a length limit', (await talk([said[0], ...Array(6).fill(said.slice(1)).flat()])) === 'messages');
+check(
+  'other content is refused',
+  (await talk([{ role: 'user', content: [{ type: 'image' }] }])) === 'messages' &&
+    (await talk([said[0], said[1], { role: 'user', content: [{ type: 'document' }] }])) === 'messages' &&
+    (await talk([said[0], { role: 'system', content: 'x' }, said[2]])) === 'messages',
+);
 check('large output is refused', (await shapeProblem({ ...sample, max_tokens: 64000 })) === 'max_tokens');
 check(
   'off without key',

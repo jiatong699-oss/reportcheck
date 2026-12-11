@@ -175,19 +175,3 @@ class BrowserBridgeTests(TestCase):
         self.assertEqual(bad, {'error': 'invalid_model_response_schema'})
         result = json.loads(rcweb.agent_finish('{}'))
         self.assertEqual(result['summary']['claims'], plan['claims_total'])
-
-    def test_free_question_must_cite_lines_it_has_seen(self):
-        sample = json.loads((ROOT / 'site/src/samples/samples.json').read_bytes())['samples'][0]
-        csv, text, contract = sample['csv'].encode(), sample['report'].encode(), json.dumps(sample['contract'])
-        result = json.loads(rcweb.run(csv, text, contract))
-        claim = next(f['claim_id'] for f in result['findings'] if f.get('steps'))
-        args = (csv, text, contract, json.dumps(result), claim, 'Where does this come from?')
-        unseen = json.loads(rcweb.qa_next(*args, json.dumps([{'action': 'answer', 'text': 'x', 'lines': [999]}])))['ok']
-        self.assertEqual(unseen['history'][0]['result']['error'], 'cited_lines_not_seen')
-        evidence = json.loads(rcweb.qa_next(*args, json.dumps([{'action': 'evidence'}])))['ok']
-        lines = [c['line'] for c in evidence['history'][0]['result']['cells'] if c['line'] is not None]
-        done = json.loads(
-            rcweb.qa_next(*args, json.dumps([{'action': 'evidence'}, {'action': 'answer', 'text': 'From the cells.', 'lines': lines}]))
-        )['ok']
-        self.assertEqual(done['answer'], {'text': 'From the cells.', 'lines': sorted(set(lines))})
-        self.assertEqual(json.loads(rcweb.qa_next(*args[:5], ' ', '[]')), {'error': 'qa_question_invalid'})

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Check your own report with rules + agent v5, on your machine, with your own Anthropic key.
+"""Check your own report with rules + agent v6, on your machine, with your own Anthropic key.
 
     read -rsp "API key: " ANTHROPIC_API_KEY; export ANTHROPIC_API_KEY
     python3 tools/agent_check.py --csv data.csv --report report.md --contract contract.json --out result
     unset ANTHROPIC_API_KEY
 
-The rules check every number first; the numbers they cannot tie to the data go to the agent
-(tools/agent_v5.py), one after another in report order, each answer becoming context for the next; it may test
-candidate readings, and the program says only whether each agrees with the reported number.
+The rules check every number first; the numbers they cannot tie to the data, and the ones they skip
+(tools/agent_report.py), go to the agent one after another in report order, each answer becoming context for the
+next; it may test candidate readings, and the program says only whether each agrees with the reported number.
 The agent receives the sentence with every number masked plus column and value names, never a data
 value. The program reads the cells, calculates (including totals and shares) and decides.
 Writes result.json, findings.csv, evidence.html and agent-log.json.
@@ -27,21 +27,9 @@ for path in (ROOT, ROOT / 'tools'):
         sys.path.insert(0, str(path))
 from reportcheck.common import CheckError, atomic_write, canonical, read_json  # noqa: E402
 import agent_v5 as agent  # noqa: E402
+from agent_report import Report  # noqa: E402
 
 PRICES = (Fraction(4), Fraction(20))  # USD per million tokens, claude-opus-5-5
-
-
-def _targeted(claim, text):
-    from reportcheck.common import codepoint
-
-    start, end = codepoint(text, claim['location']['start']), codepoint(text, claim['location']['end'])
-    ctx = claim.get('context') or ''
-    i = text.find(ctx) if ctx else -1
-    while i >= 0:
-        if i <= start and end <= i + len(ctx):
-            return {**claim, 'context': ctx[: start - i] + '<target>' + text[start:end] + '</target>' + ctx[end - i :]}
-        i = text.find(ctx, i + 1)
-    return claim
 
 
 RETRIES = 2
@@ -144,7 +132,6 @@ class Caller:
 
 
 def run(csv_path, report_path, contract_path, out, key, max_usd='1', post=None, log=print, sleep=None):
-    from reportcheck.engine import check
     from reportcheck.exports import export_files
     from reportcheck.parser import dataset, report
 
@@ -156,53 +143,57 @@ def run(csv_path, report_path, contract_path, out, key, max_usd='1', post=None, 
     out = Path(out)
     if out.exists():
         raise CheckError('output_exists')
-    rules = check(data, text, contract)
+    task = Report(data, text, contract)
     caller = Caller(key, max_usd, post, sleep)
-    pending = agent.plan(rules)
-    log(f'{len(rules["claims"])} numbers; the rules could not map {len(pending)}, which go to the agent.')
+    claims = task.claims()
+    pending = task.pending()
+    log(f'{len(claims)} numbers; the rules could not settle {len(pending)}, which go to the agent.')
     episodes = []
     traces = {}
     failed = {}
 
-    def call_for(index):
-        claim = rules['claims'][index]
-        trace = traces.setdefault(claim['claim_id'], [])
+    def call_for(claim_id):
+        trace = traces.setdefault(claim_id, [])
 
         def call(payload):
             try:
                 answer = caller(payload)
             except RequestFailed as exc:
                 # This number stays open with the reason; the ones after it are still checked.
-                failed[claim['claim_id']] = str(exc)
+                failed[claim_id] = str(exc)
                 return {'action': 'unresolved', 'reason': 'request_failed'}
             trace.append(answer)
             return answer
 
         return call
 
-    def on_episode(claim, outcome):
-        why = failed.get(claim['claim_id'])
+    done = {}
+    for claim_id in pending:
+        stop = False
+        try:
+            mapping, outcome = agent.run_episode(task.env(claim_id, done), call_for(claim_id))
+            if mapping:
+                done[claim_id] = outcome['mapping'] = mapping
+        except CheckError as exc:
+            stop = exc.code in ('agent_check_budget_reached', FAILING)
+            if not stop and traces.get(claim_id) is not None:
+                raise
+            outcome = {'end': 'stopped' if stop else 'preflight', 'error': exc.code}
+        why = failed.get(claim_id)
         if why:
             outcome = {**outcome, 'end': 'request_failed', 'error': why}
-        log(f'  {claim["literal"]}: {outcome["end"]}{f" ({why})" if why else ""} after {outcome.get("calls", 0)} call(s)')
-        episodes.append(
-            {'claim_id': claim['claim_id'], 'literal': claim['literal'], **outcome, 'actions': traces.get(claim['claim_id'], [])}
-        )
+        literal = claims[claim_id]['literal']
+        log(f'  {literal}: {outcome["end"]}{f" ({why})" if why else ""} after {outcome.get("calls", 0)} call(s)')
+        episodes.append({'claim_id': claim_id, 'literal': literal, **outcome, 'actions': traces.get(claim_id, [])})
+        if stop:
+            break
 
-    result, _ = agent.run_report(
-        data,
-        text,
-        contract,
-        call_for,
-        on_episode=on_episode,
-        claim_for=lambda c: _targeted(c, text),
-        stop_on=('agent_check_budget_reached', FAILING),
-    )
+    result = task.finish(done)
     out.mkdir(parents=True)
     atomic_write(out / 'result.json', canonical(result))
     export_files(out, result)
     summary = {
-        'rules_only': {k: rules['summary'][k] for k in ('match', 'mismatch', 'unresolved')},
+        'rules_only': {k: task.start['summary'][k] for k in ('match', 'mismatch', 'unresolved')},
         'rules_agent': {k: result['summary'][k] for k in ('match', 'mismatch', 'unresolved')},
         'agent_episodes': len(episodes),
         'request_failed': failed,

@@ -41,7 +41,7 @@ const cases = JSON.parse(fs.readFileSync(path.join(root, '../bench/realworld/man
 });
 const open = (c) => {
   const plan = JSON.parse(rcweb.agent_plan(c.csv, c.report, c.contract)).ok.claims;
-  const claims = JSON.parse(rcweb.run(c.csv, c.report, c.contract)).claims;
+  const claims = JSON.parse(rcweb.check_report(c.csv, c.report, c.contract)).claims;
   return { claims, queue: plan.filter((x) => !x.blocked).map((x) => x.claim_id) };
 };
 const engine = {
@@ -213,13 +213,18 @@ for (const id of ['ons-cpi-2026-09', 'abs-lf-2026-09', 'hk-csd-cpi-2026-09-zh'])
   const { claims, queue } = open(ons);
   const waits = waitsFor(claims, queue);
   const at = Object.fromEntries(claims.map((c) => [c.claim_id, c]));
+  const ruled = queue.filter((q) => !at[q].source);
   check(
     'numbers of one sentence wait for each other',
-    queue.every((b, i) => queue.slice(0, i).every((a) => at[a].context !== at[b].context || waits.get(b).includes(a))),
+    ruled.every((b, i) => ruled.slice(0, i).every((a) => at[a].context !== at[b].context || waits.get(b).includes(a))),
+  );
+  check(
+    'numbers the rules skipped wait for none',
+    ruled.length < queue.length && queue.every((b) => (at[b].source ? !waits.get(b).length : waits.get(b).every((a) => !at[a].source))),
   );
   check(
     'distant numbers do not',
-    queue.some((b, i) => i > 0 && !waits.get(b).length),
+    ruled.some((b, i) => i > 0 && !waits.get(b).length),
   );
 }
 

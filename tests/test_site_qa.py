@@ -1,5 +1,5 @@
 """Questions about a checked report (site/engine-py/rcqa.py): where a number comes from, how it is calculated, the
-report text, the data, and other reports on this device. The model is scripted; no network."""
+report text, the data, and other reports on this device, through tool calls. The model is scripted; no network."""
 
 import json
 import sys
@@ -15,6 +15,12 @@ import rcweb  # noqa: E402
 from reportcheck.common import CheckError  # noqa: E402
 
 
+def turn(*calls):
+    """One reply as the API returns it: thinking first, then the tool calls."""
+    used = [{'type': 'tool_use', 'id': f'toolu_{i}', 'name': name, 'input': given} for i, (name, given) in enumerate(calls)]
+    return [{'type': 'thinking', 'thinking': '', 'signature': 'c2ln'}, *used]
+
+
 class ReportQuestionTests(TestCase):
     def setUp(self):
         sample = json.loads((ROOT / 'site/src/samples/samples.json').read_bytes())['samples'][0]
@@ -24,8 +30,8 @@ class ReportQuestionTests(TestCase):
             [{'title': 'Annual services review', 'claims': 7, 'match': 7, 'mismatch': 0, 'unresolved': 0, 'mismatches': []}]
         )
 
-    def ask(self, answers, question='Where does 720 come from?', focus=''):
-        out = json.loads(rcweb.ask_next(self.csv, self.text, self.contract, self.result, focus, question, json.dumps(answers), self.others))
+    def ask(self, turns, question='Where does 720 come from?', focus=''):
+        out = json.loads(rcweb.ask_next(self.csv, self.text, self.contract, self.result, focus, question, json.dumps(turns), self.others))
         self.assertIn('ok', out, out)
         return out['ok']
 
@@ -69,33 +75,77 @@ class ReportQuestionTests(TestCase):
         self.assertTrue(any(p['claims'] for p in passages))
         self.assertEqual(env.other_checks()['checks'][0]['title'], 'Annual services review')
 
-    def test_the_answer_may_cite_only_lines_a_tool_showed(self):
-        first = self.ask([])
-        self.assertIn('request', first)
-        body = json.loads(first['request'])
-        self.assertEqual(body['system'], rcqa.REPORT_SYSTEM)
-        self.assertEqual(json.loads(body['messages'][0]['content'])['other_checks_on_this_device'], 1)
-        unseen = self.ask([{'action': 'answer', 'text': 'Line 5.', 'claims': [], 'lines': [5]}])
-        self.assertEqual(unseen['history'][-1]['result']['error'], 'cited_lines_not_seen')
-        done = self.ask(
-            [
-                {'action': 'find_value', 'number': '720'},
-                {'action': 'answer', 'text': 'Line 5, orders, Coastal Q2.', 'claims': [], 'lines': [5]},
-            ]
-        )
-        self.assertTrue(done['done'])
-        self.assertEqual(done['answer']['lines'], [5])
+    def test_the_first_request_offers_the_tools(self):
+        first = json.loads(self.ask([])['request'])
+        self.assertEqual(first['system'], rcqa.SYSTEM)
+        self.assertEqual([t['name'] for t in first['tools']], list(rcqa.TOOLS))
+        self.assertTrue(all(t['strict'] and t['input_schema']['additionalProperties'] is False for t in first['tools']))
+        self.assertNotIn('tool_choice', first)
+        self.assertEqual(json.loads(first['messages'][0]['content'])['other_checks_on_this_device'], 1)
+        self.assertTrue(all(hasattr(rcqa.ReportEnv, name) for name in rcqa.TOOLS if name not in rcqa.FINAL))
 
-    def test_requests_stay_within_the_relay_limit(self):
-        steps = [
-            {'action': 'overview'},
-            {'action': 'find_value', 'number': '720'},
-            {'action': 'search_report', 'text': 'orders'},
-            {'action': 'aggregate', 'operation': 'sum', 'column': 'orders', 'filters': []},
-            {'action': 'other_checks'},
-        ]
-        last = self.ask(steps)
-        self.assertLess(len(last['request']), 64000)
+    def test_several_tools_in_one_turn_are_answered_together(self):
+        first = turn(
+            ('find_value', {'number': '720'}), ('aggregate', {'operation': 'sum', 'column': 'orders', 'filters': []}), ('overview', {})
+        )
+        out = self.ask([first])
+        question, reply, results = json.loads(out['request'])['messages']
+        self.assertEqual((question['role'], reply), ('user', {'role': 'assistant', 'content': first}))
+        self.assertEqual([r['tool_use_id'] for r in results['content']], [b['id'] for b in first if b['type'] == 'tool_use'])
+        self.assertEqual(json.loads(results['content'][0]['content'])['cells'][0]['line'], 5)
+        self.assertEqual([h['call']['action'] for h in out['history']], ['find_value', 'aggregate', 'overview'])
+
+    def test_a_conversation_only_grows(self):
+        """The model's thinking is valid only after exactly the messages it was written for."""
+        turns = [turn(('rows', {'filters': [{'value': 'Q2', 'column': 'quarter'}]})), turn(('overview', {})), turn(('other_checks', {}))]
+        before = None
+        for n in range(len(turns) + 1):
+            body = self.ask(turns[:n])['request']
+            grown = body[: body.rindex(']}')]
+            self.assertTrue(before is None or grown.startswith(before))
+            before = grown
+        self.assertIn('{"value":"Q2","column":"quarter"}', before)  # key order as received
+
+    def test_the_answer_may_cite_only_lines_a_tool_showed(self):
+        answer = ('answer', {'text': 'Line 5, orders, Coastal Q2.', 'claims': [], 'lines': [5]})
+        unseen = self.ask([turn(answer)])
+        self.assertEqual(unseen['history'][-1]['result']['error'], 'cited_lines_not_seen')
+        result = json.loads(unseen['request'])['messages'][-1]['content'][0]
+        self.assertTrue(result['is_error'])
+        # Looked up and cited in one turn: the model had not seen the line when it wrote the answer.
+        self.assertNotIn('done', self.ask([turn(('find_value', {'number': '720'}), answer)]))
+        done = self.ask([turn(('find_value', {'number': '720'})), turn(answer)])
+        self.assertEqual((done['done'], done['calls'], done['answer']['lines']), (True, 2, [5]))
+
+    def test_unusable_calls_come_back_as_errors(self):
+        out = self.ask([turn(('rows', {'filters': 'Q2'}), ('drop_table', {}), ('calc', {'expression': '1/0'}))])
+        self.assertEqual([h['result']['error'] for h in out['history']], ['invalid_input', 'unknown_tool', 'calc_division_by_zero'])
+        for bad in ({'action': 'overview'}, [], [{'type': 'tool_use', 'name': 'overview'}]):
+            reply = rcweb.ask_next(self.csv, self.text, self.contract, self.result, '', 'q', json.dumps([bad]), self.others)
+            self.assertEqual(json.loads(reply), {'error': 'invalid_model_response_schema'})
+
+    def test_plain_text_is_asked_to_use_the_answer_tool_and_the_turns_end(self):
+        text = [{'type': 'text', 'text': 'It comes from line 5.'}]
+        self.assertEqual(json.loads(self.ask([text])['request'])['messages'][-1]['content'], [{'type': 'text', 'text': rcqa.NO_CALL}])
+        last = json.loads(self.ask([text] * (rcqa.MAX_TURNS - 1))['request'])
+        self.assertEqual(last['messages'][-1]['content'][-1]['text'], rcqa.LAST_TURN)
+        over = self.ask([text] * rcqa.MAX_TURNS)
+        self.assertEqual((over['done'], over['answer'], over['calls']), (True, None, rcqa.MAX_TURNS))
+
+    def test_only_numbers_the_rules_could_not_map_are_checked_again(self):
+        findings = json.loads(self.result)['findings']
+        open_ids = [f['claim_id'] for f in findings if f['reason_code'] == 'mapping_ambiguous']
+        settled = next(f['claim_id'] for f in findings if f['verdict'] == 'match')
+        refused = self.ask([turn(('recheck', {'text': 'x', 'claims': [settled]}))])
+        self.assertEqual(refused['history'][-1]['result']['error'], 'recheck_needs_mapping_ambiguous_claims')
+        done = self.ask([turn(('recheck', {'text': 'x', 'claims': [settled, *open_ids]}))])
+        self.assertEqual((done['answer']['kind'], done['answer']['claims']), ('recheck', open_ids))
+
+    def test_reading_stops_before_the_relay_limit(self):
+        everything = turn(*[('overview', {}), ('rows', {'filters': []}), ('search_report', {'text': 'e'}), ('other_checks', {})] * 6)
+        out = self.ask([everything] * (rcqa.MAX_TURNS - 1))
+        self.assertEqual(out['history'][-1]['result']['error'], 'reading_limit_reached_answer_now')
+        self.assertLess(len(out['request']), 96000)
 
     def test_question_is_required(self):
         with self.assertRaises(CheckError):

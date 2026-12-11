@@ -22,10 +22,11 @@ export const REQUEST_LIMIT = 80;
 /** Numbers in a row that fail for a passing reason before the rest is left for later. */
 export const GIVE_UP = 3;
 
-type ClaimLike = { claim_id: string; context: string; neighbor_sentence?: string };
-/** The same rule the agent uses for what it may look at (neighbours_for in tools/agent_v4.py). */
+type ClaimLike = { claim_id: string; context: string; neighbor_sentence?: string; source?: string };
+/** The same rule the agent uses for what it may look at (neighbours_for in tools/agent_v4.py). Numbers the rules
+ *  skipped (source set by tools/agent_v6.py) neither look at others nor are looked at. */
 const near = (a: ClaimLike, b: ClaimLike) =>
-  a.context === b.context || a.context === b.neighbor_sentence || b.context === a.neighbor_sentence;
+  !a.source && !b.source && (a.context === b.context || a.context === b.neighbor_sentence || b.context === a.neighbor_sentence);
 
 /** For each queued number, the earlier queued numbers it has to wait for. */
 export function waitsFor(claims: ClaimLike[], queue: string[]): Map<string, string[]> {

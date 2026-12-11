@@ -1,6 +1,6 @@
 // Agent inside the review flow: when a report opens, summarises it and picks its key numbers, then re-checks those
 // numbers on its own and shows who mapped each one.
-// The agent itself is tools/agent_mapping.py running in the engine worker; this file only drives it.
+// The agent itself is tools/agent_v6.py running in the engine worker; this file only drives it.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Check, Result, Summary } from './types';
 import { callEngine } from './engine/client';
@@ -118,7 +118,12 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
   };
 
   const plan = async (check: Check) => {
-    const r = await callEngine('agent_plan', { csv: enc(check.csv), report: enc(check.report), contract: JSON.stringify(check.contract) });
+    const r = await callEngine('agent_plan', {
+      csv: enc(check.csv),
+      report: enc(check.report),
+      contract: JSON.stringify(check.contract),
+      ids: JSON.stringify(check.result.claims.map((c) => c.claim_id)),
+    });
     if (r.error) throw new Error(r.error);
     return r.ok.claims as { claim_id: string; blocked?: string }[];
   };

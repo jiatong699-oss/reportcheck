@@ -7,7 +7,7 @@ import type { Route, View } from './App';
 import type { Item, Model } from './lib/model';
 import { colLetter, csvLine } from './lib/model';
 import { callEngine } from './engine/client';
-import { callClaude, claudeError, costOf, relayAvailable } from './lib/claude';
+import { callWithTools, claudeError, costOf, relayAvailable } from './lib/claude';
 import { TIMEOUT } from './lib/attempt';
 import type { Check } from './types';
 import { useAgent } from './agent';
@@ -318,7 +318,7 @@ export function useAsk(
           break;
         }
         put({ trail: trailOf(r.ok.history) });
-        const reply = await callClaude(r.ok.request, agent.apiKey.trim(), TIMEOUT.step);
+        const reply = await callWithTools(r.ok.request, agent.apiKey.trim(), TIMEOUT.step);
         cost += costOf(reply.usage);
         if (reply.error) {
           put({ status: 'error', body: claudeError(reply.error, lang) });

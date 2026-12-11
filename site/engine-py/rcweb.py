@@ -67,6 +67,18 @@ def run(csv_bytes, report_bytes, contract_json):
         return _err(exc)
 
 
+def check_report(csv_bytes, report_bytes, contract_json):
+    """What the page shows first: the engine's result plus the numbers the rules skipped, which wait for the agent."""
+    try:
+        from agent_report import Report
+
+        data = dataset(bytes(csv_bytes))
+        text = report(bytes(report_bytes))
+        return canonical(Report(data, text, json.loads(contract_json)).start).decode('utf-8')
+    except CheckError as exc:
+        return _err(exc)
+
+
 def value_matches(csv_bytes, contract_json, result_json):
     try:
         data = dataset(bytes(csv_bytes))
@@ -76,7 +88,7 @@ def value_matches(csv_bytes, contract_json, result_json):
 
 
 # ---------------------------------------------------------------- agent
-# The browser runs the same tools/agent_mapping.py that was evaluated. The episode loop is replayed
+# The browser runs the same agent files that were evaluated (tools/agent_v6.py and the ones it builds on). The episode loop is replayed
 # deterministically: JavaScript sends the model answers received so far, Python re-runs run_episode
 # and either returns the next request body (sent by the page with the visitor's own key) or the result.
 
@@ -85,20 +97,6 @@ _AGENT = {}
 
 class _NeedCall(Exception):
     pass
-
-
-def _targeted(claim, text):
-    """Mark the claim's literal with <target> tags inside its context, as in the evaluated runs."""
-    from reportcheck.common import codepoint
-
-    start, end = codepoint(text, claim['location']['start']), codepoint(text, claim['location']['end'])
-    ctx = claim.get('context') or ''
-    i = text.find(ctx) if ctx else -1
-    while i >= 0:
-        if i <= start and end <= i + len(ctx):
-            return {**claim, 'context': ctx[: start - i] + '<target>' + text[start:end] + '</target>' + ctx[end - i :]}
-        i = text.find(ctx, i + 1)
-    return claim
 
 
 def _replay(env, answers, schema, run, request_body):
@@ -123,48 +121,29 @@ def _replay(env, answers, schema, run, request_body):
         return {'request': request_body(payload), 'history': payload['history'], 'calls_left': payload['calls_left']}
 
 
-def _agent_env(claim_id, done=None):
-    """The agent environment for one number: paragraph context, neighbour mappings from the rules and earlier answers."""
-    import agent_v5
-
-    index = _AGENT.get('index', {}).get(claim_id)
-    if index is None:
-        raise CheckError('agent_state_missing')
-    result = _AGENT['result']
-    by_index = {_AGENT['index'][cid]: res for cid, res in (done or {}).items() if cid in _AGENT['index'] and res}
-    claim = _targeted(result['claims'][index], _AGENT['text'])
-    return agent_v5.AgentEnv(
-        claim,
-        result['findings'][index],
-        _AGENT['data'],
-        _AGENT['contract'],
-        agent_v5.neighbours_for(result, index, by_index),
-        agent_v5.paragraph_of(_AGENT['text'], result['claims'][index]),
-    )
-
-
-def agent_plan(csv_bytes, report_bytes, contract_json):
-    """Rules first; the numbers they could not map are the agent's task, in report order."""
+def agent_plan(csv_bytes, report_bytes, contract_json, shown_json='null'):
+    """Rules first; the numbers they could not map or skipped are the agent's task, in report order. shown_json: ids
+    of the numbers a saved result has, so that opening it again adds none."""
     try:
         import agent_v5
+        from agent_report import Report
 
         data = dataset(bytes(csv_bytes))
         text = report(bytes(report_bytes))
-        contract = json.loads(contract_json)
-        result = check(data, text, contract)
+        task = Report(data, text, json.loads(contract_json), json.loads(shown_json))
         _AGENT.clear()
-        _AGENT.update(data=data, text=text, contract=contract, result=result, envs={}, index={})
+        _AGENT.update(task=task, envs={})
+        claims = task.claims()
         items = []
-        for index in agent_v5.plan(result):
-            claim = result['claims'][index]
-            _AGENT['index'][claim['claim_id']] = index
-            row = {'claim_id': claim['claim_id'], 'literal': claim['literal'], 'sentence': claim.get('sentence') or claim.get('context')}
+        for claim_id in task.pending():
+            claim = claims[claim_id]
+            row = {'claim_id': claim_id, 'literal': claim['literal'], 'sentence': claim.get('sentence') or claim.get('context')}
             try:
-                env = _agent_env(claim['claim_id'])
+                env = task.env(claim_id, {})
             except CheckError as exc:
                 row['blocked'] = exc.code
             else:
-                _AGENT['envs'][claim['claim_id']] = env
+                _AGENT['envs'][claim_id] = env
                 row['masked'] = env.request['sentence']
             items.append(row)
         return json.dumps(
@@ -173,7 +152,7 @@ def agent_plan(csv_bytes, report_bytes, contract_json):
                     'claims': items,
                     'max_calls': agent_v5.MAX_CALLS,
                     'protocol': agent_v5.PROTOCOL_ID,
-                    'claims_total': len(result['claims']),
+                    'claims_total': len(claims),
                 }
             }
         )
@@ -186,7 +165,9 @@ def agent_next(claim_id, answers_json, done_json='{}'):
     try:
         import agent_v5
 
-        env = _agent_env(claim_id, json.loads(done_json or '{}'))
+        if 'task' not in _AGENT:
+            raise CheckError('agent_state_missing')
+        env = _AGENT['task'].env(claim_id, json.loads(done_json or '{}'))
         _AGENT['envs'][claim_id] = env
         adapter = agent_v5.AgentAdapter('/nonexistent', provider='anthropic', model='claude-opus-5-5', config={})
 
@@ -204,48 +185,11 @@ def agent_next(claim_id, answers_json, done_json='{}'):
 
 
 def agent_finish(resolutions_json):
-    """The result with the agent's mappings: standard ones through the engine, totals and shares through agent_ops."""
+    """The result with the agent's mappings, every one computed and decided by the program."""
     try:
-        import agent_v5
-        from agent_ops import AGGREGATES
-
-        if 'data' not in _AGENT:
+        if 'task' not in _AGENT:
             raise CheckError('agent_state_missing')
-        data, text, contract = _AGENT['data'], _AGENT['text'], _AGENT['contract']
-        resolutions = json.loads(resolutions_json)
-        standard = {k: v for k, v in resolutions.items() if v.get('operation') not in AGGREGATES}
-        result = check(data, text, contract, model_resolutions=standard)
-        changed = False
-        for index, (claim, finding) in enumerate(zip(result['claims'], result['findings'])):
-            res = resolutions.get(claim['claim_id'])
-            if not res or res.get('operation') not in AGGREGATES or finding.get('reason_code') != 'mapping_ambiguous':
-                continue
-            new = agent_v5.finding_for(claim, res, data, contract)
-            new['resolution'] = {**res, 'source': 'model'}
-            new['review_actions'] = finding.get('review_actions', [])
-            result['findings'][index] = new
-            changed = True
-        if changed:
-            counts = {k: sum(f['verdict'] == k for f in result['findings']) for k in ['match', 'mismatch', 'unresolved']}
-            incomplete = bool(counts['unresolved'] or result['uncovered_statements'] or result['unparsed_areas'] or not result['findings'])
-            result['summary'].update(
-                counts, overall='incomplete' if incomplete else 'supported_scope_complete', status='partial' if incomplete else 'completed'
-            )
-            result['value_matches'] = value_matches_for(data, contract, result)
-        return canonical(result).decode('utf-8')
-    except CheckError as exc:
-        return _err(exc)
-
-
-def qa_next(csv_bytes, report_bytes, contract_json, result_json, claim_id, question, answers_json):
-    try:
-        import rcqa
-
-        data = dataset(bytes(csv_bytes))
-        contract = json.loads(contract_json)
-        result = json.loads(result_json)
-        env = rcqa.QaEnv(data, contract, result, claim_id, question)
-        return json.dumps({'ok': _replay(env, json.loads(answers_json), rcqa.QA_SCHEMA, rcqa.run, rcqa.request_body)})
+        return canonical(_AGENT['task'].finish(json.loads(resolutions_json))).decode('utf-8')
     except CheckError as exc:
         return _err(exc)
 
@@ -278,7 +222,7 @@ def ask_next(csv_bytes, report_bytes, contract_json, result_json, focus, questio
         contract = json.loads(contract_json)
         result = json.loads(result_json)
         env = rcqa.ReportEnv(data, contract, result, focus or None, question, report(bytes(report_bytes)), json.loads(others_json or '[]'))
-        return json.dumps({'ok': _replay(env, json.loads(answers_json), rcqa.REPORT_SCHEMA, rcqa.run_report, rcqa.report_body)})
+        return json.dumps({'ok': rcqa.run_report(env, json.loads(answers_json))})
     except CheckError as exc:
         return _err(exc)
 

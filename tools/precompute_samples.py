@@ -26,6 +26,7 @@ for path in (ROOT, ROOT / 'tools'):
 from reportcheck.common import CheckError, atomic_write, canonical, read_json  # noqa: E402
 import agent_check  # noqa: E402
 import agent_v5 as agent  # noqa: E402
+from agent_report import targeted  # noqa: E402
 
 OUT = ROOT / 'site/src/sample-agent-records.json'
 
@@ -75,7 +76,7 @@ def run(key, max_usd='1', post=None, today=None, log=print, out=OUT):
             call_for,
             make_env=make_env,
             episode=agent.run_episode,
-            claim_for=lambda c, text=text: agent_check._targeted(c, text),
+            claim_for=lambda c, text=text: targeted(c, text),
             stop_on=('agent_check_budget_reached',),
         )
         index_of = {c['claim_id']: i for i, c in enumerate(result['claims'])}

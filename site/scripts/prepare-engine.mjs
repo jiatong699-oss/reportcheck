@@ -51,7 +51,9 @@ for (const [from, name] of [
   [path.join(src, 'tools', 'agent_mapping.py'), 'agent_mapping.py'],
   [path.join(src, 'tools', 'agent_v4.py'), 'agent_v4.py'],
   [path.join(src, 'tools', 'agent_v5.py'), 'agent_v5.py'],
+  [path.join(src, 'tools', 'agent_v6.py'), 'agent_v6.py'],
   [path.join(src, 'tools', 'agent_ops.py'), 'agent_ops.py'],
+  [path.join(src, 'tools', 'agent_report.py'), 'agent_report.py'],
 ]) {
   const b = fs.readFileSync(from);
   fs.writeFileSync(path.join(engDir, name), b);

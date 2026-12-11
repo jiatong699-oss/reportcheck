@@ -28,7 +28,12 @@ const markRelayDown = () => {
 export const callClaude = (body: string, key: string, timeout: number, signal?: AbortSignal) =>
   attempt((s) => once(body, key, s), { timeout, signal });
 
-async function once(body: string, key: string, signal: AbortSignal): Promise<Reply> {
+/** The same for a conversation with tools: the answer is the whole reply (thinking, text and tool calls), which goes
+ *  back unchanged with the results. */
+export const callWithTools = (body: string, key: string, timeout: number, signal?: AbortSignal) =>
+  attempt((s) => once(body, key, s, true), { timeout, signal });
+
+async function once(body: string, key: string, signal: AbortSignal, tools = false): Promise<Reply> {
   let res: Response;
   try {
     res = key
@@ -65,8 +70,11 @@ async function once(body: string, key: string, signal: AbortSignal): Promise<Rep
     data?.usage && typeof data.usage.input_tokens === 'number'
       ? { input_tokens: data.usage.input_tokens, output_tokens: data.usage.output_tokens }
       : undefined;
-  if (data?.stop_reason !== 'end_turn') return { error: data?.stop_reason === 'refusal' ? 'refused' : 'incomplete', usage };
-  const text = (Array.isArray(data.content) ? data.content : [])
+  const stop = data?.stop_reason;
+  if (stop !== 'end_turn' && !(tools && stop === 'tool_use')) return { error: stop === 'refusal' ? 'refused' : 'incomplete', usage };
+  const content = Array.isArray(data.content) ? data.content : [];
+  if (tools) return content.length ? { answer: content, usage } : { error: 'incomplete', usage };
+  const text = content
     .filter((b: any) => b?.type === 'text')
     .map((b: any) => b.text)
     .join('');

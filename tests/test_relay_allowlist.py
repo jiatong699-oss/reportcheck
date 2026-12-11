@@ -14,7 +14,7 @@ class RelayAllowlistTests(TestCase):
     def test_allowlist_is_current(self):
         self.assertEqual(relay_allowlist.main(['--check']), 0)
 
-    def test_sample_body_is_on_the_list(self):
+    def test_sample_bodies_are_on_the_list(self):
         import hashlib
         import json
         from reportcheck.structured_output import project_schema  # noqa: F401
@@ -25,3 +25,5 @@ class RelayAllowlistTests(TestCase):
         pairs = json.loads(relay_allowlist.OUT.read_text('utf-8'))['pairs']
         self.assertEqual(pairs['agent'], pair)
         self.assertEqual(body['output_config']['effort'], 'medium')
+        question = relay_allowlist.sample_question()
+        self.assertEqual(pairs['report_question'], sha(question['system']) + ':' + sha(relay_allowlist.stable(question['tools'])))

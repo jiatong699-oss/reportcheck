@@ -2,8 +2,7 @@
 // directly, otherwise through the site's relay (/api/claude), which accepts only this site's request shapes and
 // has a daily cap. The visitor's key lives only in page memory.
 import { classify, errorCode, joinError } from './apierror';
-
-export type ClaudeReply = { answer?: unknown; usage?: { input_tokens: number; output_tokens: number }; error?: string };
+import { attempt, type Reply } from './attempt';
 
 const PRICE_IN = 4; // USD per million input tokens, claude-opus-5-5
 const PRICE_OUT = 20;
@@ -25,7 +24,11 @@ const markRelayDown = () => {
   relay = Promise.resolve(false);
 };
 
-export async function callClaude(body: string, key: string, signal?: AbortSignal): Promise<ClaudeReply> {
+/** One request with a time limit, retried a little when the connection or the service fails for a moment. */
+export const callClaude = (body: string, key: string, timeout: number, signal?: AbortSignal) =>
+  attempt((s) => once(body, key, s), { timeout, signal });
+
+async function once(body: string, key: string, signal: AbortSignal): Promise<Reply> {
   let res: Response;
   try {
     res = key
@@ -44,7 +47,7 @@ export async function callClaude(body: string, key: string, signal?: AbortSignal
         })
       : await fetch('/api/claude', { method: 'POST', body, signal, credentials: 'omit', headers: { 'content-type': 'application/json' } });
   } catch {
-    return { error: signal?.aborted ? 'cancelled' : 'network' };
+    return { error: signal.aborted ? 'cancelled' : 'network' };
   }
   let data: any;
   try {
@@ -56,7 +59,7 @@ export async function callClaude(body: string, key: string, signal?: AbortSignal
     const e = classify(res.status, data?.error, !key);
     console.warn('Anthropic request failed', res.status, data?.error?.type, data?.error?.message);
     if (e.code === 'relay_unavailable') markRelayDown();
-    return { error: joinError(e) };
+    return { error: joinError(e), wait: Number(res.headers.get('retry-after')) || undefined };
   }
   const usage =
     data?.usage && typeof data.usage.input_tokens === 'number'
@@ -102,6 +105,8 @@ export function claudeError(error: string, lang: 'en' | 'zh'): string {
     no_credit: ['The account behind this key has no credit left.', '这个密钥所在账户余额不足。'],
     overloaded: ['The model is busy; try again shortly.', '模型暂时繁忙，请稍后再试。'],
     request_rejected: ['The request was rejected.', '请求被拒绝。'],
+    timeout: ['The model took too long to answer.', '模型太久没有回复。'],
+    request_limit: ['This report has used all the requests one check may make.', '这份报告的请求次数已用完。'],
     network: ['Could not reach the Anthropic API.', '无法连接 Anthropic API。'],
     cancelled: ['Stopped.', '已停止。'],
     refused: ['The model declined this request.', '模型拒绝了这个请求。'],

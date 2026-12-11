@@ -37,6 +37,6 @@ jobs:
       - run: npm run build --prefix site
       - run: node site/scripts/parity.mjs
       - run: node site/scripts/relay-test.mjs
-      - run: for t in apierror import review noise book; do node --experimental-strip-types --no-warnings site/scripts/$t-test.mjs || exit 1; done
+      - run: for t in apierror import review noise book fault; do node --experimental-strip-types --no-warnings site/scripts/$t-test.mjs || exit 1; done
       - run: npm ci --prefix web --ignore-scripts
       - run: npm run build --prefix web

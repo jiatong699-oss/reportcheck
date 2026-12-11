@@ -3,6 +3,7 @@ import type { Check } from '../types';
 import type { Lang } from '../i18n';
 import { buildView, humanColumn, type CheckView, type ClaimView } from './explain';
 import { formatExact, formatRaw } from './num';
+import { conflicts } from './conflicts';
 import { noiseIds } from './noise';
 import { bookFormula, bookReason } from './booktext';
 
@@ -15,6 +16,8 @@ export type Item = ClaimView & {
 };
 
 export type Model = CheckView & {
+  /** Places where the report gives the same figure differently. */
+  conflicts: Item[][];
   items: Item[];
   metricCol: (row: number, col: number) => string;
   unitSummary: string;
@@ -159,7 +162,11 @@ export function buildModel(check: Check, lang: Lang): Model {
     .join('　');
   const time = columns.find((c) => c.role === 'time');
   const periodOrder = time?.order?.length ? time.order.slice(0, 8).join(' → ') + (time.order.length > 8 ? ' …' : '') : null;
-  return { ...view, items, metricCol: (_r, c) => (metricCols.has(c) ? colLetter(c) : ''), unitSummary, periodOrder };
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const differing = conflicts(check.result.claims, check.result.findings)
+    .map((c) => c.places.flatMap((x) => byId.get(x.id) ?? []))
+    .filter((c) => c.length > 1);
+  return { ...view, conflicts: differing, items, metricCol: (_r, c) => (metricCols.has(c) ? colLetter(c) : ''), unitSummary, periodOrder };
 }
 
 /** Claims whose calculation used a given data cell. */

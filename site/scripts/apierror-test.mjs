@@ -1,6 +1,7 @@
 // Checks how API replies become error codes (site/src/lib/apierror.ts). No network.
 //   node --experimental-strip-types site/scripts/apierror-test.mjs
-import { FATAL, classify, errorCode, joinError } from '../src/lib/apierror.ts';
+import { classify, errorCode, joinError } from '../src/lib/apierror.ts';
+import { FATAL, TRANSIENT } from '../src/lib/attempt.ts';
 
 const cases = [
   // [name, status, error body, via relay, expected code, expected detail]

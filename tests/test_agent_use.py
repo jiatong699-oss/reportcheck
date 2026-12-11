@@ -1,10 +1,12 @@
 """Using the agent outside the evaluation: the command-line tool and the browser bridge. No network."""
 
 import json
+import shutil
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 for path in (ROOT / 'tools', ROOT / 'site' / 'engine-py'):
@@ -76,8 +78,59 @@ class AgentCheckTests(TestCase):
             self.assertTrue((self.root / 'out' / name).exists(), name)
         log = json.loads((self.root / 'out' / 'agent-log.json').read_bytes())
         self.assertTrue(all(e['end'] in {'unresolved', 'submitted', 'call_limit', 'preflight', 'stopped'} for e in log['episodes']))
-        self.assertEqual(summary['not_sent_budget'], 0)
+        self.assertEqual(summary['not_sent'], 0)
         self.assertNotIn('test-key-not-real', (self.root / 'out' / 'agent-log.json').read_text())
+
+    def flaky(self, faults):
+        """A run whose requests fail as listed ({request number: error}); every answered number stays unresolved."""
+        sent, pauses = [], []
+
+        def post(body, headers):
+            sent.append(json.dumps(body, sort_keys=True))
+            fault = faults(len(sent), sent[-1])
+            if fault:
+                raise fault
+            return reply({'action': 'unresolved', 'reason': 'test'})
+
+        return agent_check.run(*self.args, self.root / 'out', 'k', '9', post=post, log=lambda *_: None, sleep=pauses.append), sent, pauses
+
+    def test_a_passing_fault_is_retried(self):
+        for fault in (
+            OSError('reset'),
+            TimeoutError(),
+            HTTPError('u', 529, 'busy', {}, None),
+            HTTPError('u', 429, 'slow down', {}, None),
+            ValueError('cut off'),
+        ):
+            with self.subTest(fault=repr(fault)):
+                shutil.rmtree(self.root / 'out', ignore_errors=True)
+                summary, _, pauses = self.flaky(lambda n, _: fault if n == 1 else None)
+                self.assertEqual((summary['request_failed'], summary['not_sent'], pauses), ({}, 0, [2]))
+
+    def test_one_failing_number_leaves_the_others(self):
+        first = []
+
+        def faults(n, body):
+            if n == 1:
+                first.append(body)
+            return OSError('reset') if body == first[0] else None
+
+        summary, sent, pauses = self.flaky(faults)
+        self.assertEqual(list(summary['request_failed'].values()), ['network'])
+        self.assertEqual((sent.count(first[0]), pauses, summary['not_sent']), (3, [2, 8], 0))
+        log = json.loads((self.root / 'out' / 'agent-log.json').read_bytes())
+        self.assertEqual(sum(e['end'] == 'request_failed' for e in log['episodes']), 1)
+
+    def test_a_dead_connection_stops_after_three_numbers_and_keeps_the_rules_result(self):
+        summary, sent, _ = self.flaky(lambda *_: OSError('offline'))
+        self.assertEqual(len(summary['request_failed']), 2)
+        self.assertEqual(len(sent), 9)
+        self.assertGreater(summary['not_sent'], 0)
+        self.assertTrue((self.root / 'out' / 'result.json').exists())
+
+    def test_a_refused_key_stops_at_once(self):
+        with self.assertRaisesRegex(CheckError, 'provider_key_rejected'):
+            self.flaky(lambda *_: HTTPError('u', 401, 'no', {}, None))
 
     def test_budget_cap_stops_before_overspending(self):
         calls = []
@@ -89,7 +142,7 @@ class AgentCheckTests(TestCase):
         summary = agent_check.run(*self.args, self.root / 'out', 'k', '0.9', post=post, log=lambda *_: None)
         self.assertLessEqual(float(summary['cost_usd']), 0.9 + 1e-9)
         self.assertGreaterEqual(len(calls), 1)
-        self.assertGreater(summary['not_sent_budget'], 0)
+        self.assertGreater(summary['not_sent'], 0)
 
     def test_unconfirmed_contract_and_existing_output_are_refused(self):
         bad = self.root / 'draft.json'

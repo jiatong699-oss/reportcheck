@@ -6,6 +6,7 @@ import { Answer, Composer, explainLocal, useAsk } from '../ask';
 import { useLang, useT } from '../i18n';
 import { colLetter, csvLine, type Item } from '../lib/model';
 import { bucketOf, groupRepeats } from '../lib/review';
+import { Conflicts } from './Conflicts';
 import { Evidence } from './Evidence';
 import { Paper, type PaperTools } from './Paper';
 import { ReportSummary } from './ReportSummary';
@@ -281,6 +282,7 @@ export function ReviewView(p: WithModel) {
         </button>
       </div>
       <ReportSummary model={model} sum={sum} select={(id) => select(id)} />
+      <Conflicts model={model} select={(id) => select(id)} />
       <div className="summary" aria-label={t('Check counts', '核验项统计')}>
         {(
           [

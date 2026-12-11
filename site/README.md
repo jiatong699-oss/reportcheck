@@ -29,10 +29,12 @@ npm run dev
 npm run engine                     # 准备浏览器用的引擎文件
 node scripts/parity.mjs            # 浏览器版和原生引擎的结果逐字节相同
 node scripts/relay-test.mjs        # 中转只转发本站的请求
-for t in apierror import review noise book; do
+for t in apierror import review noise book fault; do
   node --experimental-strip-types --no-warnings scripts/$t-test.mjs
 done
 ```
+
+`fault` 用真实引擎、写好的模型回复和注入的故障测试复核。加上 `--measure` 输出耗时和完成率。
 
 ## 部署到 Cloudflare
 

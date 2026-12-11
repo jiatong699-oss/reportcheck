@@ -23,6 +23,8 @@ export type Claim = {
   operation_hint?: string | null;
   direction?: string | null;
   approximation?: string;
+  comparator?: string;
+  neighbor_sentence?: string;
   parse_reason?: string | null;
 };
 

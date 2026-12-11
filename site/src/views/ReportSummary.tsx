@@ -50,6 +50,7 @@ export function ReportSummary({
     );
   if (!sum || sum === 'failed') return null;
   const eps = agent.episodes(model.check);
+  const failed = agent.failed(model.check);
   const running = agent.progress?.checkId === model.check.id ? agent.progress : null;
   const keys = sum.key.map((k) => ({ ...k, item: model.items.find((i) => i.id === k.id) })).filter((k) => k.item);
   const status = (i: Item) => {
@@ -90,6 +91,7 @@ export function ReportSummary({
                 {item!.verdict === 'unresolved' && (eps[id] || (item!.finding.book ?? item!.finding.reason_code === 'book_failed')) && (
                   <small className="ws-key-why">{item!.short}</small>
                 )}
+                {failed[id] && <small className="ws-key-why">{claudeError(failed[id], lang)}</small>}
               </button>
             ))}
           </div>

@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { Check, Result, Summary } from './types';
 import { callEngine } from './engine/client';
 import { callClaude, claudeError, costOf, relayAvailable } from './lib/claude';
-import { FATAL, errorCode } from './lib/apierror';
+import { TIMEOUT } from './lib/attempt';
+import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
 import { noiseIds, spansOf } from './lib/noise';
 import records from './sample-agent-records.json';
@@ -15,27 +16,9 @@ import { useLang } from './i18n';
 const BOOK_VERSION = 2;
 const BOOK_OPEN = ['book_missing', 'book_failed', 'book_unclear'];
 
-export type AgentStep = { action: any; result?: any };
-/** end: submitted, unresolved or call_limit from the agent. */
-export type Episode = {
-  steps: AgentStep[];
-  end: string;
-  calls: number;
-  cost: number;
-  resolution?: unknown;
-  recorded?: string;
-  labels?: Record<string, string>;
-};
-export type Progress = {
-  checkId: string;
-  queue: string[];
-  index: number;
-  claim: string;
-  steps: AgentStep[];
-  calls: number;
-  cost: number;
-  labels?: Record<string, string>;
-};
+export type { Episode } from './lib/recheck';
+/** A run in progress: the numbers it covers and the ones being worked on now. */
+export type Progress = { checkId: string; queue: string[]; active: string[] };
 type Overlay = { result?: Result; valueMatches?: Check['valueMatches']; episodes: Record<string, Episode> };
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -43,8 +26,7 @@ const RECORDS = records as unknown as Record<string, Record<string, Episode>>;
 
 // Answers already received for an identical request body: the same masked context and tool results give the same
 // question, so asking again would cost a call for the same answer (the evaluated runs cached them the same way).
-const answered = new Map<string, unknown>();
-const ANSWERED_MAX = 500;
+const answers = new Answers();
 
 // An example's summary stays in this browser, so looking at an example again does not ask the model again.
 const SUMMARY_KEY = (id: string) => 'rc-summary-v1:' + id;
@@ -68,6 +50,8 @@ export type AgentApi = {
   apiKey: string;
   setApiKey: (k: string) => void;
   episodes: (check: Check) => Record<string, Episode>;
+  /** Numbers the last run could not finish, each with the reason. Kept for this page only, so a reload tries again. */
+  failed: (check: Check) => Record<string, string>;
   apply: (check: Check) => Check;
   run: (check: Check, claimIds: string[]) => void;
   progress: Progress | null;
@@ -96,6 +80,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
   const abort = useRef<AbortController | null>(null);
   const tried = useRef<Set<string>>(new Set());
   const busy = useRef(false);
+  const [failures, setFailures] = useState<Record<string, Record<string, string>>>({});
   const [sums, setSums] = useState<Record<string, Summary | 'running' | 'failed'>>({});
 
   const episodes = useCallback(
@@ -145,77 +130,29 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     setError(null);
     const ctl = new AbortController();
     abort.current = ctl;
-    const eps: Record<string, Episode> = { ...episodes(check) };
-    let calls = 0;
-    let cost = 0;
-    // A request refused for one number leaves that number for review and moves on; account, key and
-    // connection problems stop the run, since every later request would fail the same way.
-    let skipped: string | null = null;
+    setFailures((m) => ({ ...m, [check.id]: {} }));
     try {
       const claims = await plan(check);
       const queue = claimIds.filter((id) => claims.some((c) => c.claim_id === id && !c.blocked));
-      numbers: for (let i = 0; i < queue.length; i++) {
-        const id = queue[i];
-        const answers: unknown[] = [];
-        let steps: AgentStep[] = [];
-        let ownCalls = 0;
-        let ownCost = 0;
-        const named = await callEngine('agent_labels', { claim: id });
-        const labels: Record<string, string> = named.ok ?? {};
-        setProgress({ checkId: check.id, queue, index: i, claim: id, steps, calls, cost, labels });
-        for (;;) {
-          const done = Object.fromEntries(
-            Object.entries(eps)
-              .filter(([, e]) => e.resolution)
-              .map(([k, e]) => [k, e.resolution]),
-          );
-          const r = await callEngine('agent_next', { claim: id, answers: JSON.stringify(answers), done: JSON.stringify(done) });
-          if (r.error) throw new Error(r.error);
-          if (r.ok.done) {
-            steps = answers.map((a, k) => ({ action: a, result: steps[k]?.result }));
-            eps[id] = {
-              steps,
-              end: r.ok.outcome.end,
-              calls: ownCalls,
-              cost: ownCost,
-              labels,
-              ...(r.ok.resolution ? { resolution: r.ok.resolution } : {}),
-            };
-            break;
-          }
-          steps = (r.ok.history as { call: unknown; result: unknown }[]).map((h) => ({ action: h.call, result: h.result }));
-          setProgress({ checkId: check.id, queue, index: i, claim: id, steps, calls, cost, labels });
-          if (answered.has(r.ok.request)) {
-            answers.push(answered.get(r.ok.request));
-            continue;
-          }
-          const reply = await callClaude(r.ok.request, key, ctl.signal);
-          calls++;
-          ownCalls++;
-          const c = costOf(reply.usage);
-          cost += c;
-          ownCost += c;
-          if (reply.error) {
-            if (FATAL.has(errorCode(reply.error))) throw new Error(reply.error);
-            skipped ??= reply.error;
-            continue numbers;
-          }
-          if (answered.size >= ANSWERED_MAX) answered.delete(answered.keys().next().value!);
-          answered.set(r.ok.request, reply.answer);
-          answers.push(reply.answer);
-        }
-      }
-      await finish(check, eps);
-      if (skipped) setError('some_failed\n' + skipped);
+      const run = await recheck({
+        claims: check.result.claims,
+        queue,
+        episodes: episodes(check),
+        answers,
+        costOf,
+        engine: {
+          labels: async (id) => (await callEngine('agent_labels', { claim: id })).ok ?? {},
+          next: (id, given, done) => callEngine('agent_next', { claim: id, answers: JSON.stringify(given), done: JSON.stringify(done) }),
+        },
+        send: (body) => callClaude(body, key, TIMEOUT.step, ctl.signal),
+        onProgress: (active) => setProgress({ checkId: check.id, queue, active }),
+      });
+      if (Object.keys(run.episodes).length) await finish(check, run.episodes);
+      const open = Object.values(run.failed);
+      setFailures((m) => ({ ...m, [check.id]: run.failed }));
+      if (open.length) setError('some_failed\n' + (run.stopped ?? open[0]));
     } catch (e) {
       setError((e as Error).message);
-      if (Object.keys(eps).length) {
-        try {
-          await finish(check, eps);
-        } catch {
-          /* keep the earlier result */
-        }
-      }
     } finally {
       setProgress(null);
       abort.current = null;
@@ -236,34 +173,26 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     try {
       const noise = noiseIds(check.report, check.result);
       const ids = check.result.claims.map((c) => c.claim_id).filter((id) => !noise.has(id));
-      const answers: unknown[] = [];
-      for (;;) {
-        const r = await callEngine('summary_next', {
-          report: enc(check.report),
-          result: JSON.stringify(check.result),
-          ids: JSON.stringify(ids),
-          answers: JSON.stringify(answers),
-        });
-        if (r.error) throw new Error(r.error);
-        if (r.ok.done) {
-          const s = r.ok.summary as Summary;
-          setSums((m) => ({ ...m, [check.id]: s }));
-          if (check.kind === 'local') {
-            const saved = { ...check, summary: s };
-            await saveCheck(saved);
-            onSaved(saved);
-          } else keepSummary(check.id, s);
-          return s;
-        }
-        let answer = answered.get(r.ok.request);
-        if (answer === undefined) {
-          const reply = await callClaude(r.ok.request, key);
-          if (reply.error) throw new Error(reply.error);
-          answer = reply.answer;
-          answered.set(r.ok.request, answer);
-        }
-        answers.push(answer);
-      }
+      const out = await converse(
+        (given) =>
+          callEngine('summary_next', {
+            report: enc(check.report),
+            result: JSON.stringify(check.result),
+            ids: JSON.stringify(ids),
+            answers: JSON.stringify(given),
+          }),
+        (body) => callClaude(body, key, TIMEOUT.whole),
+        answers,
+      );
+      if (out.error) throw new Error(out.error);
+      const s = out.value.summary as Summary;
+      setSums((m) => ({ ...m, [check.id]: s }));
+      if (check.kind === 'local') {
+        const saved = { ...check, summary: s };
+        await saveCheck(saved);
+        onSaved(saved);
+      } else keepSummary(check.id, s);
+      return s;
     } catch (e) {
       setSums((m) => ({ ...m, [check.id]: 'failed' }));
       // Without its key numbers a workbook check has nothing else to show.
@@ -284,38 +213,25 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     const ctl = new AbortController();
     abort.current = ctl;
     const spans = JSON.stringify(spansOf(check.report).map(({ start, end }) => ({ start, end })));
-    const answers: unknown[] = [];
-    let calls = 0;
-    let cost = 0;
+    setProgress({ checkId: check.id, queue: ids, active: ids });
     try {
-      for (;;) {
-        setProgress({ checkId: check.id, queue: ids, index: 0, claim: ids[0], steps: [], calls, cost });
-        const r = await callEngine('book_next', {
-          report: enc(check.report),
-          result: JSON.stringify(check.result),
-          tables: JSON.stringify(check.book),
-          ids: JSON.stringify(ids),
-          spans,
-          answers: JSON.stringify(answers),
-        });
-        if (r.error) throw new Error(r.error);
-        if (r.ok.done) {
-          const saved: Check = { ...check, result: r.ok.result as Result, bookVersion: BOOK_VERSION };
-          await saveCheck(saved);
-          onSaved(saved);
-          return;
-        }
-        let answer = answered.get(r.ok.request);
-        if (answer === undefined) {
-          const reply = await callClaude(r.ok.request, key, ctl.signal);
-          calls++;
-          cost += costOf(reply.usage);
-          if (reply.error) throw new Error(reply.error);
-          answer = reply.answer;
-          answered.set(r.ok.request, answer);
-        }
-        answers.push(answer);
-      }
+      const out = await converse(
+        (given) =>
+          callEngine('book_next', {
+            report: enc(check.report),
+            result: JSON.stringify(check.result),
+            tables: JSON.stringify(check.book),
+            ids: JSON.stringify(ids),
+            spans,
+            answers: JSON.stringify(given),
+          }),
+        (body) => callClaude(body, key, TIMEOUT.whole, ctl.signal),
+        answers,
+      );
+      if (out.error) throw new Error(out.error);
+      const saved: Check = { ...check, result: out.value.result as Result, bookVersion: BOOK_VERSION };
+      await saveCheck(saved);
+      onSaved(saved);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -350,13 +266,16 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
         return;
       }
       const keyIds = withSummary.summary ? new Set(withSummary.summary.key.map((k) => k.id)) : null;
-      const claims = await plan(withSummary).catch(() => []);
       const done = episodes(withSummary);
+      // Shown while the engine is still loading.
+      if (keyIds) setProgress({ checkId: check.id, queue: [...keyIds].filter((id) => !done[id]), active: [] });
+      const claims = await plan(withSummary).catch(() => []);
       const noise = noiseIds(check.report, check.result);
       const ids = claims
         .filter((c) => !c.blocked && !done[c.claim_id] && !noise.has(c.claim_id) && (!keyIds || keyIds.has(c.claim_id)))
         .map((c) => c.claim_id);
       if (ids.length) await execute(withSummary, ids, apiKey.trim());
+      else setProgress(null);
     })();
   };
 
@@ -378,6 +297,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     apiKey,
     setApiKey,
     episodes,
+    failed: (check) => failures[check.id] ?? {},
     apply,
     run,
     progress,

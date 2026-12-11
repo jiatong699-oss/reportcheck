@@ -17,21 +17,6 @@ const RELAY_SHAPE = new Set([
   'not_allowed',
 ]);
 
-/** Codes that stop a whole run: every later request would fail the same way. */
-export const FATAL = new Set([
-  'invalid_key',
-  'key_no_access',
-  'region_blocked',
-  'usage_limit',
-  'no_credit',
-  'relay_limit',
-  'relay_unavailable',
-  'rate_limited',
-  'overloaded',
-  'network',
-  'cancelled',
-]);
-
 export type ApiError = { code: string; detail?: string };
 
 export function classify(status: number, error: { type?: unknown; message?: unknown } | null | undefined, viaRelay: boolean): ApiError {

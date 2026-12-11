@@ -3,6 +3,7 @@ import { Readings } from '../Recheck';
 import { useAgent } from '../agent';
 import { useLang, useT } from '../i18n';
 import { canonicalJson } from '../lib/canonical';
+import { claudeError } from '../lib/claude';
 import { type Item, type Model } from '../lib/model';
 import { bucketOf } from '../lib/review';
 import { Provenance } from './Provenance';
@@ -137,7 +138,8 @@ function AgentBox({ model, item }: { model: Model; item: Item; go: Props['go'] }
   const { lang } = useLang();
   const agent = useAgent();
   const ep = agent.episodes(model.check)[item.id];
-  const running = agent.progress?.checkId === model.check.id && agent.progress.claim === item.id;
+  const running = agent.progress?.checkId === model.check.id && agent.progress.active.includes(item.id);
+  const failed = agent.failed(model.check)[item.id];
   if (running)
     return (
       <div className="agent-box">
@@ -164,6 +166,18 @@ function AgentBox({ model, item }: { model: Model; item: Item; go: Props['go'] }
       </div>
     );
   }
+  if (failed)
+    return (
+      <div className="agent-box">
+        <div className="agent-box-head">
+          <b>
+            {t('This number could not be checked this time. ', '这个数字这次没能核验：')}
+            {claudeError(failed, lang)}
+          </b>
+        </div>
+        <p className="calc-note">{t('It is tried again when the page is reloaded.', '刷新页面后会自动再试。')}</p>
+      </div>
+    );
   if (!needsAgent(item)) return null;
   return (
     <div className="agent-box idle">

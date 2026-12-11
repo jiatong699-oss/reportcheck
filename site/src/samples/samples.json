@@ -1,0 +1,5768 @@
+{
+  "engine_version": "0.2.2",
+  "samples": [
+    {
+      "columns": {
+        "orders": {
+          "input_scale": "1",
+          "unit": "orders"
+        },
+        "revenue_usd": {
+          "input_scale": "1",
+          "unit": "USD"
+        }
+      },
+      "contract": {
+        "columns": [
+          {
+            "aliases": [
+              "region"
+            ],
+            "column_id": "col:region",
+            "confirmed": true,
+            "name": "region",
+            "role": "entity"
+          },
+          {
+            "aliases": [
+              "quarter"
+            ],
+            "column_id": "col:quarter",
+            "confirmed": true,
+            "name": "quarter",
+            "order": [
+              "Q1",
+              "Q2"
+            ],
+            "role": "time"
+          },
+          {
+            "aliases": [
+              "revenue_usd",
+              "revenue usd",
+              "revenue"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:revenue_usd",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "revenue_usd",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "amount",
+            "unit": "USD",
+            "value_basis": "stored_value"
+          },
+          {
+            "aliases": [
+              "orders"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:orders",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "orders",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "count",
+            "unit": "orders",
+            "value_basis": "stored_value"
+          }
+        ],
+        "confirmation": {
+          "content_sha256": "446a8ca26cc32e708a33d74619ac5998680df0fff767ee0cd8a51c92bb99b760",
+          "explicit": true,
+          "method": "reviewed_contract"
+        },
+        "dataset_sha256": "326d0655e4853bba58e0d0548209856b79581da5c8bdf7f76d703aa650d251cc",
+        "schema_version": "contract-v1",
+        "status": "confirmed"
+      },
+      "csv": "region,quarter,revenue_usd,orders\nCentral,Q1,400000,1250\nCentral,Q2,480000,1410\nCoastal,Q1,80000,610\nCoastal,Q2,110000,720\nMountain,Q1,150000,530\nMountain,Q2,141000,505\n",
+      "csvName": "revenue.csv",
+      "id": "q2-revenue",
+      "order": 1,
+      "report": "# Regional revenue\n\n## Executive summary\n\nCentral revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000.\n\nCoastal revenue grew by 37.5% from Q1 to Q2.\n\nMountain revenue fell 6% from Q1 to Q2.\n\n## Orders\n\nCentral orders rose by 160 from Q1 to Q2.\n\nCoastal orders in Q2 were 720.\n\nMountain orders decreased by 35 from Q1 to Q2.\n\n## Combined performance\n\nCentral and Coastal together generated $590,000 in revenue during Q2.\n",
+      "reportName": "Q2 revenue report.md",
+      "result": {
+        "actions": [],
+        "candidates": [
+          {
+            "candidate_id": "n1",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "1",
+            "location": {
+              "end": 77,
+              "start": 76,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n2",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 83,
+              "start": 82,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n3",
+            "claim_ids": [
+              "c1"
+            ],
+            "disposition": "claim",
+            "literal": "12%",
+            "location": {
+              "end": 69,
+              "start": 66,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n4",
+            "claim_ids": [
+              "c2"
+            ],
+            "disposition": "claim",
+            "literal": "$400,000",
+            "location": {
+              "end": 105,
+              "start": 97,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n5",
+            "claim_ids": [
+              "c3"
+            ],
+            "disposition": "claim",
+            "literal": "$480,000",
+            "location": {
+              "end": 117,
+              "start": 109,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n6",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "1",
+            "location": {
+              "end": 157,
+              "start": 156,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n7",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 163,
+              "start": 162,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n8",
+            "claim_ids": [
+              "c4"
+            ],
+            "disposition": "claim",
+            "literal": "37.5%",
+            "location": {
+              "end": 149,
+              "start": 144,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n9",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "1",
+            "location": {
+              "end": 198,
+              "start": 197,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n10",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 204,
+              "start": 203,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n11",
+            "claim_ids": [
+              "c5"
+            ],
+            "disposition": "claim",
+            "literal": "6%",
+            "location": {
+              "end": 190,
+              "start": 188,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n12",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "1",
+            "location": {
+              "end": 252,
+              "start": 251,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n13",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 258,
+              "start": 257,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n14",
+            "claim_ids": [
+              "c6"
+            ],
+            "disposition": "claim",
+            "literal": "160",
+            "location": {
+              "end": 244,
+              "start": 241,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n15",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 281,
+              "start": 280,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n16",
+            "claim_ids": [
+              "c7"
+            ],
+            "disposition": "claim",
+            "literal": "720",
+            "location": {
+              "end": 290,
+              "start": 287,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n17",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "1",
+            "location": {
+              "end": 332,
+              "start": 331,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n18",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 338,
+              "start": 337,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n19",
+            "claim_ids": [
+              "c8"
+            ],
+            "disposition": "claim",
+            "literal": "35",
+            "location": {
+              "end": 324,
+              "start": 322,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n20",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2",
+            "location": {
+              "end": 434,
+              "start": 433,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n21",
+            "claim_ids": [
+              "c9"
+            ],
+            "disposition": "claim",
+            "literal": "$590,000",
+            "location": {
+              "end": 413,
+              "start": 405,
+              "unit": "utf16"
+            }
+          }
+        ],
+        "capability_profile": "local-review-v1.4",
+        "claims": [
+          {
+            "approximation": "none",
+            "candidate_id": "n3",
+            "claim_id": "c1",
+            "clause": "Central revenue grew by 12% from Q1 to Q2",
+            "comparator": "eq",
+            "context": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000.",
+            "direction": "increase",
+            "group_id": "g5",
+            "literal": "12%",
+            "local_prefix": "central revenue grew by",
+            "location": {
+              "end": 69,
+              "start": 66,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Executive summary",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n4",
+            "claim_id": "c2",
+            "clause": "rising from $400,000 to $480,000.",
+            "comparator": "eq",
+            "context": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000.",
+            "direction": null,
+            "group_id": "g5",
+            "literal": "$400,000",
+            "local_prefix": "central revenue grew by 12% from q1 to q2, rising from",
+            "location": {
+              "end": 105,
+              "start": 97,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Executive summary",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n5",
+            "claim_id": "c3",
+            "clause": "rising from $400,000 to $480,000.",
+            "comparator": "eq",
+            "context": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000.",
+            "direction": null,
+            "group_id": "g5",
+            "literal": "$480,000",
+            "local_prefix": "central revenue grew by 12% from q1 to q2, rising from $400,000 to",
+            "location": {
+              "end": 117,
+              "start": 109,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Executive summary",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n8",
+            "claim_id": "c4",
+            "clause": "Coastal revenue grew by 37.5% from Q1 to Q2.",
+            "comparator": "eq",
+            "context": "Coastal revenue grew by 37.5% from Q1 to Q2.",
+            "direction": "increase",
+            "group_id": "g7",
+            "literal": "37.5%",
+            "local_prefix": "coastal revenue grew by",
+            "location": {
+              "end": 149,
+              "start": 144,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Central revenue grew by 12% from Q1 to Q2, rising from $400,000 to $480,000.",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "Coastal revenue grew by 37.5% from Q1 to Q2."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n11",
+            "claim_id": "c5",
+            "clause": "Mountain revenue fell 6% from Q1 to Q2.",
+            "comparator": "eq",
+            "context": "Mountain revenue fell 6% from Q1 to Q2.",
+            "direction": "decrease",
+            "group_id": "g9",
+            "literal": "6%",
+            "local_prefix": "mountain revenue fell",
+            "location": {
+              "end": 190,
+              "start": 188,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Coastal revenue grew by 37.5% from Q1 to Q2.",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "Mountain revenue fell 6% from Q1 to Q2."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n14",
+            "claim_id": "c6",
+            "clause": "Central orders rose by 160 from Q1 to Q2.",
+            "comparator": "eq",
+            "context": "Central orders rose by 160 from Q1 to Q2.",
+            "direction": "increase",
+            "group_id": "g13",
+            "literal": "160",
+            "local_prefix": "central orders rose by",
+            "location": {
+              "end": 244,
+              "start": 241,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Orders",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "Central orders rose by 160 from Q1 to Q2."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n16",
+            "claim_id": "c7",
+            "clause": "Coastal orders in Q2 were 720.",
+            "comparator": "eq",
+            "context": "Coastal orders in Q2 were 720.",
+            "direction": null,
+            "group_id": "g15",
+            "literal": "720",
+            "local_prefix": "coastal orders in q2 were",
+            "location": {
+              "end": 290,
+              "start": 287,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Central orders rose by 160 from Q1 to Q2.",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "Coastal orders in Q2 were 720."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n19",
+            "claim_id": "c8",
+            "clause": "Mountain orders decreased by 35 from Q1 to Q2.",
+            "comparator": "eq",
+            "context": "Mountain orders decreased by 35 from Q1 to Q2.",
+            "direction": "decrease",
+            "group_id": "g17",
+            "literal": "35",
+            "local_prefix": "mountain orders decreased by",
+            "location": {
+              "end": 324,
+              "start": 322,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Coastal orders in Q2 were 720.",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "Mountain orders decreased by 35 from Q1 to Q2."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n21",
+            "claim_id": "c9",
+            "clause": "Central and Coastal together generated $590,000 in revenue during Q2.",
+            "comparator": "eq",
+            "context": "Central and Coastal together generated $590,000 in revenue during Q2.",
+            "direction": null,
+            "group_id": "g21",
+            "literal": "$590,000",
+            "local_prefix": "central and coastal together generated",
+            "location": {
+              "end": 413,
+              "start": 405,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Combined performance",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "Central and Coastal together generated $590,000 in revenue during Q2."
+          }
+        ],
+        "disclosure": {
+          "mode": "local_rules",
+          "model_calls": 0,
+          "network_attempts": 0,
+          "source": "computed_local"
+        },
+        "engine_version": "0.2.2",
+        "excluded_regions": [],
+        "findings": [
+          {
+            "attribution": [
+              {
+                "kind": "no_explanation",
+                "text": "No explanation found in the bounded search; this does not establish fabrication."
+              }
+            ],
+            "claim_id": "c1",
+            "dependency_refs": [
+              {
+                "cell": "row:1/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Central"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q1"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:2/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Central"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "1/5",
+              "exact": {
+                "denominator": "5",
+                "numerator": "1"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "5",
+                  "numerator": "1"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "100",
+                "numerator": "1"
+              },
+              "matching_conventions": [],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "value_differs",
+            "reported": {
+              "exact": {
+                "denominator": "25",
+                "numerator": "3"
+              },
+              "literal": "12%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:quarter",
+                "equals": "val:Q1"
+              },
+              "end": {
+                "column": "col:quarter",
+                "equals": "val:Q2"
+              },
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Central"
+                }
+              ],
+              "metric": "col:revenue_usd",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "3a1237d705e19688d19fafdbb85827c1409bc874719c1a31f3be3f8a9c8dfcc8",
+            "steps": [
+              {
+                "cell": "row:1/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "400000"
+                },
+                "op": "select",
+                "raw": "400000",
+                "row_id": "row:1",
+                "source_lines": [
+                  2,
+                  2
+                ],
+                "unit": "USD"
+              },
+              {
+                "cell": "row:2/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "480000"
+                },
+                "op": "select",
+                "raw": "480000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "USD"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "80000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "5",
+                  "numerator": "1"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "mismatch",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c2",
+            "dependency_refs": [
+              {
+                "cell": "row:1/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Central"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q1"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "400000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "400000"
+              },
+              "quantity_kind": "value",
+              "unit": "USD"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "400000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "400000"
+              },
+              "literal": "$400,000",
+              "unit": "USD"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Central"
+                },
+                {
+                  "column": "col:quarter",
+                  "equals": "val:Q1"
+                }
+              ],
+              "metric": "col:revenue_usd",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "92cd47950e917db6a9a8eb860f5def4d313e558b862a089106e214c43d851801",
+            "steps": [
+              {
+                "cell": "row:1/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "400000"
+                },
+                "op": "select",
+                "raw": "400000",
+                "row_id": "row:1",
+                "source_lines": [
+                  2,
+                  2
+                ],
+                "unit": "USD"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c3",
+            "dependency_refs": [
+              {
+                "cell": "row:2/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Central"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "480000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "480000"
+              },
+              "quantity_kind": "value",
+              "unit": "USD"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "480000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "480000"
+              },
+              "literal": "$480,000",
+              "unit": "USD"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Central"
+                },
+                {
+                  "column": "col:quarter",
+                  "equals": "val:Q2"
+                }
+              ],
+              "metric": "col:revenue_usd",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "44cf338140abfdbb181396de3ebb5b38b3085b85c6b746ee8dd7d742de3e85c6",
+            "steps": [
+              {
+                "cell": "row:2/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "480000"
+                },
+                "op": "select",
+                "raw": "480000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "USD"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c4",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Coastal"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q1"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:4/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Coastal"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "3/8",
+              "exact": {
+                "denominator": "8",
+                "numerator": "3"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "8",
+                  "numerator": "3"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1000",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "8",
+                "numerator": "3"
+              },
+              "literal": "37.5%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:quarter",
+                "equals": "val:Q1"
+              },
+              "end": {
+                "column": "col:quarter",
+                "equals": "val:Q2"
+              },
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Coastal"
+                }
+              ],
+              "metric": "col:revenue_usd",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "ede2edda17cf4fe0776460ab4ac6784f02e73eda849c1f56129c3085f454fb66",
+            "steps": [
+              {
+                "cell": "row:3/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "80000"
+                },
+                "op": "select",
+                "raw": "80000",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "USD"
+              },
+              {
+                "cell": "row:4/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "110000"
+                },
+                "op": "select",
+                "raw": "110000",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "USD"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "30000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "8",
+                  "numerator": "3"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c5",
+            "dependency_refs": [
+              {
+                "cell": "row:5/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Mountain"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q1"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:6/col:revenue_usd",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Mountain"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "-3/50",
+              "exact": {
+                "denominator": "50",
+                "numerator": "-3"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "50",
+                  "numerator": "3"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "100",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "50",
+                "numerator": "3"
+              },
+              "literal": "6%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:quarter",
+                "equals": "val:Q1"
+              },
+              "end": {
+                "column": "col:quarter",
+                "equals": "val:Q2"
+              },
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Mountain"
+                }
+              ],
+              "metric": "col:revenue_usd",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "605ec9f3a618cfb2a7af656b899b28af34e16009824cd5b233f86a932240c6d3",
+            "steps": [
+              {
+                "cell": "row:5/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "150000"
+                },
+                "op": "select",
+                "raw": "150000",
+                "row_id": "row:5",
+                "source_lines": [
+                  6,
+                  6
+                ],
+                "unit": "USD"
+              },
+              {
+                "cell": "row:6/col:revenue_usd",
+                "column_id": "col:revenue_usd",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "141000"
+                },
+                "op": "select",
+                "raw": "141000",
+                "row_id": "row:6",
+                "source_lines": [
+                  7,
+                  7
+                ],
+                "unit": "USD"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "-9000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "50",
+                  "numerator": "-3"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c6",
+            "dependency_refs": [
+              {
+                "cell": "row:1/col:orders",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Central"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q1"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:2/col:orders",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Central"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "160",
+              "exact": {
+                "denominator": "1",
+                "numerator": "160"
+              },
+              "quantity_kind": "value",
+              "unit": "orders"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "160"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "160"
+              },
+              "literal": "160",
+              "unit": "orders"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:quarter",
+                "equals": "val:Q1"
+              },
+              "end": {
+                "column": "col:quarter",
+                "equals": "val:Q2"
+              },
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Central"
+                }
+              ],
+              "metric": "col:orders",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "f68c861a00b07a84fd40e99dc3c3bba8c07277e7957a6efeb531a675d1cac76f",
+            "steps": [
+              {
+                "cell": "row:1/col:orders",
+                "column_id": "col:orders",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1250"
+                },
+                "op": "select",
+                "raw": "1250",
+                "row_id": "row:1",
+                "source_lines": [
+                  2,
+                  2
+                ],
+                "unit": "orders"
+              },
+              {
+                "cell": "row:2/col:orders",
+                "column_id": "col:orders",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1410"
+                },
+                "op": "select",
+                "raw": "1410",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "orders"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "160"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c7",
+            "dependency_refs": [
+              {
+                "cell": "row:4/col:orders",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Coastal"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "720",
+              "exact": {
+                "denominator": "1",
+                "numerator": "720"
+              },
+              "quantity_kind": "value",
+              "unit": "orders"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "720"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "720"
+              },
+              "literal": "720",
+              "unit": "orders"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Coastal"
+                },
+                {
+                  "column": "col:quarter",
+                  "equals": "val:Q2"
+                }
+              ],
+              "metric": "col:orders",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "21a5515c859e82fe83118cbbf2a98e3b983e21fb827e9ed46b159d61262f5230",
+            "steps": [
+              {
+                "cell": "row:4/col:orders",
+                "column_id": "col:orders",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "720"
+                },
+                "op": "select",
+                "raw": "720",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "orders"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [
+              {
+                "kind": "no_explanation",
+                "text": "No explanation found in the bounded search; this does not establish fabrication."
+              }
+            ],
+            "claim_id": "c8",
+            "dependency_refs": [
+              {
+                "cell": "row:5/col:orders",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Mountain"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q1"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:6/col:orders",
+                "selection": [
+                  {
+                    "column": "col:region",
+                    "equals": "val:Mountain"
+                  },
+                  {
+                    "column": "col:quarter",
+                    "equals": "val:Q2"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "-25",
+              "exact": {
+                "denominator": "1",
+                "numerator": "-25"
+              },
+              "quantity_kind": "value",
+              "unit": "orders"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "25"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "value_differs",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "35"
+              },
+              "literal": "35",
+              "unit": "orders"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:quarter",
+                "equals": "val:Q1"
+              },
+              "end": {
+                "column": "col:quarter",
+                "equals": "val:Q2"
+              },
+              "filters": [
+                {
+                  "column": "col:region",
+                  "equals": "val:Mountain"
+                }
+              ],
+              "metric": "col:orders",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "2a5fbc42e58c923941c0b492f4e44b6c5cd5f03e92219f6a6977c5e526829478",
+            "steps": [
+              {
+                "cell": "row:5/col:orders",
+                "column_id": "col:orders",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "530"
+                },
+                "op": "select",
+                "raw": "530",
+                "row_id": "row:5",
+                "source_lines": [
+                  6,
+                  6
+                ],
+                "unit": "orders"
+              },
+              {
+                "cell": "row:6/col:orders",
+                "column_id": "col:orders",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "505"
+                },
+                "op": "select",
+                "raw": "505",
+                "row_id": "row:6",
+                "source_lines": [
+                  7,
+                  7
+                ],
+                "unit": "orders"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "-25"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "mismatch",
+            "warnings": []
+          },
+          {
+            "claim_id": "c9",
+            "clarification": {
+              "allow_unknown": true,
+              "max_choices": 3,
+              "method": "explicit_selection",
+              "slot": "entity"
+            },
+            "missing_slots": [
+              "entity"
+            ],
+            "reason_code": "mapping_ambiguous",
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:quarter",
+                  "equals": "val:Q2"
+                }
+              ],
+              "metric": "col:revenue_usd",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "cacfc20e651b474f65580866f06e0104149bbf2321881e92810fedad7947aee7",
+            "steps": [],
+            "verdict": "unresolved",
+            "warnings": []
+          }
+        ],
+        "inputs": {
+          "dataset_sha256": "326d0655e4853bba58e0d0548209856b79581da5c8bdf7f76d703aa650d251cc",
+          "report_sha256": "d95df27872c55dbf9da80798e53110ef3cf720c875c6560dd5a9b06b5f0ca472"
+        },
+        "limitations": [
+          "English finite grammar; unknown phrasing may be missed.",
+          "Only value, diff and pct_change; no full-document factual verification."
+        ],
+        "schema_version": "result-v1",
+        "summary": {
+          "claims": 9,
+          "match": 6,
+          "mismatch": 2,
+          "overall": "incomplete",
+          "reason": null,
+          "status": "partial",
+          "uncovered": 0,
+          "unresolved": 1
+        },
+        "uncovered_statements": [],
+        "unparsed_areas": [],
+        "value_matches": {
+          "c1": [],
+          "c2": [
+            {
+              "candidate_only": true,
+              "cell": "row:1/col:revenue_usd",
+              "column": "revenue_usd",
+              "column_id": "col:revenue_usd",
+              "match_kind": "reported_precision",
+              "row": 0,
+              "row_id": "row:1",
+              "source_lines": [
+                2,
+                2
+              ]
+            }
+          ],
+          "c3": [
+            {
+              "candidate_only": true,
+              "cell": "row:2/col:revenue_usd",
+              "column": "revenue_usd",
+              "column_id": "col:revenue_usd",
+              "match_kind": "reported_precision",
+              "row": 1,
+              "row_id": "row:2",
+              "source_lines": [
+                3,
+                3
+              ]
+            }
+          ],
+          "c4": [],
+          "c5": [],
+          "c6": [],
+          "c7": [
+            {
+              "candidate_only": true,
+              "cell": "row:4/col:orders",
+              "column": "orders",
+              "column_id": "col:orders",
+              "match_kind": "reported_precision",
+              "row": 3,
+              "row_id": "row:4",
+              "source_lines": [
+                5,
+                5
+              ]
+            }
+          ],
+          "c8": [],
+          "c9": []
+        },
+        "verification_policy": "stored-rational-midpoint-v1.4"
+      },
+      "subtitle": "Regional revenue and growth analysis",
+      "subtitle_zh": "各地区营收与增长分析",
+      "teaches": "Finds two wrong figures and flags a total it cannot check.",
+      "teaches_zh": "找出两个错误数字，并标出一个无法核对的合计。",
+      "title": "Q2 revenue report",
+      "title_zh": "第二季度营收报告",
+      "valueMatches": {
+        "c1": [],
+        "c2": [
+          {
+            "candidate_only": true,
+            "cell": "row:1/col:revenue_usd",
+            "column": "revenue_usd",
+            "column_id": "col:revenue_usd",
+            "match_kind": "reported_precision",
+            "row": 0,
+            "row_id": "row:1",
+            "source_lines": [
+              2,
+              2
+            ]
+          }
+        ],
+        "c3": [
+          {
+            "candidate_only": true,
+            "cell": "row:2/col:revenue_usd",
+            "column": "revenue_usd",
+            "column_id": "col:revenue_usd",
+            "match_kind": "reported_precision",
+            "row": 1,
+            "row_id": "row:2",
+            "source_lines": [
+              3,
+              3
+            ]
+          }
+        ],
+        "c4": [],
+        "c5": [],
+        "c6": [],
+        "c7": [
+          {
+            "candidate_only": true,
+            "cell": "row:4/col:orders",
+            "column": "orders",
+            "column_id": "col:orders",
+            "match_kind": "reported_precision",
+            "row": 3,
+            "row_id": "row:4",
+            "source_lines": [
+              5,
+              5
+            ]
+          }
+        ],
+        "c8": [],
+        "c9": []
+      }
+    },
+    {
+      "columns": {
+        "budget_aud": {
+          "input_scale": "1",
+          "unit": "AUD"
+        },
+        "visits": {
+          "input_scale": "1",
+          "unit": "visits"
+        }
+      },
+      "contract": {
+        "columns": [
+          {
+            "aliases": [
+              "service"
+            ],
+            "column_id": "col:service",
+            "confirmed": true,
+            "name": "service",
+            "role": "entity"
+          },
+          {
+            "aliases": [
+              "year"
+            ],
+            "column_id": "col:year",
+            "confirmed": true,
+            "name": "year",
+            "order": [
+              "2024",
+              "2025"
+            ],
+            "role": "time"
+          },
+          {
+            "aliases": [
+              "visits"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:visits",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "visits",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "count",
+            "unit": "visits",
+            "value_basis": "stored_value"
+          },
+          {
+            "aliases": [
+              "budget_aud",
+              "budget aud",
+              "budget"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:budget_aud",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "budget_aud",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "amount",
+            "unit": "AUD",
+            "value_basis": "stored_value"
+          }
+        ],
+        "confirmation": {
+          "content_sha256": "9e7ccdf789211c6a02e432f4e3c82b16fdc25009e8e05241e3abb1d3c7319966",
+          "explicit": true,
+          "method": "reviewed_contract"
+        },
+        "dataset_sha256": "175c3c44b9665df5fea3a2c14bcaa63bd9c9d06e5e192dda65bd881e24913aac",
+        "schema_version": "contract-v1",
+        "status": "confirmed"
+      },
+      "csv": "service,year,visits,budget_aud\nLibrary,2024,1184000,6200000\nLibrary,2025,1282000,6450000\nPools,2024,412000,3900000\nPools,2025,398000,4100000\nParks,2024,2650000,8800000\nParks,2025,2915000,9050000\n",
+      "csvName": "services.csv",
+      "id": "annual-services",
+      "order": 2,
+      "report": "# Annual services review\n\n## Visits\n\nLibrary visits rose 8.3% from 2024 to 2025.\n\nLibrary visits in 2025 were 1,282,000.\n\nPools visits declined by 14,000 from 2024 to 2025.\n\nParks visits increased by 10% from 2024 to 2025.\n\n## Budget\n\nThe Library budget increased by AUD 250,000 from 2024 to 2025.\n\nThe Parks budget in 2025 was AUD 9,050,000.\n\nThe Pools budget grew 5.1% from 2024 to 2025.\n",
+      "reportName": "Annual services review.md",
+      "result": {
+        "actions": [],
+        "candidates": [
+          {
+            "candidate_id": "n1",
+            "claim_ids": [
+              "c1"
+            ],
+            "disposition": "claim",
+            "literal": "8.3%",
+            "location": {
+              "end": 61,
+              "start": 57,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n2",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2024",
+            "location": {
+              "end": 71,
+              "start": 67,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n3",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 79,
+              "start": 75,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n4",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 104,
+              "start": 100,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n5",
+            "claim_ids": [
+              "c2"
+            ],
+            "disposition": "claim",
+            "literal": "1,282,000",
+            "location": {
+              "end": 119,
+              "start": 110,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n6",
+            "claim_ids": [
+              "c3"
+            ],
+            "disposition": "claim",
+            "literal": "14,000",
+            "location": {
+              "end": 153,
+              "start": 147,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n7",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2024",
+            "location": {
+              "end": 163,
+              "start": 159,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n8",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 171,
+              "start": 167,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n9",
+            "claim_ids": [
+              "c4"
+            ],
+            "disposition": "claim",
+            "literal": "10%",
+            "location": {
+              "end": 203,
+              "start": 200,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n10",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2024",
+            "location": {
+              "end": 213,
+              "start": 209,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n11",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 221,
+              "start": 217,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n12",
+            "claim_ids": [
+              "c5"
+            ],
+            "disposition": "claim",
+            "literal": "250,000",
+            "location": {
+              "end": 278,
+              "start": 271,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n13",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2024",
+            "location": {
+              "end": 288,
+              "start": 284,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n14",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 296,
+              "start": 292,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n15",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 323,
+              "start": 319,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n16",
+            "claim_ids": [
+              "c6"
+            ],
+            "disposition": "claim",
+            "literal": "9,050,000",
+            "location": {
+              "end": 341,
+              "start": 332,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n17",
+            "claim_ids": [
+              "c7"
+            ],
+            "disposition": "claim",
+            "literal": "5.1%",
+            "location": {
+              "end": 370,
+              "start": 366,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n18",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2024",
+            "location": {
+              "end": 380,
+              "start": 376,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n19",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2025",
+            "location": {
+              "end": 388,
+              "start": 384,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          }
+        ],
+        "capability_profile": "local-review-v1.4",
+        "claims": [
+          {
+            "approximation": "none",
+            "candidate_id": "n1",
+            "claim_id": "c1",
+            "clause": "Library visits rose 8.3% from 2024 to 2025.",
+            "comparator": "eq",
+            "context": "Library visits rose 8.3% from 2024 to 2025.",
+            "direction": "increase",
+            "group_id": "g5",
+            "literal": "8.3%",
+            "local_prefix": "library visits rose",
+            "location": {
+              "end": 61,
+              "start": 57,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Visits",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "Library visits rose 8.3% from 2024 to 2025."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n5",
+            "claim_id": "c2",
+            "clause": "Library visits in 2025 were 1,282,000.",
+            "comparator": "eq",
+            "context": "Library visits in 2025 were 1,282,000.",
+            "direction": null,
+            "group_id": "g7",
+            "literal": "1,282,000",
+            "local_prefix": "library visits in 2025 were",
+            "location": {
+              "end": 119,
+              "start": 110,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Library visits rose 8.3% from 2024 to 2025.",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "Library visits in 2025 were 1,282,000."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n6",
+            "claim_id": "c3",
+            "clause": "Pools visits declined by 14,000 from 2024 to 2025.",
+            "comparator": "eq",
+            "context": "Pools visits declined by 14,000 from 2024 to 2025.",
+            "direction": "decrease",
+            "group_id": "g9",
+            "literal": "14,000",
+            "local_prefix": "pools visits declined by",
+            "location": {
+              "end": 153,
+              "start": 147,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Library visits in 2025 were 1,282,000.",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "Pools visits declined by 14,000 from 2024 to 2025."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n9",
+            "claim_id": "c4",
+            "clause": "Parks visits increased by 10% from 2024 to 2025.",
+            "comparator": "eq",
+            "context": "Parks visits increased by 10% from 2024 to 2025.",
+            "direction": "increase",
+            "group_id": "g11",
+            "literal": "10%",
+            "local_prefix": "parks visits increased by",
+            "location": {
+              "end": 203,
+              "start": 200,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Pools visits declined by 14,000 from 2024 to 2025.",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "Parks visits increased by 10% from 2024 to 2025."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n12",
+            "claim_id": "c5",
+            "clause": "The Library budget increased by AUD 250,000 from 2024 to 2025.",
+            "comparator": "eq",
+            "context": "The Library budget increased by AUD 250,000 from 2024 to 2025.",
+            "direction": "increase",
+            "group_id": "g15",
+            "literal": "250,000",
+            "local_prefix": "the library budget increased by aud",
+            "location": {
+              "end": 278,
+              "start": 271,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Budget",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "The Library budget increased by AUD 250,000 from 2024 to 2025."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n16",
+            "claim_id": "c6",
+            "clause": "The Parks budget in 2025 was AUD 9,050,000.",
+            "comparator": "eq",
+            "context": "The Parks budget in 2025 was AUD 9,050,000.",
+            "direction": null,
+            "group_id": "g17",
+            "literal": "9,050,000",
+            "local_prefix": "the parks budget in 2025 was aud",
+            "location": {
+              "end": 341,
+              "start": 332,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "The Library budget increased by AUD 250,000 from 2024 to 2025.",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "The Parks budget in 2025 was AUD 9,050,000."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n17",
+            "claim_id": "c7",
+            "clause": "The Pools budget grew 5.1% from 2024 to 2025.",
+            "comparator": "eq",
+            "context": "The Pools budget grew 5.1% from 2024 to 2025.",
+            "direction": "increase",
+            "group_id": "g19",
+            "literal": "5.1%",
+            "local_prefix": "the pools budget grew",
+            "location": {
+              "end": 370,
+              "start": 366,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "The Parks budget in 2025 was AUD 9,050,000.",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "The Pools budget grew 5.1% from 2024 to 2025."
+          }
+        ],
+        "disclosure": {
+          "mode": "local_rules",
+          "model_calls": 0,
+          "network_attempts": 0,
+          "source": "computed_local"
+        },
+        "engine_version": "0.2.2",
+        "excluded_regions": [],
+        "findings": [
+          {
+            "attribution": [],
+            "claim_id": "c1",
+            "dependency_refs": [
+              {
+                "cell": "row:1/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Library"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2024"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:2/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Library"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "49/592",
+              "exact": {
+                "denominator": "592",
+                "numerator": "49"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1000",
+                  "numerator": "83"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1000",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1000",
+                "numerator": "83"
+              },
+              "literal": "8.3%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:year",
+                "equals": "val:2024"
+              },
+              "end": {
+                "column": "col:year",
+                "equals": "val:2025"
+              },
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Library"
+                }
+              ],
+              "metric": "col:visits",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "a75c9471f4a86a96d6e3934f4d9dad0435f26b8d22bea2d9ad394aa43e9ca543",
+            "steps": [
+              {
+                "cell": "row:1/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1184000"
+                },
+                "op": "select",
+                "raw": "1184000",
+                "row_id": "row:1",
+                "source_lines": [
+                  2,
+                  2
+                ],
+                "unit": "visits"
+              },
+              {
+                "cell": "row:2/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1282000"
+                },
+                "op": "select",
+                "raw": "1282000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "visits"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "98000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "592",
+                  "numerator": "49"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c2",
+            "dependency_refs": [
+              {
+                "cell": "row:2/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Library"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "1282000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "1282000"
+              },
+              "quantity_kind": "value",
+              "unit": "visits"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "1282000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "1282000"
+              },
+              "literal": "1,282,000",
+              "unit": "visits"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Library"
+                },
+                {
+                  "column": "col:year",
+                  "equals": "val:2025"
+                }
+              ],
+              "metric": "col:visits",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "79dd6b26020d79f8909e5b585c7f2e4ba38f4b268df82b9978be7d5b22411f1f",
+            "steps": [
+              {
+                "cell": "row:2/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1282000"
+                },
+                "op": "select",
+                "raw": "1282000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "visits"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c3",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Pools"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2024"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:4/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Pools"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "-14000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "-14000"
+              },
+              "quantity_kind": "value",
+              "unit": "visits"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "14000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "14000"
+              },
+              "literal": "14,000",
+              "unit": "visits"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:year",
+                "equals": "val:2024"
+              },
+              "end": {
+                "column": "col:year",
+                "equals": "val:2025"
+              },
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Pools"
+                }
+              ],
+              "metric": "col:visits",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "96ccf305e8cef8790557a7ef1568a1f73115158baaa6e3e37a12ed915fc69047",
+            "steps": [
+              {
+                "cell": "row:3/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "412000"
+                },
+                "op": "select",
+                "raw": "412000",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "visits"
+              },
+              {
+                "cell": "row:4/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "398000"
+                },
+                "op": "select",
+                "raw": "398000",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "visits"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "-14000"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c4",
+            "dependency_refs": [
+              {
+                "cell": "row:5/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Parks"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2024"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:6/col:visits",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Parks"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "1/10",
+              "exact": {
+                "denominator": "10",
+                "numerator": "1"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "10",
+                  "numerator": "1"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "100",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "10",
+                "numerator": "1"
+              },
+              "literal": "10%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:year",
+                "equals": "val:2024"
+              },
+              "end": {
+                "column": "col:year",
+                "equals": "val:2025"
+              },
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Parks"
+                }
+              ],
+              "metric": "col:visits",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "16ca77d0e2f5610ef554d7a6993ed2c9afd6610fe36f282391e6a3c9a46fc239",
+            "steps": [
+              {
+                "cell": "row:5/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "2650000"
+                },
+                "op": "select",
+                "raw": "2650000",
+                "row_id": "row:5",
+                "source_lines": [
+                  6,
+                  6
+                ],
+                "unit": "visits"
+              },
+              {
+                "cell": "row:6/col:visits",
+                "column_id": "col:visits",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "2915000"
+                },
+                "op": "select",
+                "raw": "2915000",
+                "row_id": "row:6",
+                "source_lines": [
+                  7,
+                  7
+                ],
+                "unit": "visits"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "265000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "10",
+                  "numerator": "1"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c5",
+            "dependency_refs": [
+              {
+                "cell": "row:1/col:budget_aud",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Library"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2024"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:2/col:budget_aud",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Library"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "250000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "250000"
+              },
+              "quantity_kind": "value",
+              "unit": "AUD"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "250000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "250000"
+              },
+              "literal": "250,000",
+              "unit": "AUD"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:year",
+                "equals": "val:2024"
+              },
+              "end": {
+                "column": "col:year",
+                "equals": "val:2025"
+              },
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Library"
+                }
+              ],
+              "metric": "col:budget_aud",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "fc77f5d4111348136d0ca696f51f7217e76ce5106c129dd2eb1fe3668318eada",
+            "steps": [
+              {
+                "cell": "row:1/col:budget_aud",
+                "column_id": "col:budget_aud",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "6200000"
+                },
+                "op": "select",
+                "raw": "6200000",
+                "row_id": "row:1",
+                "source_lines": [
+                  2,
+                  2
+                ],
+                "unit": "AUD"
+              },
+              {
+                "cell": "row:2/col:budget_aud",
+                "column_id": "col:budget_aud",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "6450000"
+                },
+                "op": "select",
+                "raw": "6450000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "AUD"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "250000"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c6",
+            "dependency_refs": [
+              {
+                "cell": "row:6/col:budget_aud",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Parks"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "9050000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "9050000"
+              },
+              "quantity_kind": "value",
+              "unit": "AUD"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "9050000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "9050000"
+              },
+              "literal": "9,050,000",
+              "unit": "AUD"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Parks"
+                },
+                {
+                  "column": "col:year",
+                  "equals": "val:2025"
+                }
+              ],
+              "metric": "col:budget_aud",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "56ee4a527c6dc5908ae2e678cf56f44dbd8943c1f2010013e1f206b8aa93672e",
+            "steps": [
+              {
+                "cell": "row:6/col:budget_aud",
+                "column_id": "col:budget_aud",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "9050000"
+                },
+                "op": "select",
+                "raw": "9050000",
+                "row_id": "row:6",
+                "source_lines": [
+                  7,
+                  7
+                ],
+                "unit": "AUD"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c7",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:budget_aud",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Pools"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2024"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:4/col:budget_aud",
+                "selection": [
+                  {
+                    "column": "col:service",
+                    "equals": "val:Pools"
+                  },
+                  {
+                    "column": "col:year",
+                    "equals": "val:2025"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "2/39",
+              "exact": {
+                "denominator": "39",
+                "numerator": "2"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1000",
+                  "numerator": "51"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1000",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1000",
+                "numerator": "51"
+              },
+              "literal": "5.1%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:year",
+                "equals": "val:2024"
+              },
+              "end": {
+                "column": "col:year",
+                "equals": "val:2025"
+              },
+              "filters": [
+                {
+                  "column": "col:service",
+                  "equals": "val:Pools"
+                }
+              ],
+              "metric": "col:budget_aud",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "5d703a1bb0c3447175b5f92d96094393d55e3e154c340e97657eade34f218abd",
+            "steps": [
+              {
+                "cell": "row:3/col:budget_aud",
+                "column_id": "col:budget_aud",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "3900000"
+                },
+                "op": "select",
+                "raw": "3900000",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "AUD"
+              },
+              {
+                "cell": "row:4/col:budget_aud",
+                "column_id": "col:budget_aud",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "4100000"
+                },
+                "op": "select",
+                "raw": "4100000",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "AUD"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "200000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "39",
+                  "numerator": "2"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          }
+        ],
+        "inputs": {
+          "dataset_sha256": "175c3c44b9665df5fea3a2c14bcaa63bd9c9d06e5e192dda65bd881e24913aac",
+          "report_sha256": "c4ea80965b81546412bfbb1bbb819e8e3baa5e0130a7a93fca497420ddcfec0f"
+        },
+        "limitations": [
+          "English finite grammar; unknown phrasing may be missed.",
+          "Only value, diff and pct_change; no full-document factual verification."
+        ],
+        "schema_version": "result-v1",
+        "summary": {
+          "claims": 7,
+          "match": 7,
+          "mismatch": 0,
+          "overall": "supported_scope_complete",
+          "reason": null,
+          "status": "completed",
+          "uncovered": 0,
+          "unresolved": 0
+        },
+        "uncovered_statements": [],
+        "unparsed_areas": [],
+        "value_matches": {
+          "c1": [],
+          "c2": [
+            {
+              "candidate_only": true,
+              "cell": "row:2/col:visits",
+              "column": "visits",
+              "column_id": "col:visits",
+              "match_kind": "reported_precision",
+              "row": 1,
+              "row_id": "row:2",
+              "source_lines": [
+                3,
+                3
+              ]
+            }
+          ],
+          "c3": [],
+          "c4": [],
+          "c5": [],
+          "c6": [
+            {
+              "candidate_only": true,
+              "cell": "row:6/col:budget_aud",
+              "column": "budget_aud",
+              "column_id": "col:budget_aud",
+              "match_kind": "reported_precision",
+              "row": 5,
+              "row_id": "row:6",
+              "source_lines": [
+                7,
+                7
+              ]
+            }
+          ],
+          "c7": []
+        },
+        "verification_policy": "stored-rational-midpoint-v1.4"
+      },
+      "subtitle": "Visits and budgets across city services",
+      "subtitle_zh": "各项城市服务的访问量与预算",
+      "teaches": "A clean report: every figure traces back to the data.",
+      "teaches_zh": "一份干净的报告：每个数字都能追溯到数据。",
+      "title": "Annual services review",
+      "title_zh": "年度公共服务回顾",
+      "valueMatches": {
+        "c1": [],
+        "c2": [
+          {
+            "candidate_only": true,
+            "cell": "row:2/col:visits",
+            "column": "visits",
+            "column_id": "col:visits",
+            "match_kind": "reported_precision",
+            "row": 1,
+            "row_id": "row:2",
+            "source_lines": [
+              3,
+              3
+            ]
+          }
+        ],
+        "c3": [],
+        "c4": [],
+        "c5": [],
+        "c6": [
+          {
+            "candidate_only": true,
+            "cell": "row:6/col:budget_aud",
+            "column": "budget_aud",
+            "column_id": "col:budget_aud",
+            "match_kind": "reported_precision",
+            "row": 5,
+            "row_id": "row:6",
+            "source_lines": [
+              7,
+              7
+            ]
+          }
+        ],
+        "c7": []
+      }
+    },
+    {
+      "columns": {
+        "resolution_rate": {
+          "input_scale": "0.01",
+          "semantic_type": "rate",
+          "unit": "ratio"
+        },
+        "tickets": {
+          "input_scale": "1",
+          "unit": "tickets"
+        }
+      },
+      "contract": {
+        "columns": [
+          {
+            "aliases": [
+              "team"
+            ],
+            "column_id": "col:team",
+            "confirmed": true,
+            "name": "team",
+            "role": "entity"
+          },
+          {
+            "aliases": [
+              "month"
+            ],
+            "column_id": "col:month",
+            "confirmed": true,
+            "name": "month",
+            "order": [
+              "March",
+              "April"
+            ],
+            "role": "time"
+          },
+          {
+            "aliases": [
+              "tickets"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:tickets",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "tickets",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "count",
+            "unit": "tickets",
+            "value_basis": "stored_value"
+          },
+          {
+            "aliases": [
+              "resolution_rate",
+              "resolution rate"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:resolution_rate",
+            "confirmed": true,
+            "input_scale": "0.01",
+            "missing_values": [
+              ""
+            ],
+            "name": "resolution_rate",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "rate",
+            "unit": "ratio",
+            "value_basis": "stored_value"
+          }
+        ],
+        "confirmation": {
+          "content_sha256": "99428ea874833cdab5adabd7aca15ffc79afe28c9d1393ec058776f0d41a8da1",
+          "explicit": true,
+          "method": "reviewed_contract"
+        },
+        "dataset_sha256": "6977d2498d2fdba7ead2230f4a835b5ea284d576191cc2ffa14c1ae3b009222d",
+        "schema_version": "contract-v1",
+        "status": "confirmed"
+      },
+      "csv": "team,month,tickets,resolution_rate\nBilling,March,1180,82.5\nBilling,April,1214,85.5\nTechnical,March,940,74.0\nTechnical,April,1012,76.25\n",
+      "csvName": "support.csv",
+      "id": "support-update",
+      "order": 3,
+      "report": "# Customer support update\n\n## Volume\n\nBilling handled 1,214 tickets in April.\n\nTechnical tickets increased by 72 from March to April.\n\nThe team closed 1,180 tickets in March.\n\n## Resolution\n\nThe Billing resolution rate rose by 3% from March to April.\n\nThe Technical resolution rate rose 2.25 percentage points from March to April.\n\nThe Technical resolution rate in April was 76.3%.\n",
+      "reportName": "Customer support update.md",
+      "result": {
+        "actions": [],
+        "candidates": [
+          {
+            "candidate_id": "n1",
+            "claim_ids": [
+              "c1"
+            ],
+            "disposition": "claim",
+            "literal": "1,214",
+            "location": {
+              "end": 59,
+              "start": 54,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n2",
+            "claim_ids": [
+              "c2"
+            ],
+            "disposition": "claim",
+            "literal": "72",
+            "location": {
+              "end": 112,
+              "start": 110,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n3",
+            "claim_ids": [
+              "c3"
+            ],
+            "disposition": "claim",
+            "literal": "1,180",
+            "location": {
+              "end": 156,
+              "start": 151,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n4",
+            "claim_ids": [
+              "c4"
+            ],
+            "disposition": "claim",
+            "literal": "3%",
+            "location": {
+              "end": 229,
+              "start": 227,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n5",
+            "claim_ids": [
+              "c5"
+            ],
+            "disposition": "claim",
+            "literal": "2.25 percentage points",
+            "location": {
+              "end": 309,
+              "start": 287,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n6",
+            "claim_ids": [
+              "c6"
+            ],
+            "disposition": "claim",
+            "literal": "76.3%",
+            "location": {
+              "end": 380,
+              "start": 375,
+              "unit": "utf16"
+            }
+          }
+        ],
+        "capability_profile": "local-review-v1.4",
+        "claims": [
+          {
+            "approximation": "none",
+            "candidate_id": "n1",
+            "claim_id": "c1",
+            "clause": "Billing handled 1,214 tickets in April.",
+            "comparator": "eq",
+            "context": "Billing handled 1,214 tickets in April.",
+            "direction": null,
+            "group_id": "g5",
+            "literal": "1,214",
+            "local_prefix": "billing handled",
+            "location": {
+              "end": 59,
+              "start": 54,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Volume",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "Billing handled 1,214 tickets in April."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n2",
+            "claim_id": "c2",
+            "clause": "Technical tickets increased by 72 from March to April.",
+            "comparator": "eq",
+            "context": "Technical tickets increased by 72 from March to April.",
+            "direction": "increase",
+            "group_id": "g7",
+            "literal": "72",
+            "local_prefix": "technical tickets increased by",
+            "location": {
+              "end": 112,
+              "start": 110,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Billing handled 1,214 tickets in April.",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "Technical tickets increased by 72 from March to April."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n3",
+            "claim_id": "c3",
+            "clause": "The team closed 1,180 tickets in March.",
+            "comparator": "eq",
+            "context": "The team closed 1,180 tickets in March.",
+            "direction": null,
+            "group_id": "g9",
+            "literal": "1,180",
+            "local_prefix": "the team closed",
+            "location": {
+              "end": 156,
+              "start": 151,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "Technical tickets increased by 72 from March to April.",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "The team closed 1,180 tickets in March."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n4",
+            "claim_id": "c4",
+            "clause": "The Billing resolution rate rose by 3% from March to April.",
+            "comparator": "eq",
+            "context": "The Billing resolution rate rose by 3% from March to April.",
+            "direction": "increase",
+            "group_id": "g13",
+            "literal": "3%",
+            "local_prefix": "the billing resolution rate rose by",
+            "location": {
+              "end": 229,
+              "start": 227,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## Resolution",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "The Billing resolution rate rose by 3% from March to April."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n5",
+            "claim_id": "c5",
+            "clause": "The Technical resolution rate rose 2.25 percentage points from March to April.",
+            "comparator": "eq",
+            "context": "The Technical resolution rate rose 2.25 percentage points from March to April.",
+            "direction": "increase",
+            "group_id": "g15",
+            "literal": "2.25 percentage points",
+            "local_prefix": "the technical resolution rate rose",
+            "location": {
+              "end": 309,
+              "start": 287,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "The Billing resolution rate rose by 3% from March to April.",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "The Technical resolution rate rose 2.25 percentage points from March to April."
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n6",
+            "claim_id": "c6",
+            "clause": "The Technical resolution rate in April was 76.3%.",
+            "comparator": "eq",
+            "context": "The Technical resolution rate in April was 76.3%.",
+            "direction": null,
+            "group_id": "g17",
+            "literal": "76.3%",
+            "local_prefix": "the technical resolution rate in april was",
+            "location": {
+              "end": 380,
+              "start": 375,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "The Technical resolution rate rose 2.25 percentage points from March to April.",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "The Technical resolution rate in April was 76.3%."
+          }
+        ],
+        "disclosure": {
+          "mode": "local_rules",
+          "model_calls": 0,
+          "network_attempts": 0,
+          "source": "computed_local"
+        },
+        "engine_version": "0.2.2",
+        "excluded_regions": [],
+        "findings": [
+          {
+            "attribution": [],
+            "claim_id": "c1",
+            "dependency_refs": [
+              {
+                "cell": "row:2/col:tickets",
+                "selection": [
+                  {
+                    "column": "col:team",
+                    "equals": "val:Billing"
+                  },
+                  {
+                    "column": "col:month",
+                    "equals": "val:April"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "1214",
+              "exact": {
+                "denominator": "1",
+                "numerator": "1214"
+              },
+              "quantity_kind": "value",
+              "unit": "tickets"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "1214"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "1214"
+              },
+              "literal": "1,214",
+              "unit": "tickets"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:team",
+                  "equals": "val:Billing"
+                },
+                {
+                  "column": "col:month",
+                  "equals": "val:April"
+                }
+              ],
+              "metric": "col:tickets",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "e320a5d90a0342d21f3f1288827236e7ce8c3e855f5f272f88b9769352914160",
+            "steps": [
+              {
+                "cell": "row:2/col:tickets",
+                "column_id": "col:tickets",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1214"
+                },
+                "op": "select",
+                "raw": "1214",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "tickets"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c2",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:tickets",
+                "selection": [
+                  {
+                    "column": "col:team",
+                    "equals": "val:Technical"
+                  },
+                  {
+                    "column": "col:month",
+                    "equals": "val:March"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:4/col:tickets",
+                "selection": [
+                  {
+                    "column": "col:team",
+                    "equals": "val:Technical"
+                  },
+                  {
+                    "column": "col:month",
+                    "equals": "val:April"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "72",
+              "exact": {
+                "denominator": "1",
+                "numerator": "72"
+              },
+              "quantity_kind": "value",
+              "unit": "tickets"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "72"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "72"
+              },
+              "literal": "72",
+              "unit": "tickets"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:month",
+                "equals": "val:March"
+              },
+              "end": {
+                "column": "col:month",
+                "equals": "val:April"
+              },
+              "filters": [
+                {
+                  "column": "col:team",
+                  "equals": "val:Technical"
+                }
+              ],
+              "metric": "col:tickets",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "1cda6b4db50512212032b67f58fd4283de1bcd2bd214ed7b3be54b44d97bacca",
+            "steps": [
+              {
+                "cell": "row:3/col:tickets",
+                "column_id": "col:tickets",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "940"
+                },
+                "op": "select",
+                "raw": "940",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "tickets"
+              },
+              {
+                "cell": "row:4/col:tickets",
+                "column_id": "col:tickets",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1012"
+                },
+                "op": "select",
+                "raw": "1012",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "tickets"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "72"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "claim_id": "c3",
+            "clarification": {
+              "allow_unknown": true,
+              "max_choices": 3,
+              "method": "explicit_selection",
+              "slot": "entity"
+            },
+            "missing_slots": [
+              "entity"
+            ],
+            "reason_code": "mapping_ambiguous",
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:month",
+                  "equals": "val:March"
+                }
+              ],
+              "metric": "col:tickets",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "ae0db91e0a55e61aa3583047dc76649c2266210e60bb61dc2a40c1138227e696",
+            "steps": [],
+            "verdict": "unresolved",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c4",
+            "dependency_refs": [],
+            "policy": "stored-rational-midpoint-v1.4",
+            "reason_code": "pp_or_relative_ambiguous",
+            "resolution": {
+              "base": {
+                "column": "col:month",
+                "equals": "val:March"
+              },
+              "end": {
+                "column": "col:month",
+                "equals": "val:April"
+              },
+              "filters": [
+                {
+                  "column": "col:team",
+                  "equals": "val:Billing"
+                }
+              ],
+              "metric": "col:resolution_rate",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "2ad41b3a1b33142b088a82f4671f94f85b4478e85899442c873b9f3edf942822",
+            "steps": [],
+            "verdict": "unresolved",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c5",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:resolution_rate",
+                "selection": [
+                  {
+                    "column": "col:team",
+                    "equals": "val:Technical"
+                  },
+                  {
+                    "column": "col:month",
+                    "equals": "val:March"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:4/col:resolution_rate",
+                "selection": [
+                  {
+                    "column": "col:team",
+                    "equals": "val:Technical"
+                  },
+                  {
+                    "column": "col:month",
+                    "equals": "val:April"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "9/400",
+              "exact": {
+                "denominator": "400",
+                "numerator": "9"
+              },
+              "quantity_kind": "rate_difference",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "400",
+                  "numerator": "9"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "10000",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "400",
+                "numerator": "9"
+              },
+              "literal": "2.25 percentage points",
+              "unit": "pp"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:month",
+                "equals": "val:March"
+              },
+              "end": {
+                "column": "col:month",
+                "equals": "val:April"
+              },
+              "filters": [
+                {
+                  "column": "col:team",
+                  "equals": "val:Technical"
+                }
+              ],
+              "metric": "col:resolution_rate",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "9c67994d98c6480ba624ff37cb6e90bf879a568b327b094bd7036ddbf4495218",
+            "steps": [
+              {
+                "cell": "row:3/col:resolution_rate",
+                "column_id": "col:resolution_rate",
+                "exact": {
+                  "denominator": "50",
+                  "numerator": "37"
+                },
+                "op": "select",
+                "raw": "74.0",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "ratio"
+              },
+              {
+                "cell": "row:4/col:resolution_rate",
+                "column_id": "col:resolution_rate",
+                "exact": {
+                  "denominator": "80",
+                  "numerator": "61"
+                },
+                "op": "select",
+                "raw": "76.25",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "ratio"
+              },
+              {
+                "exact": {
+                  "denominator": "400",
+                  "numerator": "9"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c6",
+            "dependency_refs": [
+              {
+                "cell": "row:4/col:resolution_rate",
+                "selection": [
+                  {
+                    "column": "col:team",
+                    "equals": "val:Technical"
+                  },
+                  {
+                    "column": "col:month",
+                    "equals": "val:April"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "61/80",
+              "exact": {
+                "denominator": "80",
+                "numerator": "61"
+              },
+              "quantity_kind": "value",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "500",
+                  "numerator": "381"
+                },
+                {
+                  "denominator": "1000",
+                  "numerator": "763"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1000",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1000",
+                "numerator": "763"
+              },
+              "literal": "76.3%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:team",
+                  "equals": "val:Technical"
+                },
+                {
+                  "column": "col:month",
+                  "equals": "val:April"
+                }
+              ],
+              "metric": "col:resolution_rate",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "c03fa6b3799abb001d8985fa5135f55394be2d42370742fbbece3dddeb9e6d24",
+            "steps": [
+              {
+                "cell": "row:4/col:resolution_rate",
+                "column_id": "col:resolution_rate",
+                "exact": {
+                  "denominator": "80",
+                  "numerator": "61"
+                },
+                "op": "select",
+                "raw": "76.25",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "ratio"
+              }
+            ],
+            "verdict": "match",
+            "warnings": [
+              "midpoint_rounding_convention"
+            ]
+          }
+        ],
+        "inputs": {
+          "dataset_sha256": "6977d2498d2fdba7ead2230f4a835b5ea284d576191cc2ffa14c1ae3b009222d",
+          "report_sha256": "869c64249c49eb345b897545ddf53dba31ca62165caaf353ebc9563365c7cc09"
+        },
+        "limitations": [
+          "English finite grammar; unknown phrasing may be missed.",
+          "Only value, diff and pct_change; no full-document factual verification."
+        ],
+        "schema_version": "result-v1",
+        "summary": {
+          "claims": 6,
+          "match": 4,
+          "mismatch": 0,
+          "overall": "incomplete",
+          "reason": null,
+          "status": "partial",
+          "uncovered": 0,
+          "unresolved": 2
+        },
+        "uncovered_statements": [],
+        "unparsed_areas": [],
+        "value_matches": {
+          "c1": [
+            {
+              "candidate_only": true,
+              "cell": "row:2/col:tickets",
+              "column": "tickets",
+              "column_id": "col:tickets",
+              "match_kind": "reported_precision",
+              "row": 1,
+              "row_id": "row:2",
+              "source_lines": [
+                3,
+                3
+              ]
+            }
+          ],
+          "c2": [],
+          "c3": [
+            {
+              "candidate_only": true,
+              "cell": "row:1/col:tickets",
+              "column": "tickets",
+              "column_id": "col:tickets",
+              "match_kind": "reported_precision",
+              "row": 0,
+              "row_id": "row:1",
+              "source_lines": [
+                2,
+                2
+              ]
+            }
+          ],
+          "c4": [],
+          "c5": [],
+          "c6": [
+            {
+              "candidate_only": true,
+              "cell": "row:4/col:resolution_rate",
+              "column": "resolution_rate",
+              "column_id": "col:resolution_rate",
+              "match_kind": "reported_precision",
+              "row": 3,
+              "row_id": "row:4",
+              "source_lines": [
+                5,
+                5
+              ]
+            }
+          ]
+        },
+        "verification_policy": "stored-rational-midpoint-v1.4"
+      },
+      "subtitle": "Ticket volume and resolution rates",
+      "subtitle_zh": "工单量与解决率",
+      "teaches": "Shows when ReportCheck refuses to guess: unclear teams and % vs. percentage points.",
+      "teaches_zh": "展示 ReportCheck 何时拒绝猜测：团队不明确、百分比与百分点混用。",
+      "title": "Customer support update",
+      "title_zh": "客服月度更新",
+      "valueMatches": {
+        "c1": [
+          {
+            "candidate_only": true,
+            "cell": "row:2/col:tickets",
+            "column": "tickets",
+            "column_id": "col:tickets",
+            "match_kind": "reported_precision",
+            "row": 1,
+            "row_id": "row:2",
+            "source_lines": [
+              3,
+              3
+            ]
+          }
+        ],
+        "c2": [],
+        "c3": [
+          {
+            "candidate_only": true,
+            "cell": "row:1/col:tickets",
+            "column": "tickets",
+            "column_id": "col:tickets",
+            "match_kind": "reported_precision",
+            "row": 0,
+            "row_id": "row:1",
+            "source_lines": [
+              2,
+              2
+            ]
+          }
+        ],
+        "c4": [],
+        "c5": [],
+        "c6": [
+          {
+            "candidate_only": true,
+            "cell": "row:4/col:resolution_rate",
+            "column": "resolution_rate",
+            "column_id": "col:resolution_rate",
+            "match_kind": "reported_precision",
+            "row": 3,
+            "row_id": "row:4",
+            "source_lines": [
+              5,
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "columns": {
+        "营业收入": {
+          "input_scale": "1",
+          "role": "metric",
+          "semantic_type": "amount",
+          "unit": "CNY"
+        },
+        "订单量": {
+          "input_scale": "1",
+          "role": "metric",
+          "semantic_type": "count",
+          "unit": "单"
+        }
+      },
+      "contract": {
+        "columns": [
+          {
+            "aliases": [
+              "地区"
+            ],
+            "column_id": "col:地区",
+            "confirmed": true,
+            "name": "地区",
+            "role": "entity"
+          },
+          {
+            "aliases": [
+              "季度"
+            ],
+            "column_id": "col:季度",
+            "confirmed": true,
+            "name": "季度",
+            "order": [
+              "2026年第一季度",
+              "2026年第二季度"
+            ],
+            "role": "time"
+          },
+          {
+            "aliases": [
+              "营业收入"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:营业收入",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "营业收入",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "amount",
+            "unit": "CNY",
+            "value_basis": "stored_value"
+          },
+          {
+            "aliases": [
+              "订单量"
+            ],
+            "approx_trailing_zero_policy": "unresolved",
+            "column_id": "col:订单量",
+            "confirmed": true,
+            "input_scale": "1",
+            "missing_values": [
+              ""
+            ],
+            "name": "订单量",
+            "rate_change_interpretation": "require_confirmation",
+            "role": "metric",
+            "rounding_convention": "midpoint_compatible",
+            "semantic_type": "count",
+            "unit": "单",
+            "value_basis": "stored_value"
+          }
+        ],
+        "confirmation": {
+          "content_sha256": "ccf45ec8970a5f9093474e4251d27da791a23b9e8b30b4cd2b0983a798c0789b",
+          "explicit": true,
+          "method": "reviewed_contract"
+        },
+        "dataset_sha256": "fc5dc231ba55b14b10cec431d7cdbe998a22c814ae3bc7e4e65aa29eeca31776",
+        "schema_version": "contract-v1",
+        "status": "confirmed"
+      },
+      "csv": "地区,季度,营业收入,订单量\n华东,2026年第一季度,4000000,1250\n华东,2026年第二季度,4800000,1410\n华南,2026年第一季度,800000,610\n华南,2026年第二季度,1100000,720\n华北,2026年第一季度,1500000,530\n华北,2026年第二季度,1410000,505\n",
+      "csvName": "营收.csv",
+      "id": "zh-revenue",
+      "order": 4,
+      "report": "# 2026年第二季度地区营收简报\n\n## 营业收入\n\n华东地区营业收入从2026年第一季度到2026年第二季度增长12%。\n\n华东地区2026年第二季度营业收入为480万元。\n\n华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。\n\n华北地区营业收入从2026年第一季度到2026年第二季度下降6%。\n\n## 订单量\n\n华北地区订单量从2026年第一季度到2026年第二季度减少35单。\n\n华南地区订单量比上季度增长18%。\n\n华东和华南两地区2026年第二季度营业收入合计590万元。\n",
+      "reportName": "地区营收简报.md",
+      "result": {
+        "actions": [],
+        "candidates": [
+          {
+            "candidate_id": "n1",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 6,
+              "start": 2,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n2",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 41,
+              "start": 37,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n3",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 51,
+              "start": 47,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n4",
+            "claim_ids": [
+              "c1"
+            ],
+            "disposition": "claim",
+            "literal": "12%",
+            "location": {
+              "end": 61,
+              "start": 58,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n5",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 72,
+              "start": 68,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n6",
+            "claim_ids": [
+              "c2"
+            ],
+            "disposition": "claim",
+            "literal": "480万元",
+            "location": {
+              "end": 87,
+              "start": 82,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n7",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 103,
+              "start": 99,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n8",
+            "claim_ids": [
+              "c3"
+            ],
+            "disposition": "claim",
+            "literal": "80万元",
+            "location": {
+              "end": 113,
+              "start": 109,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n9",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 119,
+              "start": 115,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n10",
+            "claim_ids": [
+              "c4"
+            ],
+            "disposition": "claim",
+            "literal": "110万元",
+            "location": {
+              "end": 130,
+              "start": 125,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n11",
+            "claim_ids": [
+              "c5"
+            ],
+            "disposition": "claim",
+            "literal": "37.5%",
+            "location": {
+              "end": 138,
+              "start": 133,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n12",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 154,
+              "start": 150,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n13",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 164,
+              "start": 160,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n14",
+            "claim_ids": [
+              "c6"
+            ],
+            "disposition": "claim",
+            "literal": "6%",
+            "location": {
+              "end": 173,
+              "start": 171,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n15",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 196,
+              "start": 192,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n16",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 206,
+              "start": 202,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n17",
+            "claim_ids": [
+              "c7"
+            ],
+            "disposition": "claim",
+            "literal": "35",
+            "location": {
+              "end": 215,
+              "start": 213,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n18",
+            "claim_ids": [
+              "c8"
+            ],
+            "disposition": "claim",
+            "literal": "18%",
+            "location": {
+              "end": 235,
+              "start": 232,
+              "unit": "utf16"
+            }
+          },
+          {
+            "candidate_id": "n19",
+            "claim_ids": [],
+            "disposition": "excluded",
+            "literal": "2026",
+            "location": {
+              "end": 250,
+              "start": 246,
+              "unit": "utf16"
+            },
+            "reason": "time"
+          },
+          {
+            "candidate_id": "n20",
+            "claim_ids": [],
+            "disposition": "uncovered",
+            "literal": "590万元",
+            "location": {
+              "end": 266,
+              "start": 261,
+              "unit": "utf16"
+            },
+            "uncovered_id": "u1"
+          }
+        ],
+        "capability_profile": "local-review-v1.4",
+        "claims": [
+          {
+            "approximation": "none",
+            "candidate_id": "n4",
+            "claim_id": "c1",
+            "clause": "华东地区营业收入从2026年第一季度到2026年第二季度增长12%。",
+            "clause_prefix": "华东地区营业收入从2026年第一季度到2026年第二季度增长",
+            "comparator": "eq",
+            "context": "华东地区营业收入从2026年第一季度到2026年第二季度增长12%。",
+            "direction": "increase",
+            "group_id": "g3",
+            "lang": "zh",
+            "literal": "12%",
+            "local_prefix": "华东地区营业收入从2026年第一季度到2026年第二季度增长",
+            "location": {
+              "end": 61,
+              "start": 58,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## 营业收入",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "华东地区营业收入从2026年第一季度到2026年第二季度增长12%。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n6",
+            "claim_id": "c2",
+            "clause": "华东地区2026年第二季度营业收入为480万元。",
+            "clause_prefix": "华东地区2026年第二季度营业收入为",
+            "comparator": "eq",
+            "context": "华东地区2026年第二季度营业收入为480万元。",
+            "direction": null,
+            "group_id": "g4",
+            "lang": "zh",
+            "literal": "480万元",
+            "local_prefix": "华东地区2026年第二季度营业收入为",
+            "location": {
+              "end": 87,
+              "start": 82,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "华东地区营业收入从2026年第一季度到2026年第二季度增长12%。",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "华东地区2026年第二季度营业收入为480万元。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n8",
+            "claim_id": "c3",
+            "clause": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元",
+            "clause_prefix": "华南地区营业收入由2026年第一季度的",
+            "comparator": "eq",
+            "context": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。",
+            "direction": null,
+            "group_id": "g5",
+            "lang": "zh",
+            "literal": "80万元",
+            "local_prefix": "华南地区营业收入由2026年第一季度的",
+            "location": {
+              "end": 113,
+              "start": 109,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "华东地区2026年第二季度营业收入为480万元。",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n10",
+            "claim_id": "c4",
+            "clause": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元",
+            "clause_prefix": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的",
+            "comparator": "eq",
+            "context": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。",
+            "direction": null,
+            "group_id": "g5",
+            "lang": "zh",
+            "literal": "110万元",
+            "local_prefix": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的",
+            "location": {
+              "end": 130,
+              "start": 125,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "华东地区2026年第二季度营业收入为480万元。",
+            "operation_hint": "value",
+            "parse_reason": null,
+            "sentence": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n11",
+            "claim_id": "c5",
+            "clause": "增长37.5%。",
+            "clause_prefix": "增长",
+            "comparator": "eq",
+            "context": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。",
+            "direction": "increase",
+            "group_id": "g5",
+            "lang": "zh",
+            "literal": "37.5%",
+            "local_prefix": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长",
+            "location": {
+              "end": 138,
+              "start": 133,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "华东地区2026年第二季度营业收入为480万元。",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n14",
+            "claim_id": "c6",
+            "clause": "华北地区营业收入从2026年第一季度到2026年第二季度下降6%。",
+            "clause_prefix": "华北地区营业收入从2026年第一季度到2026年第二季度下降",
+            "comparator": "eq",
+            "context": "华北地区营业收入从2026年第一季度到2026年第二季度下降6%。",
+            "direction": "decrease",
+            "group_id": "g6",
+            "lang": "zh",
+            "literal": "6%",
+            "local_prefix": "华北地区营业收入从2026年第一季度到2026年第二季度下降",
+            "location": {
+              "end": 173,
+              "start": 171,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "华南地区营业收入由2026年第一季度的80万元增至2026年第二季度的110万元，增长37.5%。",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "华北地区营业收入从2026年第一季度到2026年第二季度下降6%。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n17",
+            "claim_id": "c7",
+            "clause": "华北地区订单量从2026年第一季度到2026年第二季度减少35单。",
+            "clause_prefix": "华北地区订单量从2026年第一季度到2026年第二季度减少",
+            "comparator": "eq",
+            "context": "华北地区订单量从2026年第一季度到2026年第二季度减少35单。",
+            "direction": "decrease",
+            "group_id": "g8",
+            "lang": "zh",
+            "literal": "35",
+            "local_prefix": "华北地区订单量从2026年第一季度到2026年第二季度减少",
+            "location": {
+              "end": 215,
+              "start": 213,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "## 订单量",
+            "operation_hint": "diff",
+            "parse_reason": null,
+            "sentence": "华北地区订单量从2026年第一季度到2026年第二季度减少35单。"
+          },
+          {
+            "approximation": "none",
+            "candidate_id": "n18",
+            "claim_id": "c8",
+            "clause": "华南地区订单量比上季度增长18%。",
+            "clause_prefix": "华南地区订单量比上季度增长",
+            "comparator": "eq",
+            "context": "华南地区订单量比上季度增长18%。",
+            "direction": "increase",
+            "group_id": "g9",
+            "lang": "zh",
+            "literal": "18%",
+            "local_prefix": "华南地区订单量比上季度增长",
+            "location": {
+              "end": 235,
+              "start": 232,
+              "unit": "utf16"
+            },
+            "neighbor_sentence": "华北地区订单量从2026年第一季度到2026年第二季度减少35单。",
+            "operation_hint": "pct_change",
+            "parse_reason": null,
+            "sentence": "华南地区订单量比上季度增长18%。"
+          }
+        ],
+        "disclosure": {
+          "mode": "local_rules",
+          "model_calls": 0,
+          "network_attempts": 0,
+          "source": "computed_local"
+        },
+        "engine_version": "0.2.2",
+        "excluded_regions": [],
+        "findings": [
+          {
+            "attribution": [
+              {
+                "kind": "no_explanation",
+                "text": "No explanation found in the bounded search; this does not establish fabrication."
+              }
+            ],
+            "claim_id": "c1",
+            "dependency_refs": [
+              {
+                "cell": "row:1/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华东"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第一季度"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:2/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华东"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第二季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "1/5",
+              "exact": {
+                "denominator": "5",
+                "numerator": "1"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "5",
+                  "numerator": "1"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "100",
+                "numerator": "1"
+              },
+              "matching_conventions": [],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "value_differs",
+            "reported": {
+              "exact": {
+                "denominator": "25",
+                "numerator": "3"
+              },
+              "literal": "12%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:季度",
+                "equals": "val:2026年第一季度"
+              },
+              "end": {
+                "column": "col:季度",
+                "equals": "val:2026年第二季度"
+              },
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华东"
+                }
+              ],
+              "metric": "col:营业收入",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "017ed2905f5697cfc11f24e2a42d7ed2c8292f59fc9a697937a231583c2c8e3a",
+            "steps": [
+              {
+                "cell": "row:1/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "4000000"
+                },
+                "op": "select",
+                "raw": "4000000",
+                "row_id": "row:1",
+                "source_lines": [
+                  2,
+                  2
+                ],
+                "unit": "CNY"
+              },
+              {
+                "cell": "row:2/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "4800000"
+                },
+                "op": "select",
+                "raw": "4800000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "CNY"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "800000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "5",
+                  "numerator": "1"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "mismatch",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c2",
+            "dependency_refs": [
+              {
+                "cell": "row:2/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华东"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第二季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "4800000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "4800000"
+              },
+              "quantity_kind": "value",
+              "unit": "CNY"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "4800000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "10000"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "4800000"
+              },
+              "literal": "480万元",
+              "unit": "CNY"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华东"
+                },
+                {
+                  "column": "col:季度",
+                  "equals": "val:2026年第二季度"
+                }
+              ],
+              "metric": "col:营业收入",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "8943cb0ce29f5b5d4a285a18f3bbed55abe3b564a3575d0a52a2ef305c1027b8",
+            "steps": [
+              {
+                "cell": "row:2/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "4800000"
+                },
+                "op": "select",
+                "raw": "4800000",
+                "row_id": "row:2",
+                "source_lines": [
+                  3,
+                  3
+                ],
+                "unit": "CNY"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c3",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华南"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第一季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "800000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "800000"
+              },
+              "quantity_kind": "value",
+              "unit": "CNY"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "800000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "10000"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "800000"
+              },
+              "literal": "80万元",
+              "unit": "CNY"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华南"
+                },
+                {
+                  "column": "col:季度",
+                  "equals": "val:2026年第一季度"
+                }
+              ],
+              "metric": "col:营业收入",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "deaa2d87016f51d914096068719103ab5d7e8a7415934d42c00c23640fa54556",
+            "steps": [
+              {
+                "cell": "row:3/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "800000"
+                },
+                "op": "select",
+                "raw": "800000",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "CNY"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c4",
+            "dependency_refs": [
+              {
+                "cell": "row:4/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华南"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第二季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "1100000",
+              "exact": {
+                "denominator": "1",
+                "numerator": "1100000"
+              },
+              "quantity_kind": "value",
+              "unit": "CNY"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "1100000"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "10000"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "1100000"
+              },
+              "literal": "110万元",
+              "unit": "CNY"
+            },
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华南"
+                },
+                {
+                  "column": "col:季度",
+                  "equals": "val:2026年第二季度"
+                }
+              ],
+              "metric": "col:营业收入",
+              "operation": "value",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "a42b147e5882fb722f98225f7e0425ba1357b381d2d2387c8d9e67424de38767",
+            "steps": [
+              {
+                "cell": "row:4/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1100000"
+                },
+                "op": "select",
+                "raw": "1100000",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "CNY"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c5",
+            "dependency_refs": [
+              {
+                "cell": "row:3/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华南"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第一季度"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:4/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华南"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第二季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "3/8",
+              "exact": {
+                "denominator": "8",
+                "numerator": "3"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "8",
+                  "numerator": "3"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1000",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "8",
+                "numerator": "3"
+              },
+              "literal": "37.5%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:季度",
+                "equals": "val:2026年第一季度"
+              },
+              "end": {
+                "column": "col:季度",
+                "equals": "val:2026年第二季度"
+              },
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华南"
+                }
+              ],
+              "metric": "col:营业收入",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "01c533fd79c3b2dd700b89b27e12d594702286d223d3eedbbac8a51b438af25c",
+            "steps": [
+              {
+                "cell": "row:3/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "800000"
+                },
+                "op": "select",
+                "raw": "800000",
+                "row_id": "row:3",
+                "source_lines": [
+                  4,
+                  4
+                ],
+                "unit": "CNY"
+              },
+              {
+                "cell": "row:4/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1100000"
+                },
+                "op": "select",
+                "raw": "1100000",
+                "row_id": "row:4",
+                "source_lines": [
+                  5,
+                  5
+                ],
+                "unit": "CNY"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "300000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "8",
+                  "numerator": "3"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [],
+            "claim_id": "c6",
+            "dependency_refs": [
+              {
+                "cell": "row:5/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华北"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第一季度"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:6/col:营业收入",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华北"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第二季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "-3/50",
+              "exact": {
+                "denominator": "50",
+                "numerator": "-3"
+              },
+              "quantity_kind": "relative_change",
+              "unit": "ratio"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "50",
+                  "numerator": "3"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "100",
+                "numerator": "1"
+              },
+              "matching_conventions": [
+                "half_up",
+                "half_even"
+              ],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "consistent",
+            "reported": {
+              "exact": {
+                "denominator": "50",
+                "numerator": "3"
+              },
+              "literal": "6%",
+              "unit": "percent"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:季度",
+                "equals": "val:2026年第一季度"
+              },
+              "end": {
+                "column": "col:季度",
+                "equals": "val:2026年第二季度"
+              },
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华北"
+                }
+              ],
+              "metric": "col:营业收入",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "f08700eaa2d133a161e12a9d785f1a667dca31734f97beb7a93a5420ce0fe6aa",
+            "steps": [
+              {
+                "cell": "row:5/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1500000"
+                },
+                "op": "select",
+                "raw": "1500000",
+                "row_id": "row:5",
+                "source_lines": [
+                  6,
+                  6
+                ],
+                "unit": "CNY"
+              },
+              {
+                "cell": "row:6/col:营业收入",
+                "column_id": "col:营业收入",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "1410000"
+                },
+                "op": "select",
+                "raw": "1410000",
+                "row_id": "row:6",
+                "source_lines": [
+                  7,
+                  7
+                ],
+                "unit": "CNY"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "-90000"
+                },
+                "op": "subtract_end_minus_base"
+              },
+              {
+                "exact": {
+                  "denominator": "50",
+                  "numerator": "-3"
+                },
+                "op": "divide_by_base"
+              }
+            ],
+            "verdict": "match",
+            "warnings": []
+          },
+          {
+            "attribution": [
+              {
+                "kind": "no_explanation",
+                "text": "No explanation found in the bounded search; this does not establish fabrication."
+              }
+            ],
+            "claim_id": "c7",
+            "dependency_refs": [
+              {
+                "cell": "row:5/col:订单量",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华北"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第一季度"
+                  }
+                ],
+                "unique": true
+              },
+              {
+                "cell": "row:6/col:订单量",
+                "selection": [
+                  {
+                    "column": "col:地区",
+                    "equals": "val:华北"
+                  },
+                  {
+                    "column": "col:季度",
+                    "equals": "val:2026年第二季度"
+                  }
+                ],
+                "unique": true
+              }
+            ],
+            "expected": {
+              "display": "-25",
+              "exact": {
+                "denominator": "1",
+                "numerator": "-25"
+              },
+              "quantity_kind": "value",
+              "unit": "单"
+            },
+            "policy": "stored-rational-midpoint-v1.4",
+            "precision": {
+              "accepted_values": [
+                {
+                  "denominator": "1",
+                  "numerator": "25"
+                }
+              ],
+              "action_ref": null,
+              "effective_quantum": {
+                "denominator": "1",
+                "numerator": "1"
+              },
+              "matching_conventions": [],
+              "predicate": "quantized_eq",
+              "quantum_origin": "literal",
+              "rounding_convention": "midpoint_compatible"
+            },
+            "reason_code": "value_differs",
+            "reported": {
+              "exact": {
+                "denominator": "1",
+                "numerator": "35"
+              },
+              "literal": "35",
+              "unit": "单"
+            },
+            "resolution": {
+              "base": {
+                "column": "col:季度",
+                "equals": "val:2026年第一季度"
+              },
+              "end": {
+                "column": "col:季度",
+                "equals": "val:2026年第二季度"
+              },
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华北"
+                }
+              ],
+              "metric": "col:订单量",
+              "operation": "diff",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "6406354b979128c40c1b46772371808619a301d19d17ba5d4cf41752c3570117",
+            "steps": [
+              {
+                "cell": "row:5/col:订单量",
+                "column_id": "col:订单量",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "530"
+                },
+                "op": "select",
+                "raw": "530",
+                "row_id": "row:5",
+                "source_lines": [
+                  6,
+                  6
+                ],
+                "unit": "单"
+              },
+              {
+                "cell": "row:6/col:订单量",
+                "column_id": "col:订单量",
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "505"
+                },
+                "op": "select",
+                "raw": "505",
+                "row_id": "row:6",
+                "source_lines": [
+                  7,
+                  7
+                ],
+                "unit": "单"
+              },
+              {
+                "exact": {
+                  "denominator": "1",
+                  "numerator": "-25"
+                },
+                "op": "subtract_end_minus_base"
+              }
+            ],
+            "verdict": "mismatch",
+            "warnings": []
+          },
+          {
+            "claim_id": "c8",
+            "clarification": {
+              "allow_unknown": true,
+              "max_choices": 3,
+              "method": "explicit_selection",
+              "slot": "base_end"
+            },
+            "missing_slots": [
+              "base_end"
+            ],
+            "reason_code": "mapping_ambiguous",
+            "resolution": {
+              "filters": [
+                {
+                  "column": "col:地区",
+                  "equals": "val:华南"
+                }
+              ],
+              "metric": "col:订单量",
+              "operation": "pct_change",
+              "source": "rule"
+            },
+            "review_actions": [],
+            "semantic_signature": "bcb6f836e493b00062aadd05e6ee36da2c27546b9753cd781bcd3cff0b8b2845",
+            "steps": [],
+            "verdict": "unresolved",
+            "warnings": []
+          }
+        ],
+        "inputs": {
+          "dataset_sha256": "fc5dc231ba55b14b10cec431d7cdbe998a22c814ae3bc7e4e65aa29eeca31776",
+          "report_sha256": "8276e53a6fd107de404d1028e0cb1fa5c587bbe3560dc86f592110991917a651"
+        },
+        "limitations": [
+          "Chinese finite grammar (simplified and traditional); unknown phrasing may be missed.",
+          "Only value, diff and pct_change; relative periods (同比, 上年同期, 同期) are left unresolved."
+        ],
+        "schema_version": "result-v1",
+        "summary": {
+          "claims": 8,
+          "match": 5,
+          "mismatch": 2,
+          "overall": "incomplete",
+          "reason": null,
+          "status": "partial",
+          "uncovered": 1,
+          "unresolved": 1
+        },
+        "uncovered_statements": [
+          {
+            "family": "aggregate",
+            "id": "u1",
+            "location": {
+              "end": 267,
+              "start": 238
+            },
+            "reason": "unsupported_operation",
+            "text": "华东和华南两地区2026年第二季度营业收入合计590万元。"
+          }
+        ],
+        "unparsed_areas": [],
+        "value_matches": {
+          "c1": [],
+          "c2": [
+            {
+              "candidate_only": true,
+              "cell": "row:2/col:营业收入",
+              "column": "营业收入",
+              "column_id": "col:营业收入",
+              "match_kind": "reported_precision",
+              "row": 1,
+              "row_id": "row:2",
+              "source_lines": [
+                3,
+                3
+              ]
+            }
+          ],
+          "c3": [
+            {
+              "candidate_only": true,
+              "cell": "row:3/col:营业收入",
+              "column": "营业收入",
+              "column_id": "col:营业收入",
+              "match_kind": "reported_precision",
+              "row": 2,
+              "row_id": "row:3",
+              "source_lines": [
+                4,
+                4
+              ]
+            }
+          ],
+          "c4": [
+            {
+              "candidate_only": true,
+              "cell": "row:4/col:营业收入",
+              "column": "营业收入",
+              "column_id": "col:营业收入",
+              "match_kind": "reported_precision",
+              "row": 3,
+              "row_id": "row:4",
+              "source_lines": [
+                5,
+                5
+              ]
+            }
+          ],
+          "c5": [],
+          "c6": [],
+          "c7": [],
+          "c8": []
+        },
+        "verification_policy": "stored-rational-midpoint-v1.4"
+      },
+      "subtitle": "A Chinese-language report on the same kind of data",
+      "subtitle_zh": "中文报告示例",
+      "teaches": "Chinese report: two wrong figures, one relative period left for review, one total skipped.",
+      "teaches_zh": "中文报告：两个错误数字，一处相对时间待确认，一处合计不核对。",
+      "title": "Regional revenue brief (Chinese)",
+      "title_zh": "地区营收简报（中文）",
+      "valueMatches": {
+        "c1": [],
+        "c2": [
+          {
+            "candidate_only": true,
+            "cell": "row:2/col:营业收入",
+            "column": "营业收入",
+            "column_id": "col:营业收入",
+            "match_kind": "reported_precision",
+            "row": 1,
+            "row_id": "row:2",
+            "source_lines": [
+              3,
+              3
+            ]
+          }
+        ],
+        "c3": [
+          {
+            "candidate_only": true,
+            "cell": "row:3/col:营业收入",
+            "column": "营业收入",
+            "column_id": "col:营业收入",
+            "match_kind": "reported_precision",
+            "row": 2,
+            "row_id": "row:3",
+            "source_lines": [
+              4,
+              4
+            ]
+          }
+        ],
+        "c4": [
+          {
+            "candidate_only": true,
+            "cell": "row:4/col:营业收入",
+            "column": "营业收入",
+            "column_id": "col:营业收入",
+            "match_kind": "reported_precision",
+            "row": 3,
+            "row_id": "row:4",
+            "source_lines": [
+              5,
+              5
+            ]
+          }
+        ],
+        "c5": [],
+        "c6": [],
+        "c7": [],
+        "c8": []
+      }
+    }
+  ]
+}

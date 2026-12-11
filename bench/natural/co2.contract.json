@@ -1,0 +1,62 @@
+{
+  "columns": [
+    {
+      "aliases": [
+        "series"
+      ],
+      "column_id": "col:series",
+      "confirmed": true,
+      "name": "series",
+      "role": "entity"
+    },
+    {
+      "aliases": [
+        "year"
+      ],
+      "column_id": "col:year",
+      "confirmed": true,
+      "name": "year",
+      "order": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024"
+      ],
+      "role": "time"
+    },
+    {
+      "aliases": [
+        "concentration",
+        "carbon dioxide"
+      ],
+      "approx_trailing_zero_policy": "unresolved",
+      "column_id": "col:concentration",
+      "confirmed": true,
+      "input_scale": "1",
+      "missing_values": [
+        ""
+      ],
+      "name": "concentration",
+      "rate_change_interpretation": "require_confirmation",
+      "role": "metric",
+      "rounding_convention": "midpoint_compatible",
+      "semantic_type": "amount",
+      "unit": "ppm",
+      "value_basis": "stored_value"
+    }
+  ],
+  "confirmation": {
+    "content_sha256": "cbd9cff0a56ab5a7acd81dc668cfaeba3cabee8d3ceb0816daefc3e62a1cab78",
+    "explicit": true,
+    "method": "reviewed_contract"
+  },
+  "dataset_sha256": "88662aa76911c9c5587b6bdafd60dc63ba3dc405580db743676a4d0b8d71b3d2",
+  "schema_version": "contract-v1",
+  "status": "confirmed"
+}

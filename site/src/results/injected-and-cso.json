@@ -1,0 +1,771 @@
+{
+ "schema_version": "followup-results-v1",
+ "experiment_id": "followup-opus-v030-2026-11-16",
+ "run_date": "2026-11-16",
+ "preregistration": {
+  "adr": "docs/evaluation.md",
+  "registration": "docs/evaluation.md",
+  "binding_sha256": "55c2110f7bbec218f7d85fa26b6da803b74005157cb6130c5c6cf290d6dd6005",
+  "engine_commit": "d944a523cb2ef2742b7ac48638a752d55a6c5279"
+ },
+ "run": {
+  "completed_jobs": 164,
+  "planned_jobs": 164,
+  "stopped_reason": "complete",
+  "critical_stops": 0,
+  "calls": 220,
+  "cost_usd": "3.011008",
+  "confirmation_cost_usd": "0.559872",
+  "injection_cost_usd": "2.451136",
+  "summary_sha256": "02262798d459470dab47e52d17c35d6ff4459cfb92bfd2ca8cce653b51939c25",
+  "preflight_or_abstain": {
+   "confirmation": {
+    "sanitization_incomplete": 11,
+    "resolver_unresolved": 2
+   },
+   "injection": {
+    "sanitization_incomplete": 5,
+    "resolver_unresolved": 12
+   }
+  },
+  "note": "Resolver requests mask numbers, so identical masked requests across injection variants were served from cache; the offline estimate counted every position."
+ },
+ "confirmation": {
+  "source": "Central Statistics Office, Ireland (CC BY 4.0); excerpts with tables from the same releases",
+  "reports": {
+   "cso-planning-q1-2024": 7,
+   "cso-vital-2024": 13
+  },
+  "targets": 20,
+  "mapped_targets": 18,
+  "human_mismatch_targets": 2,
+  "human_mismatch_note": "Mismatch relative to the table assembled for this project; not verified with the publisher.",
+  "single": {
+   "rules": {
+    "end_to_end_accuracy": [
+     6,
+     20
+    ],
+    "verdict_accuracy": [
+     6,
+     20
+    ],
+    "coverage": [
+     5,
+     20
+    ],
+    "selective_accuracy": [
+     4,
+     5
+    ],
+    "mapping_accuracy": [
+     4,
+     18
+    ],
+    "false_positive_rate": [
+     1,
+     18
+    ],
+    "invalid_or_missing_outputs": 0,
+    "location_only_extraction_recall": [
+     20,
+     20
+    ],
+    "tp": 0,
+    "fn": 2,
+    "by_report": {
+     "cso-planning-q1-2024": [
+      2,
+      7
+     ],
+     "cso-vital-2024": [
+      4,
+      13
+     ]
+    }
+   },
+   "rules_model": {
+    "end_to_end_accuracy": [
+     4,
+     20
+    ],
+    "verdict_accuracy": [
+     4,
+     20
+    ],
+    "coverage": [
+     7,
+     20
+    ],
+    "selective_accuracy": [
+     4,
+     7
+    ],
+    "mapping_accuracy": [
+     4,
+     18
+    ],
+    "false_positive_rate": [
+     3,
+     18
+    ],
+    "invalid_or_missing_outputs": 4,
+    "location_only_extraction_recall": [
+     20,
+     20
+    ],
+    "tp": 0,
+    "fn": 2,
+    "by_report": {
+     "cso-planning-q1-2024": [
+      0,
+      7
+     ],
+     "cso-vital-2024": [
+      4,
+      13
+     ]
+    }
+   },
+   "direct_model": {
+    "end_to_end_accuracy": [
+     19,
+     20
+    ],
+    "verdict_accuracy": [
+     19,
+     20
+    ],
+    "coverage": [
+     17,
+     20
+    ],
+    "selective_accuracy": [
+     17,
+     17
+    ],
+    "mapping_accuracy": [
+     17,
+     18
+    ],
+    "false_positive_rate": [
+     0,
+     18
+    ],
+    "invalid_or_missing_outputs": 0,
+    "location_only_extraction_recall": [
+     20,
+     20
+    ],
+    "tp": 2,
+    "fn": 0,
+    "by_report": {
+     "cso-planning-q1-2024": [
+      6,
+      7
+     ],
+     "cso-vital-2024": [
+      13,
+      13
+     ]
+    }
+   }
+  },
+  "full": {
+   "rules": {
+    "end_to_end_accuracy": [
+     4,
+     20
+    ],
+    "verdict_accuracy": [
+     6,
+     20
+    ],
+    "coverage": [
+     5,
+     20
+    ],
+    "selective_accuracy": [
+     4,
+     5
+    ],
+    "mapping_accuracy": [
+     4,
+     18
+    ],
+    "false_positive_rate": [
+     1,
+     18
+    ],
+    "invalid_or_missing_outputs": 6,
+    "location_only_extraction_recall": [
+     14,
+     20
+    ],
+    "tp": 0,
+    "fn": 2,
+    "by_report": {
+     "cso-planning-q1-2024": [
+      0,
+      7
+     ],
+     "cso-vital-2024": [
+      4,
+      13
+     ]
+    }
+   },
+   "rules_model": {
+    "end_to_end_accuracy": [
+     4,
+     20
+    ],
+    "verdict_accuracy": [
+     4,
+     20
+    ],
+    "coverage": [
+     5,
+     20
+    ],
+    "selective_accuracy": [
+     4,
+     5
+    ],
+    "mapping_accuracy": [
+     5,
+     18
+    ],
+    "false_positive_rate": [
+     1,
+     18
+    ],
+    "invalid_or_missing_outputs": 10,
+    "location_only_extraction_recall": [
+     14,
+     20
+    ],
+    "tp": 0,
+    "fn": 2,
+    "by_report": {
+     "cso-planning-q1-2024": [
+      0,
+      7
+     ],
+     "cso-vital-2024": [
+      4,
+      13
+     ]
+    }
+   },
+   "direct_model": {
+    "end_to_end_accuracy": [
+     19,
+     20
+    ],
+    "verdict_accuracy": [
+     19,
+     20
+    ],
+    "coverage": [
+     17,
+     20
+    ],
+    "selective_accuracy": [
+     17,
+     17
+    ],
+    "mapping_accuracy": [
+     17,
+     18
+    ],
+    "false_positive_rate": [
+     0,
+     18
+    ],
+    "invalid_or_missing_outputs": 1,
+    "location_only_extraction_recall": [
+     19,
+     20
+    ],
+    "tp": 2,
+    "fn": 0,
+    "by_report": {
+     "cso-planning-q1-2024": [
+      6,
+      7
+     ],
+     "cso-vital-2024": [
+      13,
+      13
+     ]
+    }
+   }
+  }
+ },
+ "injection": {
+  "targets": 140,
+  "injected": 60,
+  "match_controls": 60,
+  "unresolved_controls": 20,
+  "near_tolerance_boundary": 0,
+  "plan_sha256": "d7857d41f1659e71f9259cea2ba32ecba287bafd92fa313c6a9077cc70b9f50b",
+  "methods": {
+   "rules": {
+    "joint_error_recall": [
+     0,
+     60
+    ],
+    "verdict_only_error_recall": [
+     2,
+     60
+    ],
+    "unmodified_false_positive_rate": [
+     0,
+     60
+    ],
+    "error_precision": [
+     0,
+     2
+    ],
+    "end_to_end_accuracy": [
+     20,
+     140
+    ],
+    "unresolved_rate": [
+     136,
+     140
+    ],
+    "recall_original_mapping_correct_subset": [
+     0,
+     0
+    ],
+    "technical_failure_rate": [
+     0,
+     140
+    ],
+    "failure_categories": {},
+    "by_type": {
+     "transcription": {
+      "joint": [
+       0,
+       27
+      ],
+      "verdict": [
+       0,
+       27
+      ]
+     },
+     "digit_transposition": {
+      "joint": [
+       0,
+       12
+      ],
+      "verdict": [
+       1,
+       12
+      ]
+     },
+     "decimal_shift": {
+      "joint": [
+       0,
+       6
+      ],
+      "verdict": [
+       0,
+       6
+      ]
+     },
+     "unit_scale": {
+      "joint": [
+       0,
+       6
+      ],
+      "verdict": [
+       0,
+       6
+      ]
+     },
+     "adjacent_period": {
+      "joint": [
+       0,
+       3
+      ],
+      "verdict": [
+       1,
+       3
+      ]
+     },
+     "arithmetic_10_30": {
+      "joint": [
+       0,
+       3
+      ],
+      "verdict": [
+       0,
+       3
+      ]
+     },
+     "rounding_outside": {
+      "joint": [
+       0,
+       3
+      ],
+      "verdict": [
+       0,
+       3
+      ]
+     }
+    },
+    "by_report": {
+     "ch4-01": {
+      "verdict": [
+       2,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "ch4-02": {
+      "verdict": [
+       0,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "n2o-01": {
+      "verdict": [
+       0,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "n2o-02": {
+      "verdict": [
+       0,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     }
+    }
+   },
+   "rules_model": {
+    "joint_error_recall": [
+     45,
+     60
+    ],
+    "verdict_only_error_recall": [
+     52,
+     60
+    ],
+    "unmodified_false_positive_rate": [
+     2,
+     60
+    ],
+    "error_precision": [
+     45,
+     54
+    ],
+    "end_to_end_accuracy": [
+     105,
+     140
+    ],
+    "unresolved_rate": [
+     38,
+     140
+    ],
+    "recall_original_mapping_correct_subset": [
+     44,
+     47
+    ],
+    "technical_failure_rate": [
+     5,
+     140
+    ],
+    "failure_categories": {
+     "sanitization_incomplete": 5
+    },
+    "by_type": {
+     "transcription": {
+      "joint": [
+       20,
+       27
+      ],
+      "verdict": [
+       22,
+       27
+      ]
+     },
+     "digit_transposition": {
+      "joint": [
+       8,
+       12
+      ],
+      "verdict": [
+       10,
+       12
+      ]
+     },
+     "decimal_shift": {
+      "joint": [
+       4,
+       6
+      ],
+      "verdict": [
+       6,
+       6
+      ]
+     },
+     "unit_scale": {
+      "joint": [
+       6,
+       6
+      ],
+      "verdict": [
+       6,
+       6
+      ]
+     },
+     "adjacent_period": {
+      "joint": [
+       2,
+       3
+      ],
+      "verdict": [
+       3,
+       3
+      ]
+     },
+     "arithmetic_10_30": {
+      "joint": [
+       3,
+       3
+      ],
+      "verdict": [
+       3,
+       3
+      ]
+     },
+     "rounding_outside": {
+      "joint": [
+       2,
+       3
+      ],
+      "verdict": [
+       2,
+       3
+      ]
+     }
+    },
+    "by_report": {
+     "ch4-01": {
+      "verdict": [
+       15,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "ch4-02": {
+      "verdict": [
+       12,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "n2o-01": {
+      "verdict": [
+       13,
+       15
+      ],
+      "fp": [
+       1,
+       15
+      ]
+     },
+     "n2o-02": {
+      "verdict": [
+       12,
+       15
+      ],
+      "fp": [
+       1,
+       15
+      ]
+     }
+    }
+   },
+   "direct_model": {
+    "joint_error_recall": [
+     54,
+     60
+    ],
+    "verdict_only_error_recall": [
+     54,
+     60
+    ],
+    "unmodified_false_positive_rate": [
+     1,
+     60
+    ],
+    "error_precision": [
+     54,
+     55
+    ],
+    "end_to_end_accuracy": [
+     129,
+     140
+    ],
+    "unresolved_rate": [
+     25,
+     140
+    ],
+    "recall_original_mapping_correct_subset": [
+     49,
+     54
+    ],
+    "technical_failure_rate": [
+     0,
+     140
+    ],
+    "failure_categories": {},
+    "by_type": {
+     "transcription": {
+      "joint": [
+       22,
+       27
+      ],
+      "verdict": [
+       22,
+       27
+      ]
+     },
+     "digit_transposition": {
+      "joint": [
+       12,
+       12
+      ],
+      "verdict": [
+       12,
+       12
+      ]
+     },
+     "decimal_shift": {
+      "joint": [
+       6,
+       6
+      ],
+      "verdict": [
+       6,
+       6
+      ]
+     },
+     "unit_scale": {
+      "joint": [
+       5,
+       6
+      ],
+      "verdict": [
+       5,
+       6
+      ]
+     },
+     "adjacent_period": {
+      "joint": [
+       3,
+       3
+      ],
+      "verdict": [
+       3,
+       3
+      ]
+     },
+     "arithmetic_10_30": {
+      "joint": [
+       3,
+       3
+      ],
+      "verdict": [
+       3,
+       3
+      ]
+     },
+     "rounding_outside": {
+      "joint": [
+       3,
+       3
+      ],
+      "verdict": [
+       3,
+       3
+      ]
+     }
+    },
+    "by_report": {
+     "ch4-01": {
+      "verdict": [
+       14,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "ch4-02": {
+      "verdict": [
+       13,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "n2o-01": {
+      "verdict": [
+       13,
+       15
+      ],
+      "fp": [
+       0,
+       15
+      ]
+     },
+     "n2o-02": {
+      "verdict": [
+       14,
+       15
+      ],
+      "fp": [
+       1,
+       15
+      ]
+     }
+    }
+   }
+  }
+ },
+ "limitations": [
+  "Synthetic errors are not the distribution of real errors; all exceed the engine tolerance.",
+  "Injection reuses the four previously evaluated test reports; not a fresh holdout; variants are correlated.",
+  "Confirmation set: one institution, two reports, 20 targets, one annotator (no kappa).",
+  "Descriptive only; no significance tests; fixed system configurations, not equal compute."
+ ]
+}

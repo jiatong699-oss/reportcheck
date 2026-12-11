@@ -1,0 +1,262 @@
+[
+  {
+    "id": "M01",
+    "report": "North revenue in Q2 was 120.",
+    "verdicts": [
+      "match"
+    ],
+    "exact": "120"
+  },
+  {
+    "id": "M02",
+    "report": "North revenue in Q2 was 121.",
+    "verdicts": [
+      "mismatch"
+    ],
+    "exact": "120"
+  },
+  {
+    "id": "M03",
+    "report": "North revenue increased by 20 from Q1 to Q2.",
+    "verdicts": [
+      "match"
+    ],
+    "exact": "20"
+  },
+  {
+    "id": "M04",
+    "report": "North revenue increased by 19 from Q1 to Q2.",
+    "verdicts": [
+      "mismatch"
+    ],
+    "exact": "20"
+  },
+  {
+    "id": "M05",
+    "report": "North revenue grew 20% from Q1 to Q2.",
+    "verdicts": [
+      "match"
+    ],
+    "exact": "1/5"
+  },
+  {
+    "id": "M06",
+    "report": "North revenue grew 12% from Q1 to Q2.",
+    "verdicts": [
+      "mismatch"
+    ],
+    "exact": "1/5"
+  },
+  {
+    "id": "M07",
+    "data": "region,quarter,revenue\nNorth,Q1,100\nNorth,Q2,80\n",
+    "report": "North revenue declined 20% from Q1 to Q2.",
+    "verdicts": [
+      "match"
+    ],
+    "exact": "-1/5"
+  },
+  {
+    "id": "M08",
+    "report": "North revenue declined 20% from Q1 to Q2.",
+    "verdicts": [
+      "mismatch"
+    ],
+    "reason": "direction_differs"
+  },
+  {
+    "id": "M09",
+    "data": "region,quarter,revenue\nNorth,Q1,0\nNorth,Q2,120\n",
+    "report": "North revenue grew 20% from Q1 to Q2.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "zero_base"
+  },
+  {
+    "id": "M10",
+    "data": "region,quarter,revenue\nNorth,Q1,-100\nNorth,Q2,120\n",
+    "report": "North revenue grew 20% from Q1 to Q2.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "negative_base"
+  },
+  {
+    "id": "M11",
+    "data": "region,quarter,revenue\nNorth,Q1,60\nNorth,Q2,70\n",
+    "rate": true,
+    "report": "North revenue increased 10% from Q1 to Q2.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "pp_or_relative_ambiguous"
+  },
+  {
+    "id": "M12",
+    "data": "region,quarter,revenue\nNorth,Q1,60\nNorth,Q2,70\n",
+    "rate": true,
+    "report": "North revenue increased 10 percentage points from Q1 to Q2.",
+    "verdicts": [
+      "match"
+    ]
+  },
+  {
+    "id": "M13",
+    "data": "region,quarter,revenue\nNorth,Q1,60\nNorth,Q2,70\n",
+    "rate": true,
+    "report": "North revenue increased 16.7% relative from Q1 to Q2.",
+    "verdicts": [
+      "match"
+    ],
+    "exact": "1/6"
+  },
+  {
+    "id": "M14",
+    "data": "region,quarter,revenue\nNorth,Q1,1.25\nNorth,Q2,1.25\n",
+    "report": "North revenue in Q2 was 1.2.",
+    "verdicts": [
+      "match"
+    ],
+    "warning": "midpoint_rounding_convention"
+  },
+  {
+    "id": "M15",
+    "data": "region,quarter,revenue\nNorth,Q1,1.25\nNorth,Q2,1.25\n",
+    "report": "North revenue in Q2 was 1.3.",
+    "verdicts": [
+      "match"
+    ],
+    "warning": "midpoint_rounding_convention"
+  },
+  {
+    "id": "M16",
+    "data": "region,quarter,revenue\nNorth,Q1,-1.25\nNorth,Q2,-1.25\n",
+    "report": "North revenue in Q2 was -1.2.",
+    "verdicts": [
+      "match"
+    ]
+  },
+  {
+    "id": "M17",
+    "data": "region,quarter,revenue\nNorth,Q1,-1.25\nNorth,Q2,-1.25\n",
+    "report": "North revenue in Q2 was -1.3.",
+    "verdicts": [
+      "match"
+    ]
+  },
+  {
+    "id": "M18",
+    "data": "region,quarter,revenue\nNorth,Q1,1.251\nNorth,Q2,1.251\n",
+    "report": "North revenue in Q2 was 1.2.",
+    "verdicts": [
+      "mismatch"
+    ]
+  },
+  {
+    "id": "M19",
+    "data": "region,quarter,revenue\nNorth,Q1,1.25\nNorth,Q2,1.25\n",
+    "rounding": "half_up",
+    "report": "North revenue in Q2 was 1.2.",
+    "verdicts": [
+      "mismatch"
+    ]
+  },
+  {
+    "id": "M20",
+    "data": "region,quarter,revenue\nNorth,Q1,1.25\nNorth,Q2,1.25\n",
+    "rounding": "half_even",
+    "report": "North revenue in Q2 was 1.3.",
+    "verdicts": [
+      "mismatch"
+    ]
+  },
+  {
+    "id": "M21",
+    "report": "Revenue in Q2 was 120.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "mapping_ambiguous"
+  },
+  {
+    "id": "M22",
+    "report": "North revenue was 120.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "mapping_ambiguous"
+  },
+  {
+    "id": "M23",
+    "report": "North cost in Q2 was 120.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "mapping_ambiguous"
+  },
+  {
+    "id": "M24",
+    "data": "region,quarter,revenue\nNorth,Q2,120\nNorth,Q2,120\n",
+    "report": "North revenue in Q2 was 120.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "non_unique_selection"
+  },
+  {
+    "id": "M25",
+    "data": "region,quarter,revenue\nNorth,Q1,100\nNorth,Q2,\n",
+    "report": "North revenue in Q2 was 120.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "missing_value"
+  },
+  {
+    "id": "M26",
+    "unit_unknown": true,
+    "report": "North revenue in Q2 was 120.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "reason": "unit_scale_unknown"
+  },
+  {
+    "id": "M27",
+    "report": "😀 North revenue grew 12% from Q1 to Q2.",
+    "verdicts": [
+      "mismatch"
+    ],
+    "utf16": [
+      22,
+      25
+    ]
+  },
+  {
+    "id": "M28",
+    "report": "Nothing numerical here.",
+    "verdicts": [],
+    "exit": 2
+  },
+  {
+    "id": "M29",
+    "report": "North revenue doubled from Q1 to Q2.",
+    "verdicts": [
+      "unresolved"
+    ],
+    "uncovered": 1,
+    "exit": 2,
+    "reason": "unsupported_operation"
+  },
+  {
+    "id": "M30",
+    "report": "North revenue rose from 100 to 120, up 20% from Q1 to Q2.",
+    "verdicts": [
+      "match",
+      "match",
+      "match"
+    ],
+    "exit": 0
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "columns": [
+    {
+      "aliases": [
+        "region"
+      ],
+      "column_id": "col:region",
+      "confirmed": true,
+      "name": "region",
+      "role": "entity"
+    },
+    {
+      "aliases": [
+        "quarter"
+      ],
+      "column_id": "col:quarter",
+      "confirmed": true,
+      "name": "quarter",
+      "order": [
+        "Q1",
+        "Q2"
+      ],
+      "role": "time"
+    },
+    {
+      "aliases": [
+        "revenue"
+      ],
+      "column_id": "col:revenue",
+      "confirmed": true,
+      "input_scale": "1",
+      "name": "revenue",
+      "role": "metric",
+      "rounding_convention": "midpoint_compatible",
+      "semantic_type": "amount",
+      "unit": "USD",
+      "value_basis": "stored_value"
+    }
+  ],
+  "confirmation": {
+    "explicit": true,
+    "method": "authored_synthetic_fixture"
+  },
+  "dataset_sha256": "e546cc5beaa00ddd8a5aeb9f6e7a9b76ff7665cb2e3739f4d82b62f330bb0694",
+  "schema_version": "contract-v1",
+  "status": "confirmed"
+}

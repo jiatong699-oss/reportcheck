@@ -1,0 +1,888 @@
+{
+  "actions": [],
+  "candidates": [
+    {
+      "candidate_id": "n1",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "1",
+      "location": {
+        "end": 50,
+        "start": 49,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n2",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "2",
+      "location": {
+        "end": 56,
+        "start": 55,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n3",
+      "claim_ids": [
+        "c1"
+      ],
+      "disposition": "claim",
+      "literal": "12%",
+      "location": {
+        "end": 42,
+        "start": 39,
+        "unit": "utf16"
+      }
+    },
+    {
+      "candidate_id": "n4",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "2",
+      "location": {
+        "end": 77,
+        "start": 76,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n5",
+      "claim_ids": [
+        "c2"
+      ],
+      "disposition": "claim",
+      "literal": "$120",
+      "location": {
+        "end": 86,
+        "start": 82,
+        "unit": "utf16"
+      }
+    },
+    {
+      "candidate_id": "n6",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "1",
+      "location": {
+        "end": 123,
+        "start": 122,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n7",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "2",
+      "location": {
+        "end": 129,
+        "start": 128,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n8",
+      "claim_ids": [
+        "c3"
+      ],
+      "disposition": "claim",
+      "literal": "$10",
+      "location": {
+        "end": 115,
+        "start": 112,
+        "unit": "utf16"
+      }
+    },
+    {
+      "candidate_id": "n9",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "1",
+      "location": {
+        "end": 163,
+        "start": 162,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n10",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "2",
+      "location": {
+        "end": 169,
+        "start": 168,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n11",
+      "claim_ids": [
+        "c4"
+      ],
+      "disposition": "claim",
+      "literal": "37.5%",
+      "location": {
+        "end": 155,
+        "start": 150,
+        "unit": "utf16"
+      }
+    },
+    {
+      "candidate_id": "n12",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "2",
+      "location": {
+        "end": 202,
+        "start": 201,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n13",
+      "claim_ids": [
+        "c5"
+      ],
+      "disposition": "claim",
+      "literal": "$120",
+      "location": {
+        "end": 211,
+        "start": 207,
+        "unit": "utf16"
+      }
+    },
+    {
+      "candidate_id": "n14",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "1",
+      "location": {
+        "end": 242,
+        "start": 241,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    },
+    {
+      "candidate_id": "n15",
+      "claim_ids": [],
+      "disposition": "excluded",
+      "literal": "2",
+      "location": {
+        "end": 248,
+        "start": 247,
+        "unit": "utf16"
+      },
+      "reason": "time"
+    }
+  ],
+  "capability_profile": "local-review-v1.4",
+  "claims": [
+    {
+      "approximation": "none",
+      "candidate_id": "n3",
+      "claim_id": "c1",
+      "comparator": "eq",
+      "context": "North revenue grew 12% from Q1 to Q2.",
+      "direction": "increase",
+      "group_id": "g3",
+      "literal": "12%",
+      "local_prefix": "north revenue grew",
+      "location": {
+        "end": 42,
+        "start": 39,
+        "unit": "utf16"
+      },
+      "neighbor_sentence": "# Quarterly review",
+      "operation_hint": "pct_change",
+      "parse_reason": null,
+      "sentence": "North revenue grew 12% from Q1 to Q2."
+    },
+    {
+      "approximation": "none",
+      "candidate_id": "n5",
+      "claim_id": "c2",
+      "comparator": "eq",
+      "context": "North revenue in Q2 was $120.",
+      "direction": null,
+      "group_id": "g4",
+      "literal": "$120",
+      "local_prefix": "north revenue in q2 was",
+      "location": {
+        "end": 86,
+        "start": 82,
+        "unit": "utf16"
+      },
+      "neighbor_sentence": "North revenue grew 12% from Q1 to Q2.",
+      "operation_hint": "value",
+      "parse_reason": null,
+      "sentence": "North revenue in Q2 was $120."
+    },
+    {
+      "approximation": "none",
+      "candidate_id": "n8",
+      "claim_id": "c3",
+      "comparator": "eq",
+      "context": "North cost increased by $10 from Q1 to Q2.",
+      "direction": "increase",
+      "group_id": "g5",
+      "literal": "$10",
+      "local_prefix": "north cost increased by",
+      "location": {
+        "end": 115,
+        "start": 112,
+        "unit": "utf16"
+      },
+      "neighbor_sentence": "North revenue in Q2 was $120.",
+      "operation_hint": "diff",
+      "parse_reason": null,
+      "sentence": "North cost increased by $10 from Q1 to Q2."
+    },
+    {
+      "approximation": "none",
+      "candidate_id": "n11",
+      "claim_id": "c4",
+      "comparator": "eq",
+      "context": "South revenue grew 37.5% from Q1 to Q2.",
+      "direction": "increase",
+      "group_id": "g6",
+      "literal": "37.5%",
+      "local_prefix": "south revenue grew",
+      "location": {
+        "end": 155,
+        "start": 150,
+        "unit": "utf16"
+      },
+      "neighbor_sentence": "North cost increased by $10 from Q1 to Q2.",
+      "operation_hint": "pct_change",
+      "parse_reason": null,
+      "sentence": "South revenue grew 37.5% from Q1 to Q2."
+    },
+    {
+      "approximation": "none",
+      "candidate_id": "n13",
+      "claim_id": "c5",
+      "comparator": "eq",
+      "context": "The northern area revenue in Q2 was $120.",
+      "direction": null,
+      "group_id": "g7",
+      "literal": "$120",
+      "local_prefix": "the northern area revenue in q2 was",
+      "location": {
+        "end": 211,
+        "start": 207,
+        "unit": "utf16"
+      },
+      "neighbor_sentence": "South revenue grew 37.5% from Q1 to Q2.",
+      "operation_hint": "value",
+      "parse_reason": null,
+      "sentence": "The northern area revenue in Q2 was $120."
+    }
+  ],
+  "disclosure": {
+    "mode": "local_rules",
+    "model_calls": 0,
+    "network_attempts": 0,
+    "source": "computed_local"
+  },
+  "engine_version": "0.2.1",
+  "excluded_regions": [],
+  "findings": [
+    {
+      "attribution": [
+        {
+          "kind": "no_explanation",
+          "text": "No explanation found in the bounded search; this does not establish fabrication."
+        }
+      ],
+      "claim_id": "c1",
+      "dependency_refs": [
+        {
+          "cell": "row:1/col:revenue",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:North"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q1"
+            }
+          ],
+          "unique": true
+        },
+        {
+          "cell": "row:2/col:revenue",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:North"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q2"
+            }
+          ],
+          "unique": true
+        }
+      ],
+      "expected": {
+        "display": "1/5",
+        "exact": {
+          "denominator": "5",
+          "numerator": "1"
+        },
+        "quantity_kind": "relative_change",
+        "unit": "ratio"
+      },
+      "policy": "stored-rational-midpoint-v1.4",
+      "precision": {
+        "accepted_values": [
+          {
+            "denominator": "5",
+            "numerator": "1"
+          }
+        ],
+        "action_ref": null,
+        "effective_quantum": {
+          "denominator": "100",
+          "numerator": "1"
+        },
+        "matching_conventions": [],
+        "predicate": "quantized_eq",
+        "quantum_origin": "literal",
+        "rounding_convention": "midpoint_compatible"
+      },
+      "reason_code": "value_differs",
+      "reported": {
+        "exact": {
+          "denominator": "25",
+          "numerator": "3"
+        },
+        "literal": "12%",
+        "unit": "percent"
+      },
+      "resolution": {
+        "base": {
+          "column": "col:quarter",
+          "equals": "val:Q1"
+        },
+        "end": {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        },
+        "filters": [
+          {
+            "column": "col:region",
+            "equals": "val:North"
+          }
+        ],
+        "metric": "col:revenue",
+        "operation": "pct_change",
+        "source": "rule"
+      },
+      "review_actions": [],
+      "semantic_signature": "09697ed9d8a27aca5081cfacf25c1f3a1a0d976cb25427df01e0911f32182499",
+      "steps": [
+        {
+          "cell": "row:1/col:revenue",
+          "column_id": "col:revenue",
+          "exact": {
+            "denominator": "1",
+            "numerator": "100"
+          },
+          "op": "select",
+          "raw": "100",
+          "row_id": "row:1",
+          "source_lines": [
+            2,
+            2
+          ],
+          "unit": "USD"
+        },
+        {
+          "cell": "row:2/col:revenue",
+          "column_id": "col:revenue",
+          "exact": {
+            "denominator": "1",
+            "numerator": "120"
+          },
+          "op": "select",
+          "raw": "120",
+          "row_id": "row:2",
+          "source_lines": [
+            3,
+            3
+          ],
+          "unit": "USD"
+        },
+        {
+          "exact": {
+            "denominator": "1",
+            "numerator": "20"
+          },
+          "op": "subtract_end_minus_base"
+        },
+        {
+          "exact": {
+            "denominator": "5",
+            "numerator": "1"
+          },
+          "op": "divide_by_base"
+        }
+      ],
+      "verdict": "mismatch",
+      "warnings": []
+    },
+    {
+      "attribution": [],
+      "claim_id": "c2",
+      "dependency_refs": [
+        {
+          "cell": "row:2/col:revenue",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:North"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q2"
+            }
+          ],
+          "unique": true
+        }
+      ],
+      "expected": {
+        "display": "120",
+        "exact": {
+          "denominator": "1",
+          "numerator": "120"
+        },
+        "quantity_kind": "value",
+        "unit": "USD"
+      },
+      "policy": "stored-rational-midpoint-v1.4",
+      "precision": {
+        "accepted_values": [
+          {
+            "denominator": "1",
+            "numerator": "120"
+          }
+        ],
+        "action_ref": null,
+        "effective_quantum": {
+          "denominator": "1",
+          "numerator": "1"
+        },
+        "matching_conventions": [
+          "half_up",
+          "half_even"
+        ],
+        "predicate": "quantized_eq",
+        "quantum_origin": "literal",
+        "rounding_convention": "midpoint_compatible"
+      },
+      "reason_code": "consistent",
+      "reported": {
+        "exact": {
+          "denominator": "1",
+          "numerator": "120"
+        },
+        "literal": "$120",
+        "unit": "USD"
+      },
+      "resolution": {
+        "filters": [
+          {
+            "column": "col:region",
+            "equals": "val:North"
+          },
+          {
+            "column": "col:quarter",
+            "equals": "val:Q2"
+          }
+        ],
+        "metric": "col:revenue",
+        "operation": "value",
+        "source": "rule"
+      },
+      "review_actions": [],
+      "semantic_signature": "447f515468eff418a7b059f70f872ac04f066c4e690fc35ff0485a410c7011ec",
+      "steps": [
+        {
+          "cell": "row:2/col:revenue",
+          "column_id": "col:revenue",
+          "exact": {
+            "denominator": "1",
+            "numerator": "120"
+          },
+          "op": "select",
+          "raw": "120",
+          "row_id": "row:2",
+          "source_lines": [
+            3,
+            3
+          ],
+          "unit": "USD"
+        }
+      ],
+      "verdict": "match",
+      "warnings": []
+    },
+    {
+      "attribution": [],
+      "claim_id": "c3",
+      "dependency_refs": [
+        {
+          "cell": "row:1/col:cost",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:North"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q1"
+            }
+          ],
+          "unique": true
+        },
+        {
+          "cell": "row:2/col:cost",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:North"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q2"
+            }
+          ],
+          "unique": true
+        }
+      ],
+      "expected": {
+        "display": "10",
+        "exact": {
+          "denominator": "1",
+          "numerator": "10"
+        },
+        "quantity_kind": "value",
+        "unit": "USD"
+      },
+      "policy": "stored-rational-midpoint-v1.4",
+      "precision": {
+        "accepted_values": [
+          {
+            "denominator": "1",
+            "numerator": "10"
+          }
+        ],
+        "action_ref": null,
+        "effective_quantum": {
+          "denominator": "1",
+          "numerator": "1"
+        },
+        "matching_conventions": [
+          "half_up",
+          "half_even"
+        ],
+        "predicate": "quantized_eq",
+        "quantum_origin": "literal",
+        "rounding_convention": "midpoint_compatible"
+      },
+      "reason_code": "consistent",
+      "reported": {
+        "exact": {
+          "denominator": "1",
+          "numerator": "10"
+        },
+        "literal": "$10",
+        "unit": "USD"
+      },
+      "resolution": {
+        "base": {
+          "column": "col:quarter",
+          "equals": "val:Q1"
+        },
+        "end": {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        },
+        "filters": [
+          {
+            "column": "col:region",
+            "equals": "val:North"
+          }
+        ],
+        "metric": "col:cost",
+        "operation": "diff",
+        "source": "rule"
+      },
+      "review_actions": [],
+      "semantic_signature": "529cc00ea268ebbb84a7d4ff4ff29bf1265c79b255f22933f42087550a19910c",
+      "steps": [
+        {
+          "cell": "row:1/col:cost",
+          "column_id": "col:cost",
+          "exact": {
+            "denominator": "1",
+            "numerator": "60"
+          },
+          "op": "select",
+          "raw": "60",
+          "row_id": "row:1",
+          "source_lines": [
+            2,
+            2
+          ],
+          "unit": "USD"
+        },
+        {
+          "cell": "row:2/col:cost",
+          "column_id": "col:cost",
+          "exact": {
+            "denominator": "1",
+            "numerator": "70"
+          },
+          "op": "select",
+          "raw": "70",
+          "row_id": "row:2",
+          "source_lines": [
+            3,
+            3
+          ],
+          "unit": "USD"
+        },
+        {
+          "exact": {
+            "denominator": "1",
+            "numerator": "10"
+          },
+          "op": "subtract_end_minus_base"
+        }
+      ],
+      "verdict": "match",
+      "warnings": []
+    },
+    {
+      "attribution": [],
+      "claim_id": "c4",
+      "dependency_refs": [
+        {
+          "cell": "row:3/col:revenue",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:South"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q1"
+            }
+          ],
+          "unique": true
+        },
+        {
+          "cell": "row:4/col:revenue",
+          "selection": [
+            {
+              "column": "col:region",
+              "equals": "val:South"
+            },
+            {
+              "column": "col:quarter",
+              "equals": "val:Q2"
+            }
+          ],
+          "unique": true
+        }
+      ],
+      "expected": {
+        "display": "3/8",
+        "exact": {
+          "denominator": "8",
+          "numerator": "3"
+        },
+        "quantity_kind": "relative_change",
+        "unit": "ratio"
+      },
+      "policy": "stored-rational-midpoint-v1.4",
+      "precision": {
+        "accepted_values": [
+          {
+            "denominator": "8",
+            "numerator": "3"
+          }
+        ],
+        "action_ref": null,
+        "effective_quantum": {
+          "denominator": "1000",
+          "numerator": "1"
+        },
+        "matching_conventions": [
+          "half_up",
+          "half_even"
+        ],
+        "predicate": "quantized_eq",
+        "quantum_origin": "literal",
+        "rounding_convention": "midpoint_compatible"
+      },
+      "reason_code": "consistent",
+      "reported": {
+        "exact": {
+          "denominator": "8",
+          "numerator": "3"
+        },
+        "literal": "37.5%",
+        "unit": "percent"
+      },
+      "resolution": {
+        "base": {
+          "column": "col:quarter",
+          "equals": "val:Q1"
+        },
+        "end": {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        },
+        "filters": [
+          {
+            "column": "col:region",
+            "equals": "val:South"
+          }
+        ],
+        "metric": "col:revenue",
+        "operation": "pct_change",
+        "source": "rule"
+      },
+      "review_actions": [],
+      "semantic_signature": "c7baa75084b9371392367e6cd21e68f40adf00a3e4379a6471a0773d39524acb",
+      "steps": [
+        {
+          "cell": "row:3/col:revenue",
+          "column_id": "col:revenue",
+          "exact": {
+            "denominator": "1",
+            "numerator": "80"
+          },
+          "op": "select",
+          "raw": "80",
+          "row_id": "row:3",
+          "source_lines": [
+            4,
+            4
+          ],
+          "unit": "USD"
+        },
+        {
+          "cell": "row:4/col:revenue",
+          "column_id": "col:revenue",
+          "exact": {
+            "denominator": "1",
+            "numerator": "110"
+          },
+          "op": "select",
+          "raw": "110",
+          "row_id": "row:4",
+          "source_lines": [
+            5,
+            5
+          ],
+          "unit": "USD"
+        },
+        {
+          "exact": {
+            "denominator": "1",
+            "numerator": "30"
+          },
+          "op": "subtract_end_minus_base"
+        },
+        {
+          "exact": {
+            "denominator": "8",
+            "numerator": "3"
+          },
+          "op": "divide_by_base"
+        }
+      ],
+      "verdict": "match",
+      "warnings": []
+    },
+    {
+      "claim_id": "c5",
+      "clarification": {
+        "allow_unknown": true,
+        "max_choices": 3,
+        "method": "explicit_selection",
+        "slot": "entity"
+      },
+      "missing_slots": [
+        "entity"
+      ],
+      "reason_code": "mapping_ambiguous",
+      "resolution": {
+        "filters": [
+          {
+            "column": "col:quarter",
+            "equals": "val:Q2"
+          }
+        ],
+        "metric": "col:revenue",
+        "operation": "value",
+        "source": "rule"
+      },
+      "review_actions": [],
+      "semantic_signature": "610ed7199efd10424ec100a4a0cbc210502d7aa13033368fe6334c310e35887d",
+      "steps": [],
+      "verdict": "unresolved",
+      "warnings": []
+    }
+  ],
+  "inputs": {
+    "dataset_sha256": "2585fad3d1f74375fade0d68420af645ecd85600cf44baaea8b7f5487204076b",
+    "report_sha256": "9c6b4336fd4f2dfdd749101aa8c5fbe1843c34e2cc666fc79d0649653cc60970"
+  },
+  "limitations": [
+    "English finite grammar; unknown phrasing may be missed.",
+    "Only value, diff and pct_change; no full-document factual verification."
+  ],
+  "schema_version": "result-v1",
+  "summary": {
+    "claims": 5,
+    "match": 3,
+    "mismatch": 1,
+    "overall": "incomplete",
+    "reason": null,
+    "status": "partial",
+    "uncovered": 1,
+    "unresolved": 1
+  },
+  "uncovered_statements": [
+    {
+      "family": "multiple",
+      "id": "u1",
+      "location": {
+        "end": 250,
+        "start": 213
+      },
+      "reason": "unsupported_operation",
+      "text": "North revenue doubled from Q1 to Q2."
+    }
+  ],
+  "unparsed_areas": [],
+  "verification_policy": "stored-rational-midpoint-v1.4"
+}

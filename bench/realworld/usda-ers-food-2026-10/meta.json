@@ -1,0 +1,110 @@
+{
+  "id": "usda-ers-food-2026-10",
+  "retrieved": "2026-11-06",
+  "source": "USDA Economic Research Service, Food Price Outlook — Summary Findings (October 2026)",
+  "url": "https://www.ers.usda.gov/data-products/food-price-outlook/summary-findings",
+  "licence": "U.S. Government work (public domain)",
+  "domain": "food",
+  "country": "United States",
+  "report_note": "Verbatim summary paragraphs.",
+  "data_note": "ERS \"Changes in Consumer Price Indexes, 2024 through 2027\" CSV from the same product page; values are published percent changes (no index levels).",
+  "columns": {
+    "category": {
+      "role": "entity",
+      "value_aliases": {
+        "All food": [
+          "all food"
+        ],
+        "Food away from home": [
+          "food-away-from-home"
+        ],
+        "Food at home": [
+          "food-at-home"
+        ],
+        "Beef and veal": [
+          "beef and veal"
+        ],
+        "Pork": [
+          "pork"
+        ],
+        "Poultry": [
+          "poultry"
+        ],
+        "Eggs": [
+          "egg"
+        ],
+        "Dairy products": [
+          "dairy"
+        ],
+        "Fresh fruits": [
+          "fresh fruit"
+        ],
+        "Fresh vegetables": [
+          "fresh vegetable"
+        ]
+      }
+    },
+    "mom_change_aug_sep_2026": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "from August 2026 to September 2026"
+      ]
+    },
+    "yoy_change_sep_2026": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "than in September 2025",
+        "from September 2025"
+      ]
+    },
+    "annual_change_2024": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": []
+    },
+    "annual_change_2025": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": []
+    },
+    "average_change_2006_2025": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": []
+    },
+    "forecast_change_2026": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "forecast to increase",
+        "forecast to decrease"
+      ]
+    },
+    "forecast_change_2027": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": []
+    }
+  },
+  "license_url": "https://www.ers.usda.gov/about-ers/policies-and-standards",
+  "rights_owner": "USDA Economic Research Service",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "United States"
+}

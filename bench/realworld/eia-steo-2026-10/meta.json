@@ -1,0 +1,72 @@
+{
+  "id": "eia-steo-2026-10",
+  "source": "U.S. Energy Information Administration, Short-Term Energy Outlook, October 2026 (overview page)",
+  "url": "https://www.eia.gov/outlooks/steo/",
+  "licence": "U.S. Government work (public domain)",
+  "retrieved": "2026-11-06",
+  "report_note": "Verbatim overview paragraphs (six topic paragraphs).",
+  "data_note": "Overview and Notable Forecast Changes tables on the same page (annual 2024-2027) plus September 2026 retail regular gasoline and on-highway diesel from STEO_m.xlsx Table 2 (unrounded). No values changed.",
+  "columns": {
+    "period": {
+      "role": "time"
+    },
+    "brent_usd_per_barrel": {
+      "role": "metric",
+      "semantic_type": "amount",
+      "unit": "USD",
+      "input_scale": "1",
+      "aliases": [
+        "Brent crude oil spot price",
+        "Brent spot price",
+        "Brent"
+      ]
+    },
+    "gasoline_retail_usd_per_gallon": {
+      "role": "metric",
+      "semantic_type": "amount",
+      "unit": "USD",
+      "input_scale": "1",
+      "aliases": [
+        "gasoline prices",
+        "retail gasoline"
+      ]
+    },
+    "diesel_retail_usd_per_gallon": {
+      "role": "metric",
+      "semantic_type": "amount",
+      "unit": "USD",
+      "input_scale": "1",
+      "aliases": [
+        "diesel prices",
+        "retail diesel prices",
+        "retail diesel"
+      ]
+    },
+    "natural_gas_spot_usd_per_mmbtu": {
+      "role": "metric",
+      "semantic_type": "amount",
+      "unit": "USD",
+      "input_scale": "1",
+      "aliases": [
+        "Henry Hub spot price",
+        "natural gas spot price"
+      ]
+    },
+    "crude_oil_production_mbd": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "million barrels per day",
+      "input_scale": "1",
+      "aliases": [
+        "crude oil production"
+      ]
+    }
+  },
+  "domain": "energy",
+  "country": "United States",
+  "license_url": "https://www.eia.gov/about/copyrights_reuse.php",
+  "rights_owner": "U.S. Energy Information Administration",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "United States"
+}

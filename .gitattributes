@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+
+# Hashed by tests: keep the bytes as they are.
+bench/** -text
+examples/** -text
+tests/fixtures/** -text
+site/scripts/fixtures/** -text

@@ -1,0 +1,92 @@
+{
+  "actions": [],
+  "capability_profile": "local-review-v1.4",
+  "claims_sha256": "d942c3939d8be818d2d5ebe1a7aed33a0a06b904a89ae35e2722fce7302c198e",
+  "contract": {
+    "columns": [
+      {
+        "aliases": [
+          "region"
+        ],
+        "column_id": "col:region",
+        "confirmed": true,
+        "name": "region",
+        "role": "entity"
+      },
+      {
+        "aliases": [
+          "quarter"
+        ],
+        "column_id": "col:quarter",
+        "confirmed": true,
+        "name": "quarter",
+        "order": [
+          "Q1",
+          "Q2"
+        ],
+        "role": "time"
+      },
+      {
+        "aliases": [
+          "revenue"
+        ],
+        "approx_trailing_zero_policy": "unresolved",
+        "column_id": "col:revenue",
+        "confirmed": true,
+        "input_scale": "1",
+        "missing_values": [
+          ""
+        ],
+        "name": "revenue",
+        "rate_change_interpretation": "require_confirmation",
+        "role": "metric",
+        "rounding_convention": "midpoint_compatible",
+        "semantic_type": "amount",
+        "unit": "USD",
+        "value_basis": "stored_value"
+      },
+      {
+        "aliases": [
+          "cost"
+        ],
+        "approx_trailing_zero_policy": "unresolved",
+        "column_id": "col:cost",
+        "confirmed": true,
+        "input_scale": "1",
+        "missing_values": [
+          ""
+        ],
+        "name": "cost",
+        "rate_change_interpretation": "require_confirmation",
+        "role": "metric",
+        "rounding_convention": "midpoint_compatible",
+        "semantic_type": "amount",
+        "unit": "USD",
+        "value_basis": "stored_value"
+      }
+    ],
+    "confirmation": {
+      "content_sha256": "2876f9d42f4aa6f53d9ee90801090b779a631ac7890f667164f0578c27f9ccfd",
+      "explicit": true,
+      "method": "reviewed_contract"
+    },
+    "dataset_sha256": "2585fad3d1f74375fade0d68420af645ecd85600cf44baaea8b7f5487204076b",
+    "schema_version": "contract-v1",
+    "status": "confirmed"
+  },
+  "dataset_sha256": "2585fad3d1f74375fade0d68420af645ecd85600cf44baaea8b7f5487204076b",
+  "engine_version": "0.2.1",
+  "numeric_policy": {
+    "bits": 4096
+  },
+  "parse_config": {
+    "delimiter": ",",
+    "encoding": "utf-8-sig",
+    "offset_unit": "utf16"
+  },
+  "privacy_choice": "local_rules",
+  "report_sha256": "57700198b3e3e70eabaa6d6d1801187422e5e448e5027d18533ff96516566412",
+  "result_sha256": "f135f18223fff8c241fcec5c29a3beb91b868f55e45f78d8361ad54d8dbe5b25",
+  "saved_response_refs": [],
+  "schema_version": "run-spec-v1"
+}

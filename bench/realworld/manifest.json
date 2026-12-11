@@ -1,0 +1,159 @@
+{
+  "version": "realworld-regression-v1",
+  "cases": [
+    {
+      "id": "abs-lf-2026-09",
+      "language": "en",
+      "jurisdiction": "Australia",
+      "source_url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release",
+      "license": "CC BY 4.0",
+      "license_url": "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "9f8ec3a8f3ebf6517bc82f82cfa4bc855a4c288bb0dd9aece29b1e23080b4abc",
+        "report.md": "4f96d89930ab687ff3b2e7da10e4a7239ec9d0927bff5b62ff83708f96c3df61",
+        "meta.json": "0feaec2c02759cdfe442b2af40f571e2e3c84ff4c05ea2d84e349f33212e24ad"
+      }
+    },
+    {
+      "id": "defra-agri-regional-2026",
+      "language": "en",
+      "jurisdiction": "United Kingdom",
+      "source_url": "https://www.gov.uk/government/statistics/agricultural-facts-england-regional-profiles/agricultural-facts-summary",
+      "license": "Open Government Licence v3.0",
+      "license_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "8723d6567bea84efd6d780490ee4b6481602e0c280a28a4dc0d0f38230ac943c",
+        "report.md": "0f6c7384a98061cbe43118f7254022c8dfb7641b4639ed7d38aedc0b59071224",
+        "meta.json": "c151a5460be659e17c4389fb85d116f24e59dca4bbf1c57e30a7260a061ae2bf"
+      }
+    },
+    {
+      "id": "eia-steo-2026-10",
+      "language": "en",
+      "jurisdiction": "United States",
+      "source_url": "https://www.eia.gov/outlooks/steo/",
+      "license": "U.S. Government work (public domain)",
+      "license_url": "https://www.eia.gov/about/copyrights_reuse.php",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "e72f30adf69446939366f844e128cb66b9f0ba8566297bb422301eb10a01d41a",
+        "report.md": "775f9e718dcbc990e1dbbbda97b688d0716f8a5c4f4c2e14659d68ee6589b604",
+        "meta.json": "771306030bbbce47b8f605fd32e6d85a424a0d08eb0a6347d6bee92884acb9c9"
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025",
+      "language": "en",
+      "jurisdiction": "European Union",
+      "source_url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Use_of_artificial_intelligence_in_enterprises",
+      "license": "Eurostat reuse policy (CC BY 4.0)",
+      "license_url": "https://ec.europa.eu/eurostat/help/copyright-notice",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "e528a18d7435bfd8cb0192b22e4a0e2b87d04f214523ebd018bdc05370fe7258",
+        "report.md": "0d29f946e9169d8039c086d4c8c754f504cbc69a7617b4ab5ddd1068d70e122e",
+        "meta.json": "26af446bc5417747045c7b634a7f506365652e0017b3e6b7b6fbf4d2b31759dc"
+      }
+    },
+    {
+      "id": "hk-csd-cpi-2026-09-zh",
+      "language": "zh-Hant",
+      "jurisdiction": "China (Hong Kong SAR)",
+      "source_url": "https://www.censtatd.gov.hk/tc/press_release_detail.html?id=5816",
+      "license": "C&SD terms of use (reuse with acknowledgement)",
+      "license_url": "https://www.censtatd.gov.hk/en./page_31.html",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "5a5536138b343c7c46d9aa50b80449614b3860e200785f6e0a10105bd233c005",
+        "report.md": "8f1274d801d7d3ce89ab10b6223fbdd3658616e99309de609a1a0bfe026d2b52",
+        "meta.json": "7dd044ef1d93ce7881e051a1dab77fb90a1903fd01071e57e037d90e23ba3124"
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3",
+      "language": "en",
+      "jurisdiction": "China (Hong Kong SAR)",
+      "source_url": "https://www.censtatd.gov.hk/en/press_release_detail.html?id=5815",
+      "license": "C&SD terms of use (reuse with acknowledgement)",
+      "license_url": "https://www.censtatd.gov.hk/en./page_31.html",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "3797819f1fd1e642acc95c8922bf7896622f3cd7316af081243c6bc76c7644bd",
+        "report.md": "d3e97c68bc26f7e051e2450116aafd0d36974ff0e42468933e3dc1eb2544a3a0",
+        "meta.json": "e5cb0f0f0e657aa725a08dc04af5d475d0c77c21a3ec7c98e23bad2b0fb95247"
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh",
+      "language": "zh-Hant",
+      "jurisdiction": "China (Hong Kong SAR)",
+      "source_url": "https://www.censtatd.gov.hk/tc/press_release_detail.html?id=5815",
+      "license": "C&SD terms of use (reuse with acknowledgement)",
+      "license_url": "https://www.censtatd.gov.hk/en./page_31.html",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "42f40fb8a6194434f49c626c98a3a63a4b0e11305a712d2cd17854d34a3b9ea2",
+        "report.md": "217812c5ae17102f6372a9d8fcbb191dc5e9afa55669adb815c173ae5eed8a13",
+        "meta.json": "8fbe22e51b5a5076f17a431b206ac06d1e703b135dbb9172f8a2a12ee40c8366"
+      }
+    },
+    {
+      "id": "noaa-ncei-us-climate-2026-09",
+      "language": "en",
+      "jurisdiction": "United States",
+      "source_url": "https://www.ncei.noaa.gov/news/national-climate-202609",
+      "license": "U.S. Government work (public domain)",
+      "license_url": "https://www.noaa.gov/information-technology/open-data-dissemination",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "6a78a8889973744e7d15df5305c02fe744ed68c6419ee9558c2e4c5b8fb2bca7",
+        "report.md": "d2cf5da22b5a2f1e6d403ed04000b127e52e7c20075c75f747b6f2cb46757527",
+        "meta.json": "0ee18bbd12d8e2cdeb69a4f5dd20b7e843f292f4589c20481eee79703dbcf6b4"
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09",
+      "language": "en",
+      "jurisdiction": "United Kingdom",
+      "source_url": "https://www.ons.gov.uk/economy/inflationandpriceindices/bulletins/consumerpriceinflation/latest",
+      "license": "Open Government Licence v3.0",
+      "license_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "b85410b59e465fbbe028f99ba07a062397cc2fad4e217f468f85303f02c4a16c",
+        "report.md": "87e93900e88840da134f7a77eb65e934fff527b9f82614c93c31ffe7411009e5",
+        "meta.json": "95442182619d9a75d321677485ca111246aa117f01a93586aaff22183e572393"
+      }
+    },
+    {
+      "id": "statcan-lfs-2026-10",
+      "language": "en",
+      "jurisdiction": "Canada",
+      "source_url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261106/dq261106a-eng.htm",
+      "license": "Statistics Canada Open Licence",
+      "license_url": "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "4ea441176c663c7daee49d9c475224c7acd498dbb8560e4031c6fd2ce812dca9",
+        "report.md": "59fd4c1f43ad79f44435c37ede1381210df8e62427b0414bc149d50685395861",
+        "meta.json": "0db46d9315c8714460e990a91a9a2ffe0b93e49654932cdf0c6f36e39f6fa4b9"
+      }
+    },
+    {
+      "id": "usda-ers-food-2026-10",
+      "language": "en",
+      "jurisdiction": "United States",
+      "source_url": "https://www.ers.usda.gov/data-products/food-price-outlook/summary-findings",
+      "license": "U.S. Government work (public domain)",
+      "license_url": "https://www.ers.usda.gov/about-ers/policies-and-standards",
+      "accessed": "2026-11-06",
+      "files": {
+        "data.csv": "4c8b4f3ea4b1c35034cdbb9de8ea1814607537fcff2f3b30fc1272a052f7301a",
+        "report.md": "19a66115422f2638c528090f80c7084e44aeabe31fe3bafb407831b634949c91",
+        "meta.json": "df6bdb10d88acfb9086b77526d879f5c261a650117536d549cb8dfb4dcd859a7"
+      }
+    }
+  ]
+}

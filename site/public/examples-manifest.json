@@ -1,0 +1,26 @@
+{
+  "material_kind": "author_written_synthetic",
+  "real_model_calls": 0,
+  "samples": [
+    {
+      "id": "q2-revenue",
+      "csv_sha256": "326d0655e4853bba58e0d0548209856b79581da5c8bdf7f76d703aa650d251cc",
+      "report_sha256": "3b2023759b29b25fb50bbac40b766162bedba20ca510ad502ca5429e2facd9cc"
+    },
+    {
+      "id": "annual-services",
+      "csv_sha256": "175c3c44b9665df5fea3a2c14bcaa63bd9c9d06e5e192dda65bd881e24913aac",
+      "report_sha256": "91a6d295f40ef68577c313ccc0d85ba0781afd59167377c6ed1580f0e4a8f9c9"
+    },
+    {
+      "id": "support-update",
+      "csv_sha256": "6977d2498d2fdba7ead2230f4a835b5ea284d576191cc2ffa14c1ae3b009222d",
+      "report_sha256": "69a893ebe44b83911f37e2e201fd51a9ae9fb375c3b3e209336437c298ee03ab"
+    },
+    {
+      "id": "zh-revenue",
+      "csv_sha256": "fc5dc231ba55b14b10cec431d7cdbe998a22c814ae3bc7e4e65aa29eeca31776",
+      "report_sha256": "f5ee193e1512a25dc93fab10aafe2ddd6d282ee6da43e22ce5b2c37e14b5e023"
+    }
+  ]
+}

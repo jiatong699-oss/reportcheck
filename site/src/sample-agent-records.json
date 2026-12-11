@@ -1,0 +1,217 @@
+{
+ "q2-revenue": {
+  "c9": {
+   "calls": 1,
+   "cost": 0.0173,
+   "end": "submitted",
+   "labels": {
+    "C_A": "region",
+    "C_B": "quarter",
+    "E_A_A": "Central",
+    "E_A_B": "Coastal",
+    "E_A_C": "Mountain",
+    "M_C": "revenue_usd",
+    "M_D": "orders",
+    "T_B_A": "Q1",
+    "T_B_B": "Q2"
+   },
+   "recorded": "2026-11-18",
+   "resolution": {
+    "filters": [],
+    "metric": "col:revenue_usd",
+    "operation": "sum",
+    "parts": [
+     {
+      "column": "col:region",
+      "equals": "val:Central"
+     },
+     {
+      "column": "col:region",
+      "equals": "val:Coastal"
+     }
+    ],
+    "period": {
+     "column": "col:quarter",
+     "equals": "val:Q2"
+    }
+   },
+   "steps": [
+    {
+     "action": {
+      "action": "submit",
+      "mapping": {
+       "entity": [],
+       "metric": "M_C",
+       "operation": "sum",
+       "parts": [
+        "E_A_A",
+        "E_A_B"
+       ],
+       "period": "T_B_B",
+       "total": null
+      }
+     }
+    }
+   ]
+  }
+ },
+ "support-update": {
+  "c3": {
+   "calls": 2,
+   "cost": 0.0405,
+   "end": "submitted",
+   "labels": {
+    "C_A": "team",
+    "C_B": "month",
+    "E_A_A": "Billing",
+    "E_A_B": "Technical",
+    "M_C": "tickets",
+    "M_D": "resolution_rate",
+    "T_B_A": "March",
+    "T_B_B": "April"
+   },
+   "recorded": "2026-11-18",
+   "resolution": {
+    "filters": [
+     {
+      "column": "col:team",
+      "equals": "val:Billing"
+     },
+     {
+      "column": "col:month",
+      "equals": "val:March"
+     }
+    ],
+    "metric": "col:tickets",
+    "operation": "value",
+    "source": "model"
+   },
+   "steps": [
+    {
+     "action": {
+      "action": "test",
+      "mappings": [
+       {
+        "entity": [
+         "E_A_A"
+        ],
+        "metric": "M_C",
+        "operation": "value",
+        "period_a": "T_B_A",
+        "period_b": null
+       },
+       {
+        "entity": [
+         "E_A_B"
+        ],
+        "metric": "M_C",
+        "operation": "value",
+        "period_a": "T_B_A",
+        "period_b": null
+       },
+       {
+        "entity": [],
+        "metric": "M_C",
+        "operation": "sum",
+        "parts": [
+         "E_A_A",
+         "E_A_B"
+        ],
+        "period": "T_B_A",
+        "total": null
+       }
+      ]
+     },
+     "result": {
+      "ok": true,
+      "results": [
+       {
+        "agrees": true,
+        "index": 0,
+        "selects_one_row": true
+       },
+       {
+        "agrees": false,
+        "index": 1,
+        "selects_one_row": true
+       },
+       {
+        "agrees": false,
+        "index": 2,
+        "selects_one_row": true
+       }
+      ]
+     }
+    },
+    {
+     "action": {
+      "action": "submit",
+      "mapping": {
+       "entity": [
+        "E_A_A"
+       ],
+       "metric": "M_C",
+       "operation": "value",
+       "period_a": "T_B_A",
+       "period_b": null
+      }
+     }
+    }
+   ]
+  }
+ },
+ "zh-revenue": {
+  "c8": {
+   "calls": 1,
+   "cost": 0.0196,
+   "end": "submitted",
+   "labels": {
+    "C_A": "地区",
+    "C_B": "季度",
+    "E_A_A": "华东",
+    "E_A_B": "华南",
+    "E_A_C": "华北",
+    "M_C": "营业收入",
+    "M_D": "订单量",
+    "T_B_A": "2026年第一季度",
+    "T_B_B": "2026年第二季度"
+   },
+   "recorded": "2026-11-18",
+   "resolution": {
+    "base": {
+     "column": "col:季度",
+     "equals": "val:2026年第一季度"
+    },
+    "end": {
+     "column": "col:季度",
+     "equals": "val:2026年第二季度"
+    },
+    "filters": [
+     {
+      "column": "col:地区",
+      "equals": "val:华南"
+     }
+    ],
+    "metric": "col:订单量",
+    "operation": "pct_change",
+    "source": "model"
+   },
+   "steps": [
+    {
+     "action": {
+      "action": "submit",
+      "mapping": {
+       "entity": [
+        "E_A_B"
+       ],
+       "metric": "M_D",
+       "operation": "pct_change",
+       "period_a": "T_B_A",
+       "period_b": "T_B_B"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

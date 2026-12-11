@@ -1,0 +1,342 @@
+{
+  "counterfactual": {
+    "completed_tasks": 23,
+    "not_a_new_experiment": true,
+    "not_completed_by_report_kind": {
+      "ch4-02:full-direct": 1,
+      "ch4-02:full-hybrid": 1,
+      "ch4-02:single": 26,
+      "n2o-01:full-direct": 1,
+      "n2o-01:full-hybrid": 1,
+      "n2o-01:single": 23,
+      "n2o-02:full-direct": 1,
+      "n2o-02:full-hybrid": 1,
+      "n2o-02:single": 32
+    },
+    "not_completed_tasks_including_stop": 87,
+    "scores_fixed_denominator_102": {
+      "full": {
+        "direct_model": {
+          "denominator": 102,
+          "numerator": 21,
+          "point": 0.20588235294117646
+        },
+        "rules": {
+          "denominator": 102,
+          "numerator": 0,
+          "point": 0.0
+        },
+        "rules_model": {
+          "denominator": 102,
+          "numerator": 1,
+          "point": 0.00980392156862745
+        }
+      },
+      "single": {
+        "direct_model": {
+          "denominator": 102,
+          "numerator": 20,
+          "point": 0.19607843137254902
+        },
+        "rules": {
+          "denominator": 102,
+          "numerator": 2,
+          "point": 0.0196078431372549
+        },
+        "rules_model": {
+          "denominator": 102,
+          "numerator": 16,
+          "point": 0.1568627450980392
+        }
+      }
+    },
+    "single_targets_not_executed": 81,
+    "stop_job": "ch4-02.full-direct"
+  },
+  "full_model_emission_counts": {
+    "ch4-01": 22,
+    "ch4-02": 26,
+    "n2o-01": 23,
+    "n2o-02": 31
+  },
+  "hybrid_attribution": {
+    "false_alarm_mapping_fields": {
+      "base+end": 6,
+      "operation+filters+base+end": 2
+    },
+    "false_alarms_by_layer": {
+      "resolver_selection": 8
+    },
+    "mapping_failures_by_layer": {
+      "preflight:sanitization_incomplete": 4,
+      "resolver_selection": 10,
+      "rule_target_not_extracted": 12,
+      "rule_unique_mapping": 1
+    },
+    "other_decided_errors": {
+      "gold_match:mapping_wrong": 2
+    },
+    "rule_stage": {
+      "extracted": 85,
+      "not_extracted": 17
+    },
+    "selection": {
+      "candidate_recall_denominator": 67,
+      "candidate_recalled": 67,
+      "mapping_correct_verdict_wrong": 0,
+      "resolver_abstain_or_invalid": 1,
+      "resolver_given_candidate_correct": 57,
+      "resolver_given_candidate_denominator": 67
+    }
+  },
+  "operations": {
+    "diff": 48,
+    "pct_change": 3,
+    "value": 33
+  },
+  "single": {
+    "direct_model": {
+      "confusion": {
+        "match": {
+          "invalid": 0,
+          "match": 74,
+          "mismatch": 0,
+          "unresolved": 10
+        },
+        "mismatch": {
+          "invalid": 0,
+          "match": 0,
+          "mismatch": 0,
+          "unresolved": 0
+        },
+        "unresolved": {
+          "invalid": 0,
+          "match": 3,
+          "mismatch": 0,
+          "unresolved": 15
+        }
+      },
+      "decided_but_wrong": {
+        "label_correct_mapping_wrong": 2,
+        "label_wrong": 3,
+        "total": 5
+      },
+      "emissions": 102,
+      "failures": {},
+      "mapping": {
+        "correct": 72,
+        "denominator": 84,
+        "failed": 12
+      },
+      "metrics": {
+        "coverage": {
+          "denominator": 102,
+          "numerator": 77,
+          "point": 0.7549019607843137
+        },
+        "end_to_end_accuracy": {
+          "denominator": 102,
+          "numerator": 87,
+          "point": 0.8529411764705882
+        },
+        "false_positive_rate": {
+          "denominator": 102,
+          "numerator": 0,
+          "point": 0.0
+        },
+        "invalid_or_missing_outputs": 0,
+        "location_only_extraction_recall": {
+          "denominator": 102,
+          "numerator": 102,
+          "point": 1.0
+        },
+        "mapping_accuracy": {
+          "denominator": 84,
+          "numerator": 72,
+          "point": 0.8571428571428571
+        },
+        "selective_accuracy": {
+          "denominator": 77,
+          "numerator": 72,
+          "point": 0.935064935064935
+        },
+        "valid_output_accuracy": {
+          "denominator": 102,
+          "numerator": 87,
+          "point": 0.8529411764705882
+        },
+        "valid_outputs": 102,
+        "verdict_accuracy": {
+          "denominator": 102,
+          "numerator": 89,
+          "point": 0.8725490196078431
+        },
+        "verifiability_coverage": null,
+        "verifiability_coverage_reason": "Frozen gold has no structured unresolved-cause taxonomy; do not infer from free text."
+      },
+      "missing_targets": 0
+    },
+    "rules": {
+      "confusion": {
+        "match": {
+          "invalid": 0,
+          "match": 1,
+          "mismatch": 0,
+          "unresolved": 83
+        },
+        "mismatch": {
+          "invalid": 0,
+          "match": 0,
+          "mismatch": 0,
+          "unresolved": 0
+        },
+        "unresolved": {
+          "invalid": 0,
+          "match": 0,
+          "mismatch": 0,
+          "unresolved": 18
+        }
+      },
+      "decided_but_wrong": {
+        "label_correct_mapping_wrong": 1,
+        "total": 1
+      },
+      "emissions": 102,
+      "failures": {},
+      "mapping": {
+        "denominator": 84,
+        "failed": 84
+      },
+      "metrics": {
+        "coverage": {
+          "denominator": 102,
+          "numerator": 1,
+          "point": 0.00980392156862745
+        },
+        "end_to_end_accuracy": {
+          "denominator": 102,
+          "numerator": 18,
+          "point": 0.17647058823529413
+        },
+        "false_positive_rate": {
+          "denominator": 102,
+          "numerator": 0,
+          "point": 0.0
+        },
+        "invalid_or_missing_outputs": 0,
+        "location_only_extraction_recall": {
+          "denominator": 102,
+          "numerator": 102,
+          "point": 1.0
+        },
+        "mapping_accuracy": {
+          "denominator": 84,
+          "numerator": 0,
+          "point": 0.0
+        },
+        "selective_accuracy": {
+          "denominator": 1,
+          "numerator": 0,
+          "point": 0.0
+        },
+        "valid_output_accuracy": {
+          "denominator": 102,
+          "numerator": 18,
+          "point": 0.17647058823529413
+        },
+        "valid_outputs": 102,
+        "verdict_accuracy": {
+          "denominator": 102,
+          "numerator": 19,
+          "point": 0.18627450980392157
+        },
+        "verifiability_coverage": null,
+        "verifiability_coverage_reason": "Frozen gold has no structured unresolved-cause taxonomy; do not infer from free text."
+      },
+      "missing_targets": 0
+    },
+    "rules_model": {
+      "confusion": {
+        "match": {
+          "invalid": 4,
+          "match": 59,
+          "mismatch": 8,
+          "unresolved": 13
+        },
+        "mismatch": {
+          "invalid": 0,
+          "match": 0,
+          "mismatch": 0,
+          "unresolved": 0
+        },
+        "unresolved": {
+          "invalid": 0,
+          "match": 0,
+          "mismatch": 0,
+          "unresolved": 18
+        }
+      },
+      "decided_but_wrong": {
+        "label_correct_mapping_wrong": 2,
+        "label_wrong": 8,
+        "total": 10
+      },
+      "emissions": 102,
+      "failures": {
+        "sanitization_incomplete": 4
+      },
+      "mapping": {
+        "correct": 57,
+        "denominator": 84,
+        "failed": 27
+      },
+      "metrics": {
+        "coverage": {
+          "denominator": 102,
+          "numerator": 67,
+          "point": 0.6568627450980392
+        },
+        "end_to_end_accuracy": {
+          "denominator": 102,
+          "numerator": 75,
+          "point": 0.7352941176470589
+        },
+        "false_positive_rate": {
+          "denominator": 102,
+          "numerator": 8,
+          "point": 0.0784313725490196
+        },
+        "invalid_or_missing_outputs": 4,
+        "location_only_extraction_recall": {
+          "denominator": 102,
+          "numerator": 102,
+          "point": 1.0
+        },
+        "mapping_accuracy": {
+          "denominator": 84,
+          "numerator": 57,
+          "point": 0.6785714285714286
+        },
+        "selective_accuracy": {
+          "denominator": 67,
+          "numerator": 57,
+          "point": 0.8507462686567164
+        },
+        "valid_output_accuracy": {
+          "denominator": 98,
+          "numerator": 75,
+          "point": 0.7653061224489796
+        },
+        "valid_outputs": 98,
+        "verdict_accuracy": {
+          "denominator": 102,
+          "numerator": 77,
+          "point": 0.7549019607843137
+        },
+        "verifiability_coverage": null,
+        "verifiability_coverage_reason": "Frozen gold has no structured unresolved-cause taxonomy; do not infer from free text."
+      },
+      "missing_targets": 0
+    }
+  }
+}

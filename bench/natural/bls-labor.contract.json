@@ -1,0 +1,95 @@
+{
+  "columns": [
+    {
+      "aliases": [
+        "country"
+      ],
+      "column_id": "col:country",
+      "confirmed": true,
+      "name": "country",
+      "role": "entity"
+    },
+    {
+      "aliases": [
+        "month"
+      ],
+      "column_id": "col:month",
+      "confirmed": true,
+      "name": "month",
+      "order": [
+        "2023-01",
+        "2023-02",
+        "2023-03",
+        "2023-04",
+        "2023-05",
+        "2023-06",
+        "2023-07",
+        "2023-08",
+        "2023-09",
+        "2023-10",
+        "2023-11",
+        "2023-12",
+        "2024-01",
+        "2024-02",
+        "2024-03",
+        "2024-04",
+        "2024-05",
+        "2024-06",
+        "2024-07",
+        "2024-08",
+        "2024-09",
+        "2024-10",
+        "2024-11",
+        "2024-12"
+      ],
+      "role": "time"
+    },
+    {
+      "aliases": [
+        "unemployment_rate",
+        "unemployment rate"
+      ],
+      "approx_trailing_zero_policy": "unresolved",
+      "column_id": "col:unemployment_rate",
+      "confirmed": true,
+      "input_scale": "0.01",
+      "missing_values": [
+        ""
+      ],
+      "name": "unemployment_rate",
+      "rate_change_interpretation": "require_confirmation",
+      "role": "metric",
+      "rounding_convention": "midpoint_compatible",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "value_basis": "stored_value"
+    },
+    {
+      "aliases": [
+        "employment"
+      ],
+      "approx_trailing_zero_policy": "unresolved",
+      "column_id": "col:employment",
+      "confirmed": true,
+      "input_scale": "1000",
+      "missing_values": [
+        ""
+      ],
+      "name": "employment",
+      "rate_change_interpretation": "require_confirmation",
+      "role": "metric",
+      "rounding_convention": "midpoint_compatible",
+      "semantic_type": "count",
+      "unit": "people",
+      "value_basis": "stored_value"
+    }
+  ],
+  "confirmation": {
+    "content_sha256": "927b4e347c3050942e7d79dec0acd4fbb988c24f04c97c547df0281341826790",
+    "explicit": true,
+    "method": "reviewed_contract"
+  },
+  "dataset_sha256": "1b997eebec6268c84904b4be222b50896d1cee39915ff720e19b52419624ce6d",
+  "schema_version": "contract-v1",
+  "status": "confirmed"
+}

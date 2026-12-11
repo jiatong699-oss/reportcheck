@@ -1,0 +1,85 @@
+series,month,rate_12m,rate_1m
+CPIH,September 2025,4.1,0.1
+CPI,September 2025,3.8,0.0
+OOH,September 2025,5.2,
+CPIH,October 2025,3.8,0.4
+CPI,October 2025,3.6,0.4
+OOH,October 2025,4.8,
+CPIH,November 2025,3.5,-0.1
+CPI,November 2025,3.2,-0.2
+OOH,November 2025,4.5,
+CPIH,December 2025,3.6,0.4
+CPI,December 2025,3.4,0.4
+OOH,December 2025,4.2,
+CPIH,January 2026,3.2,-0.3
+CPI,January 2026,3.0,-0.5
+OOH,January 2026,3.9,
+CPIH,February 2026,3.2,0.4
+CPI,February 2026,3.0,0.4
+OOH,February 2026,3.8,
+CPIH,March 2026,3.4,0.6
+CPI,March 2026,3.3,0.7
+OOH,March 2026,3.6,
+CPIH,April 2026,3.0,0.8
+CPI,April 2026,2.8,0.7
+OOH,April 2026,3.6,
+CPIH,May 2026,3.0,0.2
+CPI,May 2026,2.8,0.2
+OOH,May 2026,3.3,
+CPIH,June 2026,2.8,0.2
+CPI,June 2026,2.6,0.1
+OOH,June 2026,3.3,
+CPIH,July 2026,3.1,0.3
+CPI,July 2026,2.9,0.3
+OOH,July 2026,3.7,
+CPIH,August 2026,3.3,0.5
+CPI,August 2026,3.1,0.5
+OOH,August 2026,3.9,
+CPIH,September 2026,3.6,0.4
+CPI,September 2026,3.5,0.4
+OOH,September 2026,4.0,
+Food and non-alcoholic beverages,August 2026,1.3,
+Food and non-alcoholic beverages,September 2026,1.3,-0.2
+Food and non-alcoholic beverages,September 2025,,-0.2
+Alcohol and tobacco,August 2026,2.7,
+Alcohol and tobacco,September 2026,2.5,-0.3
+Alcohol and tobacco,September 2025,,0.0
+Clothing and footwear,August 2026,0.2,
+Clothing and footwear,September 2026,0.1,2.2
+Clothing and footwear,September 2025,,2.4
+Housing and household services,August 2026,4.3,
+Housing and household services,September 2026,4.5,0.5
+Housing and household services,September 2025,,0.3
+Furniture and household goods,August 2026,0.8,
+Furniture and household goods,September 2026,1.0,0.2
+Furniture and household goods,September 2025,,0.0
+Health,August 2026,3.7,
+Health,September 2026,3.5,0.0
+Health,September 2025,,0.2
+Transport,August 2026,4.6,
+Transport,September 2026,6.6,-0.4
+Transport,September 2025,,-2.3
+Communication,August 2026,5.3,
+Communication,September 2026,5.8,0.2
+Communication,September 2025,,-0.3
+Recreation and culture,August 2026,1.6,
+Recreation and culture,September 2026,2.3,0.7
+Recreation and culture,September 2025,,0.0
+Education,August 2026,5.1,
+Education,September 2026,5.0,1.4
+Education,September 2025,,1.5
+Restaurants and hotels,August 2026,4.1,
+Restaurants and hotels,September 2026,3.8,0.5
+Restaurants and hotels,September 2025,,0.8
+Miscellaneous goods and services,August 2026,2.9,
+Miscellaneous goods and services,September 2026,3.1,0.2
+Miscellaneous goods and services,September 2025,,-0.1
+All goods,August 2026,2.7,
+All goods,September 2026,3.2,0.8
+All goods,September 2025,,0.2
+All services,August 2026,3.6,
+All services,September 2026,3.9,0.1
+All services,September 2025,,-0.1
+"CPIH exc food, energy, alcoholand tobacco (core CPIH)",August 2026,2.9,
+"CPIH exc food, energy, alcoholand tobacco (core CPIH)",September 2026,3.1,0.3
+"CPIH exc food, energy, alcoholand tobacco (core CPIH)",September 2025,,0.1

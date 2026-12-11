@@ -1,0 +1,168 @@
+// View model for the evidence-first interface. Display only: verdicts and numbers come from the engine result.
+import type { Check } from '../types';
+import type { Lang } from '../i18n';
+import { buildView, humanColumn, type CheckView, type ClaimView } from './explain';
+import { formatExact, formatRaw } from './num';
+import { noiseIds } from './noise';
+import { bookFormula, bookReason } from './booktext';
+
+export type Item = ClaimView & {
+  short: string;
+  note: string;
+  formulaText: string | null;
+  line: number;
+  cellRefs: string[];
+};
+
+export type Model = CheckView & {
+  items: Item[];
+  metricCol: (row: number, col: number) => string;
+  unitSummary: string;
+  periodOrder: string | null;
+};
+
+const L = (lang: Lang, en: string, zh: string) => (lang === 'zh' ? zh : en);
+
+/** Unit text, or '' when it only repeats the column name (e.g. orders / orders). */
+export function unitLabel(name: string, unit?: string | null): string {
+  if (!unit) return '';
+  if (unit === 'ratio') return '%';
+  return unit.toLowerCase() === humanColumn(name).toLowerCase() ? '' : unit;
+}
+
+export function colLetter(i: number): string {
+  let s = '';
+  i += 1;
+  while (i > 0) {
+    const m = (i - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    i = Math.floor((i - 1) / 26);
+  }
+  return s;
+}
+
+/** CSV line of a data row (header is line 1). */
+export const csvLine = (row: number) => row + 2;
+
+function shortTitle(v: ClaimView, lang: Lang): string {
+  const op = v.finding.resolution?.operation;
+  const kind =
+    op === 'pct_change'
+      ? L(lang, 'Growth rate', '增幅')
+      : op === 'diff'
+        ? L(lang, 'Difference', '差值')
+        : op === 'sum'
+          ? L(lang, 'Total', '合计')
+          : op === 'share'
+            ? L(lang, 'Share', '占比')
+            : L(lang, 'Value', '数值');
+  if (v.verdict === 'match') return lang === 'zh' ? `${kind}一致` : `${kind} matches`;
+  if (v.verdict === 'mismatch') {
+    if (v.finding.reason_code === 'direction_differs') return L(lang, 'Direction mismatch', '方向不一致');
+    if (v.finding.reason_code === 'unit_incompatible') return L(lang, 'Unit mismatch', '单位不一致');
+    return lang === 'zh' ? `${kind}不一致` : `${kind} mismatch`;
+  }
+  const code = v.finding.reason_code;
+  const book = bookReason(code, v.finding.book, lang);
+  if (book) return book.short;
+  if (code === 'mapping_ambiguous') {
+    const slot = v.finding.missing_slots?.[0];
+    return slot === 'entity'
+      ? L(lang, 'Unclear subject', '对象不明确')
+      : slot === 'period'
+        ? L(lang, 'Unclear periods', '期间不明确')
+        : slot === 'metric'
+          ? L(lang, 'Unclear column', '指标不明确')
+          : L(lang, 'Unclear meaning', '含义不明确');
+  }
+  if (code === 'pp_or_relative_ambiguous') return L(lang, 'Percent or percentage points?', '百分比含义不明确');
+  if (code.startsWith('unsupported') || v.claim.parse_reason) return L(lang, 'Needs review', '需要核对');
+  return L(lang, 'Needs review', '待确认');
+}
+
+function precisionNote(v: ClaimView, lang: Lang): string {
+  const q = v.finding.precision?.effective_quantum;
+  const unit = v.finding.expected?.unit;
+  let step = '';
+  if (q) {
+    const f = formatExact(q, { multiply: unit === 'ratio' ? 100 : 1, maxDp: 6 }).text;
+    step = unit === 'ratio' ? `${f}${v.finding.expected?.quantity_kind === 'rate_difference' ? ' pp' : '%'}` : f;
+  }
+  let s = step
+    ? L(lang, `Compared at the precision written in the report (to the nearest ${step}).`, `按报告写出的精度比较（精确到 ${step}）。`)
+    : L(lang, 'Compared at the precision written in the report.', '按报告写出的精度比较。');
+  if (v.finding.warnings.includes('midpoint_rounding_convention')) {
+    s +=
+      ' ' +
+      L(
+        lang,
+        'The exact value is a halfway case; both half-up and half-even rounding are accepted.',
+        '精确值位于舍入中点；兼容四舍五入与中点取偶。',
+      );
+  }
+  return s;
+}
+
+function plain(raw: string) {
+  return formatRaw(raw);
+}
+
+export function buildModel(check: Check, lang: Lang): Model {
+  const view = buildView(check, lang);
+  const { table, columns } = view;
+  const metricCols = new Set(columns.filter((c) => c.role === 'metric').map((c) => table.headers.indexOf(c.name)));
+  // Dates, codes and list numbers the rules could not place are not figures to check: no mark, no count, no re-check.
+  const noise = noiseIds(check.report, check.result);
+  // Against a whole workbook only the key numbers are checked, so only they are shown.
+  const key = check.book && new Set(check.summary?.key.map((k) => k.id) ?? []);
+  const items: Item[] = view.claims
+    .filter((v) => !noise.has(v.claim.claim_id) && (!key || key.has(v.claim.claim_id)))
+    .map((v) => {
+      const res = v.finding.resolution;
+      const metric = columns.find((c) => c.column_id === res?.metric);
+      const sel = v.finding.steps.filter((s) => s.op === 'select');
+      let formulaText: string | null = null;
+      if (v.finding.expected && sel.length) {
+        const raw = sel.map((s) => plain(s.raw ?? ''));
+        const unit = metric?.unit && metric.unit !== 'ratio' ? ` ${metric.unit}` : '';
+        const scale = metric?.input_scale && metric.input_scale !== '1' ? ` × ${metric.input_scale}` : '';
+        const result = formatExact(v.finding.expected.exact, { multiply: v.finding.expected.unit === 'ratio' ? 100 : 1, maxDp: 4 });
+        const r =
+          (result.exact ? '' : '≈ ') +
+          result.text +
+          (v.finding.expected.unit === 'ratio' ? (v.finding.expected.quantity_kind === 'rate_difference' ? ' pp' : '%') : unit);
+        const op = res?.operation;
+        if (op === 'pct_change') formulaText = `(${raw[1]} − ${raw[0]}) ÷ ${raw[0]} × 100% = ${r}`;
+        else if (op === 'diff') formulaText = `(${raw[1]} − ${raw[0]})${scale} = ${r}`;
+        else if (op === 'sum') formulaText = `${raw.join(' + ')}${scale} = ${r}`;
+        else if (op === 'share')
+          formulaText = `${raw.length > 2 ? '(' + raw.slice(0, -1).join(' + ') + ')' : raw[0]} ÷ ${raw[raw.length - 1]} × 100% = ${r}`;
+        else
+          formulaText = `${v.scope ? v.scope + ' · ' : ''}${metric ? humanColumn(metric.name) : ''}${scale ? ` (${raw[0]}${scale})` : ''} = ${r}`;
+        if (op === 'diff' && !scale) formulaText = `${raw[1]} − ${raw[0]} = ${r}`;
+      }
+      if (v.finding.book?.add && v.finding.expected)
+        formulaText = bookFormula(v.finding.book, v.finding.expected.exact, v.finding.expected.unit === 'ratio', lang);
+      const line = check.report.slice(0, v.claim.location.start).split('\n').length;
+      const cellRefs = v.rowsAreCandidates ? [] : v.cells.map((c) => colLetter(c.col) + csvLine(c.row));
+      const note =
+        v.verdict === 'unresolved'
+          ? (v.detail ?? v.headline)
+          : [precisionNote(v, lang), v.finding.book && v.verdict === 'mismatch' ? v.detail : ''].filter(Boolean).join(' ');
+      return { ...v, short: shortTitle(v, lang), note, formulaText, line, cellRefs };
+    });
+  const metrics = columns.filter((c) => c.role === 'metric');
+  const unitSummary = metrics
+    .map((c) =>
+      [humanColumn(c.name), unitLabel(c.name, c.unit), `${L(lang, 'scale', '缩放')} ×${c.input_scale ?? '1'}`].filter(Boolean).join(' · '),
+    )
+    .join('　');
+  const time = columns.find((c) => c.role === 'time');
+  const periodOrder = time?.order?.length ? time.order.slice(0, 8).join(' → ') + (time.order.length > 8 ? ' …' : '') : null;
+  return { ...view, items, metricCol: (_r, c) => (metricCols.has(c) ? colLetter(c) : ''), unitSummary, periodOrder };
+}
+
+/** Claims whose calculation used a given data cell. */
+export function claimsUsingCell(model: Model, row: number, col: number): Item[] {
+  return model.items.filter((i) => !i.rowsAreCandidates && i.cells.some((c) => c.row === row && c.col === col));
+}

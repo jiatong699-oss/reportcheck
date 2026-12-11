@@ -1,0 +1,13 @@
+{
+  "actual_cost_usd": "0",
+  "cache": "none",
+  "created_at": "2026-10-26T15:11:22.586485+00:00",
+  "disclosure": "Files processed on this device; no model request.",
+  "model_calls": 0,
+  "parent_run": null,
+  "result_sha256": "f135f18223fff8c241fcec5c29a3beb91b868f55e45f78d8361ad54d8dbe5b25",
+  "run_id": "c912e7be-40cc-46ab-a8f0-4e7f6396b9f6",
+  "schema_version": "run-v1",
+  "spec_sha256": "adec3cc77e0b5d4bed022b49e8bf1a2dd3c40eddd81492235d892c93401094bd",
+  "state": "partial"
+}

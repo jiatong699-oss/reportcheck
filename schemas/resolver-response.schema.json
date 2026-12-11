@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "items": {
+            "maxLength": 60,
+            "pattern": "^[A-Z]+_[A-Z]+(?:_[A-Z]+)?$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "metric": {
+          "maxLength": 60,
+          "pattern": "^[A-Z]+_[A-Z]+(?:_[A-Z]+)?$",
+          "type": "string"
+        },
+        "operation": {
+          "enum": [
+            "value",
+            "diff",
+            "pct_change"
+          ]
+        },
+        "period_a": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "pattern": "^[A-Z]+_[A-Z]+(?:_[A-Z]+)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_b": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "pattern": "^[A-Z]+_[A-Z]+(?:_[A-Z]+)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "metric",
+        "entity",
+        "period_a",
+        "period_b"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "unresolved": {
+          "const": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "unresolved",
+        "reason"
+      ],
+      "type": "object"
+    }
+  ]
+}

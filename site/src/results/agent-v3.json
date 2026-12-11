@@ -1,0 +1,218 @@
+{
+  "binding_sha256": "5421bf284d18aaea8e6f9f2775e90fad770cb7ce4afdf7516ccaa09e5f55934c",
+  "confirmation": {
+    "rules_agent": {
+      "by_report": {
+        "cso-planning-q1-2024": [
+          4,
+          7
+        ],
+        "cso-vital-2024": [
+          4,
+          13
+        ]
+      },
+      "coverage": [
+        9,
+        20
+      ],
+      "end_to_end_accuracy": [
+        8,
+        20
+      ],
+      "false_positive_rate": [
+        3,
+        18
+      ],
+      "fn": 2,
+      "invalid_or_missing_outputs": 0,
+      "mapping_accuracy": [
+        6,
+        18
+      ],
+      "selective_accuracy": [
+        6,
+        9
+      ],
+      "tp": 0,
+      "verdict_accuracy": [
+        8,
+        20
+      ],
+      "verdicts_by_report": {
+        "cso-planning-q1-2024": {
+          "invalid": 0,
+          "match": 2,
+          "mismatch": 0,
+          "unresolved": 5
+        },
+        "cso-vital-2024": {
+          "invalid": 0,
+          "match": 4,
+          "mismatch": 3,
+          "unresolved": 6
+        }
+      }
+    },
+    "targets": 20
+  },
+  "execution_commit": "6fe9b603981a5d27cafff5d959528389584516d0",
+  "experiment_id": "agent-mapping-v1-2026-11",
+  "injection": {
+    "evaluated_targets": 140,
+    "rules_agent": {
+      "by_report": {
+        "ch4-01": {
+          "fp": [
+            0,
+            15
+          ],
+          "verdict": [
+            15,
+            15
+          ]
+        },
+        "ch4-02": {
+          "fp": [
+            0,
+            15
+          ],
+          "verdict": [
+            12,
+            15
+          ]
+        },
+        "n2o-01": {
+          "fp": [
+            1,
+            15
+          ],
+          "verdict": [
+            15,
+            15
+          ]
+        },
+        "n2o-02": {
+          "fp": [
+            0,
+            15
+          ],
+          "verdict": [
+            12,
+            15
+          ]
+        }
+      },
+      "by_type": {
+        "adjacent_period": {
+          "joint": [
+            2,
+            3
+          ]
+        },
+        "arithmetic_10_30": {
+          "joint": [
+            3,
+            3
+          ]
+        },
+        "decimal_shift": {
+          "joint": [
+            6,
+            6
+          ]
+        },
+        "digit_transposition": {
+          "joint": [
+            9,
+            12
+          ]
+        },
+        "metric_confusion": {
+          "joint": [
+            0,
+            0
+          ]
+        },
+        "qualifier_error": {
+          "joint": [
+            0,
+            0
+          ]
+        },
+        "rounding_outside": {
+          "joint": [
+            2,
+            3
+          ]
+        },
+        "transcription": {
+          "joint": [
+            24,
+            27
+          ]
+        },
+        "unit_scale": {
+          "joint": [
+            6,
+            6
+          ]
+        }
+      },
+      "end_to_end_accuracy": [
+        116,
+        140
+      ],
+      "error_precision": [
+        52,
+        55
+      ],
+      "joint_error_recall": [
+        52,
+        60
+      ],
+      "recall_original_mapping_correct_subset": [
+        46,
+        47
+      ],
+      "technical_failure_rate": [
+        0,
+        140
+      ],
+      "unmodified_false_positive_rate": [
+        1,
+        60
+      ],
+      "unresolved_rate": [
+        38,
+        140
+      ],
+      "verdict_only_error_recall": [
+        54,
+        60
+      ]
+    }
+  },
+  "preregistration": "docs/evaluation.md",
+  "protocol": "agent-mapping-json-v3",
+  "run": {
+    "agent_episodes": 119,
+    "calls": 87,
+    "calls_per_episode": {
+      "1": 97,
+      "2": 22
+    },
+    "cost_usd": "1.060760",
+    "episode_ends": {
+      "submitted": 105,
+      "unresolved": 14
+    },
+    "jobs": 160,
+    "metrics_private_sha256": "ad6d9abb35619868902c5d75b519b419db36958ecd8a0fb447307b285ef326cb",
+    "summary_sha256": "e85984f1e36a6e41d032ed98fd250d3b9f5c59d26b06bece571b6e24ecfe1c61",
+    "technical_failures": 0,
+    "unsettled_calls": 0
+  },
+  "run_date": "2026-11-17",
+  "schema_version": "agent-results-v1"
+}

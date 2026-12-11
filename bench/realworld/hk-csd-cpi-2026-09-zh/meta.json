@@ -1,0 +1,61 @@
+{
+  "id": "hk-csd-cpi-2026-09-zh",
+  "retrieved": "2026-11-06",
+  "source": "政府統計處（香港特別行政區）：二零二六年九月份消費物價指數（新聞稿，2026年10月22日）",
+  "url": "https://www.censtatd.gov.hk/tc/press_release_detail.html?id=5816",
+  "licence": "C&SD terms of use (reuse with acknowledgement)",
+  "domain": "inflation",
+  "country": "China (Hong Kong SAR)",
+  "language": "zh-Hant",
+  "report_note": "Verbatim traditional Chinese paragraphs 1, 3, 5 and 6.",
+  "data_note": "C&SD table 510-60001 via the official API (composite and A/B/C CPI, year-on-year and month-on-month % change, August and September 2026). Underlying (relief-adjusted) series are deliberately not included.",
+  "columns": {
+    "index": {
+      "role": "entity",
+      "value_aliases": {
+        "甲類消費物價指數": [
+          "甲類"
+        ],
+        "乙類消費物價指數": [
+          "乙類"
+        ],
+        "丙類消費物價指數": [
+          "丙類"
+        ]
+      }
+    },
+    "month": {
+      "role": "time",
+      "order": [
+        "二零二六年八月份",
+        "二零二六年九月份"
+      ]
+    },
+    "yoy_change": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "按年升幅",
+        "按年變動",
+        "與一年前同月比較"
+      ]
+    },
+    "mom_change": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "按月變動",
+        "每月升幅"
+      ]
+    }
+  },
+  "license_url": "https://www.censtatd.gov.hk/en./page_31.html",
+  "rights_owner": "Government of the Hong Kong Special Administrative Region; C&SD",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "China (Hong Kong SAR)"
+}

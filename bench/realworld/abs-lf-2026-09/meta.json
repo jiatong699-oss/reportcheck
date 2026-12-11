@@ -1,0 +1,89 @@
+{
+  "id": "abs-lf-2026-09",
+  "source": "Australian Bureau of Statistics, Labour Force, Australia, September 2026",
+  "url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release",
+  "licence": "CC BY 4.0",
+  "retrieved": "2026-11-06",
+  "report_note": "Verbatim Key statistics bullets and the headline paragraph of each Main features section; inline link breaks joined.",
+  "data_note": "Unrounded chart series embedded in the same release (Trend and Seasonally adjusted, Sep 2025-Sep 2026), reshaped to one row per adjustment and month. No values changed.",
+  "columns": {
+    "adjustment": {
+      "role": "entity"
+    },
+    "month": {
+      "role": "time"
+    },
+    "employed": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "employment",
+        "employed people"
+      ]
+    },
+    "employment_to_population_ratio": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "employment-to-population ratio"
+      ]
+    },
+    "unemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "unemployment rate"
+      ]
+    },
+    "underemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "underemployment rate"
+      ]
+    },
+    "underutilisation_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "underutilisation rate"
+      ]
+    },
+    "participation_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "participation rate"
+      ]
+    },
+    "monthly_hours_worked": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "hours",
+      "input_scale": "1000000",
+      "aliases": [
+        "monthly hours worked",
+        "hours worked"
+      ]
+    }
+  },
+  "domain": "employment",
+  "country": "Australia",
+  "license_url": "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer",
+  "rights_owner": "Commonwealth of Australia; ABS",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "Australia"
+}

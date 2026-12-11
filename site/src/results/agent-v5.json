@@ -1,0 +1,273 @@
+{
+ "agent_sha256": "d187c94fd2375b91014966004249b80d02a450463002106ee34ae4bc39a367a6",
+ "aggregate": {
+  "rules_agent_v5": {
+   "all": {
+    "end_to_end": 48,
+    "exact": 24,
+    "false_alarm": 0,
+    "injected": 24,
+    "injected_judged_match": 0,
+    "mapping_correct": 48,
+    "n": 48,
+    "unresolved": 0,
+    "verdict_correct": 48
+   },
+   "share": {
+    "end_to_end": 24,
+    "exact": 12,
+    "false_alarm": 0,
+    "injected": 12,
+    "injected_judged_match": 0,
+    "mapping_correct": 24,
+    "n": 24,
+    "unresolved": 0,
+    "verdict_correct": 24
+   },
+   "sum": {
+    "end_to_end": 24,
+    "exact": 12,
+    "false_alarm": 0,
+    "injected": 12,
+    "injected_judged_match": 0,
+    "mapping_correct": 24,
+    "n": 24,
+    "unresolved": 0,
+    "verdict_correct": 24
+   }
+  },
+  "targets": 48
+ },
+ "binding_sha256": "90f7be4c3ee234ae29c3c3f14db13c93dcfc277cdceabb7126bf397c19bc8cb2",
+ "confirmation": {
+  "rules_agent_v5": {
+   "by_report": {
+    "cso-planning-q1-2024": [
+     4,
+     7
+    ],
+    "cso-vital-2024": [
+     6,
+     13
+    ]
+   },
+   "coverage": [
+    9,
+    20
+   ],
+   "end_to_end_accuracy": [
+    10,
+    20
+   ],
+   "false_positive_rate": [
+    1,
+    18
+   ],
+   "fn": 2,
+   "invalid_or_missing_outputs": 0,
+   "mapping_accuracy": [
+    8,
+    18
+   ],
+   "selective_accuracy": [
+    8,
+    9
+   ],
+   "tp": 0,
+   "verdict_accuracy": [
+    10,
+    20
+   ],
+   "verdicts_by_report": {
+    "cso-planning-q1-2024": {
+     "invalid": 0,
+     "match": 2,
+     "mismatch": 0,
+     "unresolved": 5
+    },
+    "cso-vital-2024": {
+     "invalid": 0,
+     "match": 6,
+     "mismatch": 1,
+     "unresolved": 6
+    }
+   }
+  },
+  "targets": 20
+ },
+ "console": {
+  "automatic_topup": false,
+  "monthly_limit_usd": "20"
+ },
+ "execution_commit": "065daa99f9b050bc348e147f00bf53f0bda1d1ea",
+ "experiment_id": "agent-mapping-v5-formal-2026-11",
+ "injection": {
+  "evaluated_targets": 140,
+  "rules_agent_v5": {
+   "by_report": {
+    "ch4-01": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      15,
+      15
+     ]
+    },
+    "ch4-02": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      12,
+      15
+     ]
+    },
+    "n2o-01": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      15,
+      15
+     ]
+    },
+    "n2o-02": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      12,
+      15
+     ]
+    }
+   },
+   "by_type": {
+    "adjacent_period": {
+     "joint": [
+      2,
+      3
+     ]
+    },
+    "arithmetic_10_30": {
+     "joint": [
+      3,
+      3
+     ]
+    },
+    "decimal_shift": {
+     "joint": [
+      6,
+      6
+     ]
+    },
+    "digit_transposition": {
+     "joint": [
+      9,
+      12
+     ]
+    },
+    "metric_confusion": {
+     "joint": [
+      0,
+      0
+     ]
+    },
+    "qualifier_error": {
+     "joint": [
+      0,
+      0
+     ]
+    },
+    "rounding_outside": {
+     "joint": [
+      2,
+      3
+     ]
+    },
+    "transcription": {
+     "joint": [
+      24,
+      27
+     ]
+    },
+    "unit_scale": {
+     "joint": [
+      6,
+      6
+     ]
+    }
+   },
+   "end_to_end_accuracy": [
+    114,
+    140
+   ],
+   "error_precision": [
+    52,
+    54
+   ],
+   "injected_judged_match": [
+    0,
+    60
+   ],
+   "injected_judged_match_after_agreeing_test": [
+    0,
+    60
+   ],
+   "joint_error_recall": [
+    52,
+    60
+   ],
+   "recall_original_mapping_correct_subset": [
+    46,
+    47
+   ],
+   "technical_failure_rate": [
+    0,
+    140
+   ],
+   "unmodified_false_positive_rate": [
+    0,
+    60
+   ],
+   "unresolved_rate": [
+    35,
+    140
+   ],
+   "verdict_only_error_recall": [
+    54,
+    60
+   ]
+  }
+ },
+ "preregistration": "docs/evaluation.md",
+ "protocol": "agent-mapping-json-v5",
+ "registration": "docs/evaluation.md",
+ "run": {
+  "agent_episodes": 167,
+  "calls": 121,
+  "calls_per_episode": {
+   "1": 139,
+   "2": 26,
+   "3": 2
+  },
+  "cost_usd": "2.526900",
+  "episode_ends": {
+   "submitted": 156,
+   "unresolved": 11
+  },
+  "jobs": 208,
+  "metrics_private_sha256": "ffef91a46d7da36bb72af55daacf852a3add7b9a93675681ce9121539a5474b5",
+  "seconds_per_call_p50": 2.688,
+  "seconds_per_call_p95": 4.729,
+  "summary_sha256": "d1ef704d2fd45c076fe9962d4e3b9570407f481f537690596cf7d2eb5d932266",
+  "technical_failures": 0,
+  "unsettled_calls": 0
+ },
+ "run_date": "2026-11-18",
+ "schema_version": "agent-results-v2"
+}

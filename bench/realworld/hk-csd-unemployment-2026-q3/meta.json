@@ -1,0 +1,101 @@
+{
+  "id": "hk-csd-unemployment-2026-q3",
+  "retrieved": "2026-11-06",
+  "source": "Census and Statistics Department, Hong Kong SAR: Unemployment and underemployment statistics for July - September 2026 (press release, 22 October 2026)",
+  "url": "https://www.censtatd.gov.hk/en/press_release_detail.html?id=5815",
+  "licence": "C&SD terms of use (reuse with acknowledgement)",
+  "domain": "employment",
+  "country": "China (Hong Kong SAR)",
+  "report_note": "Verbatim first three paragraphs and the commentary paragraph. Numbers use spaces as thousands separators, as published.",
+  "data_note": "C&SD web table 210-06101 via the official API (moving three-month periods, both sexes; persons in thousands, rounded to the nearest hundred).",
+  "columns": {
+    "period": {
+      "role": "time",
+      "order": [
+        "June - August 2026",
+        "July - September 2026"
+      ]
+    },
+    "labour_force": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "labour force"
+      ]
+    },
+    "employment": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "total employment",
+        "employment"
+      ]
+    },
+    "unemployed_persons": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "number of unemployed persons (not seasonally adjusted)",
+        "number of unemployed persons",
+        "unemployed persons"
+      ]
+    },
+    "underemployed_persons": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "number of underemployed persons",
+        "underemployed persons"
+      ]
+    },
+    "unemployment_rate_sa": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "seasonally adjusted unemployment rate"
+      ]
+    },
+    "unemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "unemployment rate (not seasonally adjusted)"
+      ]
+    },
+    "underemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "underemployment rate"
+      ]
+    },
+    "participation_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "labour force participation rate"
+      ]
+    }
+  },
+  "license_url": "https://www.censtatd.gov.hk/en./page_31.html",
+  "rights_owner": "Government of the Hong Kong Special Administrative Region; C&SD",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "China (Hong Kong SAR)"
+}

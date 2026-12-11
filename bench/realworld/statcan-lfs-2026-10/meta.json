@@ -1,0 +1,111 @@
+{
+  "id": "statcan-lfs-2026-10",
+  "retrieved": "2026-11-06",
+  "source": "Statistics Canada, The Daily: Labour Force Survey, October 2026",
+  "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261106/dq261106a-eng.htm",
+  "licence": "Statistics Canada Open Licence",
+  "domain": "employment",
+  "country": "Canada",
+  "report_note": "Verbatim highlight and section paragraphs.",
+  "data_note": "Table 1 of the same release (levels in thousands and rates, September and October 2026, by age and gender group). Year-over-year levels are not in the table.",
+  "columns": {
+    "group": {
+      "role": "entity",
+      "value_aliases": {
+        "15 to 24 years": [
+          "youth",
+          "youth aged 15 to 24"
+        ],
+        "25 to 54 years": [
+          "core age group"
+        ],
+        "55 years and over": [
+          "aged 55 and older",
+          "people aged 55 and older"
+        ]
+      }
+    },
+    "month": {
+      "role": "time"
+    },
+    "employment": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "employment",
+        "employed"
+      ]
+    },
+    "labour_force": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "labour force"
+      ]
+    },
+    "unemployment": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "number of unemployed",
+        "unemployed people"
+      ]
+    },
+    "full_time_employment": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "full-time employment"
+      ]
+    },
+    "part_time_employment": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "part-time employment"
+      ]
+    },
+    "participation_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "participation rate"
+      ]
+    },
+    "unemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "unemployment rate"
+      ]
+    },
+    "employment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "employment rate"
+      ]
+    }
+  },
+  "license_url": "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+  "rights_owner": "Statistics Canada",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "Canada"
+}

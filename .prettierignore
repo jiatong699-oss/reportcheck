@@ -1,0 +1,11 @@
+node_modules
+reportcheck/static
+site/public
+site/dist
+bench
+examples
+*.json
+*.md
+*.yml
+*.html
+site/scripts/fixtures

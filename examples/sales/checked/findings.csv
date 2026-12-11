@@ -1,0 +1,6 @@
+﻿claim_id,reported_literal,verdict,reason,expected_numerator,expected_denominator,warnings
+c1,12%,mismatch,value_differs,1,5,
+c2,$120,match,consistent,120,1,
+c3,$10,match,consistent,10,1,
+c4,37.5%,match,consistent,3,8,
+c5,$120,unresolved,mapping_ambiguous,,,

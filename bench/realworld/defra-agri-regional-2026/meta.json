@@ -1,0 +1,129 @@
+{
+  "id": "defra-agri-regional-2026",
+  "retrieved": "2026-11-06",
+  "source": "Defra, Agricultural facts: England regional profiles — Summary (published 29 October 2026)",
+  "url": "https://www.gov.uk/government/statistics/agricultural-facts-england-regional-profiles/agricultural-facts-summary",
+  "licence": "Open Government Licence v3.0",
+  "domain": "agriculture",
+  "country": "United Kingdom (England)",
+  "report_note": "Verbatim summary paragraphs.",
+  "data_note": "Tables 1.2 (TIFF), 1.1 (farmed area, farm size, tenure, land use), 1.4 (FBI, central estimate; confidence interval dropped) and 1.5 (labour) from the same page.",
+  "columns": {
+    "region": {
+      "role": "entity",
+      "value_aliases": {
+        "England": [
+          "English"
+        ]
+      }
+    },
+    "period": {
+      "role": "time",
+      "order": [
+        "2024",
+        "2024/25",
+        "2025"
+      ]
+    },
+    "tiff_gbp_million": {
+      "role": "metric",
+      "semantic_type": "amount",
+      "unit": "GBP",
+      "input_scale": "1000000",
+      "aliases": [
+        "Total Income from Farming",
+        "TIFF"
+      ]
+    },
+    "total_farmed_area_kha": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "hectares",
+      "input_scale": "1000",
+      "aliases": [
+        "farmed area"
+      ]
+    },
+    "average_farm_size_ha": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "hectares",
+      "input_scale": "1",
+      "aliases": [
+        "average farm size",
+        "farm size"
+      ]
+    },
+    "rented_share": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "rented"
+      ]
+    },
+    "arable_share": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "arable"
+      ]
+    },
+    "farm_business_income_gbp": {
+      "role": "metric",
+      "semantic_type": "amount",
+      "unit": "GBP",
+      "input_scale": "1",
+      "aliases": [
+        "Farm Business Income",
+        "FBI"
+      ]
+    },
+    "total_labour": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1",
+      "aliases": [
+        "total labour",
+        "labour force"
+      ]
+    },
+    "labour_per_farm": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "workers",
+      "input_scale": "1",
+      "aliases": [
+        "workers per farm",
+        "labour per farm"
+      ]
+    },
+    "labour_share_of_england": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "agricultural labour force"
+      ]
+    },
+    "regular_workers_share_of_england": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "regular workers"
+      ]
+    }
+  },
+  "license_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "rights_owner": "Crown copyright; Defra",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "United Kingdom"
+}

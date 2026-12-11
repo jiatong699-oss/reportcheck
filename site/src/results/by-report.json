@@ -1,0 +1,226 @@
+{
+ "schema_version": "report-breakdown-v1",
+ "task": "single-claim (frozen target positions provided)",
+ "sources": {
+  "noaa": "docs/evaluation.md",
+  "cso": "docs/evaluation.md"
+ },
+ "reports": [
+  {
+   "set": "noaa",
+   "id": "ch4-01",
+   "targets": 21,
+   "human": {
+    "match": 19,
+    "mismatch": 0,
+    "unresolved": 2
+   },
+   "methods": {
+    "rules": {
+     "match": 1,
+     "mismatch": 0,
+     "unresolved": 20,
+     "invalid": 0,
+     "e2e": 2
+    },
+    "rules_model": {
+     "match": 15,
+     "mismatch": 3,
+     "unresolved": 3,
+     "invalid": 0,
+     "e2e": 16
+    },
+    "direct_model": {
+     "match": 18,
+     "mismatch": 0,
+     "unresolved": 3,
+     "invalid": 0,
+     "e2e": 20
+    }
+   },
+   "name_en": "NOAA global methane (CH₄)",
+   "name_zh": "NOAA 全球甲烷（CH₄）",
+   "written_by": "AI (Claude Opus 5.5)"
+  },
+  {
+   "set": "noaa",
+   "id": "ch4-02",
+   "targets": 26,
+   "human": {
+    "match": 23,
+    "mismatch": 0,
+    "unresolved": 3
+   },
+   "methods": {
+    "rules": {
+     "match": 0,
+     "mismatch": 0,
+     "unresolved": 26,
+     "invalid": 0,
+     "e2e": 3
+    },
+    "rules_model": {
+     "match": 15,
+     "mismatch": 1,
+     "unresolved": 10,
+     "invalid": 0,
+     "e2e": 18
+    },
+    "direct_model": {
+     "match": 21,
+     "mismatch": 0,
+     "unresolved": 5,
+     "invalid": 0,
+     "e2e": 23
+    }
+   },
+   "name_en": "NOAA global methane (CH₄)",
+   "name_zh": "NOAA 全球甲烷（CH₄）",
+   "written_by": "AI (Claude Opus 5.5)"
+  },
+  {
+   "set": "noaa",
+   "id": "n2o-01",
+   "targets": 23,
+   "human": {
+    "match": 16,
+    "mismatch": 0,
+    "unresolved": 7
+   },
+   "methods": {
+    "rules": {
+     "match": 0,
+     "mismatch": 0,
+     "unresolved": 23,
+     "invalid": 0,
+     "e2e": 7
+    },
+    "rules_model": {
+     "match": 9,
+     "mismatch": 2,
+     "unresolved": 8,
+     "invalid": 4,
+     "e2e": 16
+    },
+    "direct_model": {
+     "match": 13,
+     "mismatch": 0,
+     "unresolved": 10,
+     "invalid": 0,
+     "e2e": 16
+    }
+   },
+   "name_en": "NOAA global nitrous oxide (N₂O)",
+   "name_zh": "NOAA 全球一氧化二氮（N₂O）",
+   "written_by": "AI (Claude Opus 5.5)"
+  },
+  {
+   "set": "noaa",
+   "id": "n2o-02",
+   "targets": 32,
+   "human": {
+    "match": 26,
+    "mismatch": 0,
+    "unresolved": 6
+   },
+   "methods": {
+    "rules": {
+     "match": 0,
+     "mismatch": 0,
+     "unresolved": 32,
+     "invalid": 0,
+     "e2e": 6
+    },
+    "rules_model": {
+     "match": 20,
+     "mismatch": 2,
+     "unresolved": 10,
+     "invalid": 0,
+     "e2e": 25
+    },
+    "direct_model": {
+     "match": 25,
+     "mismatch": 0,
+     "unresolved": 7,
+     "invalid": 0,
+     "e2e": 28
+    }
+   },
+   "name_en": "NOAA global nitrous oxide (N₂O)",
+   "name_zh": "NOAA 全球一氧化二氮（N₂O）",
+   "written_by": "AI (Claude Opus 5.5)"
+  },
+  {
+   "set": "cso",
+   "id": "cso-planning-q1-2024",
+   "targets": 7,
+   "human": {
+    "match": 5,
+    "mismatch": 0,
+    "unresolved": 2
+   },
+   "methods": {
+    "rules": {
+     "match": 0,
+     "mismatch": 0,
+     "unresolved": 7,
+     "invalid": 0,
+     "e2e": 2
+    },
+    "rules_model": {
+     "match": 0,
+     "mismatch": 0,
+     "unresolved": 3,
+     "invalid": 4,
+     "e2e": 0
+    },
+    "direct_model": {
+     "match": 4,
+     "mismatch": 0,
+     "unresolved": 3,
+     "invalid": 0,
+     "e2e": 6
+    }
+   },
+   "name_en": "CSO planning permissions, Q1 2024",
+   "name_zh": "爱尔兰统计局 · 建设规划许可 2024 年一季度",
+   "written_by": "Official statistician"
+  },
+  {
+   "set": "cso",
+   "id": "cso-vital-2024",
+   "targets": 13,
+   "human": {
+    "match": 11,
+    "mismatch": 2,
+    "unresolved": 0
+   },
+   "methods": {
+    "rules": {
+     "match": 4,
+     "mismatch": 1,
+     "unresolved": 8,
+     "invalid": 0,
+     "e2e": 4
+    },
+    "rules_model": {
+     "match": 4,
+     "mismatch": 3,
+     "unresolved": 6,
+     "invalid": 0,
+     "e2e": 4
+    },
+    "direct_model": {
+     "match": 11,
+     "mismatch": 2,
+     "unresolved": 0,
+     "invalid": 0,
+     "e2e": 13
+    }
+   },
+   "name_en": "CSO vital statistics, 2024",
+   "name_zh": "爱尔兰统计局 · 人口动态统计 2024",
+   "written_by": "Official statistician"
+  }
+ ]
+}

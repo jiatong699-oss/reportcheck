@@ -1,0 +1,287 @@
+{
+ "agent_sha256": "d187c94fd2375b91014966004249b80d02a450463002106ee34ae4bc39a367a6",
+ "aggregate": {
+  "rules_agent_v6": {
+   "all": {
+    "end_to_end": 48,
+    "exact": 24,
+    "false_alarm": 0,
+    "injected": 24,
+    "injected_judged_match": 0,
+    "mapping_correct": 48,
+    "n": 48,
+    "unresolved": 0,
+    "verdict_correct": 48
+   },
+   "share": {
+    "end_to_end": 24,
+    "exact": 12,
+    "false_alarm": 0,
+    "injected": 12,
+    "injected_judged_match": 0,
+    "mapping_correct": 24,
+    "n": 24,
+    "unresolved": 0,
+    "verdict_correct": 24
+   },
+   "sum": {
+    "end_to_end": 24,
+    "exact": 12,
+    "false_alarm": 0,
+    "injected": 12,
+    "injected_judged_match": 0,
+    "mapping_correct": 24,
+    "n": 24,
+    "unresolved": 0,
+    "verdict_correct": 24
+   }
+  },
+  "targets": 48
+ },
+ "binding_sha256": "524e25bbe88519f7975ae63607f99383c8069457e13f189427ae3d38d1f0b0b5",
+ "carried_from": {
+  "binding_sha256": "90f7be4c3ee234ae29c3c3f14db13c93dcfc277cdceabb7126bf397c19bc8cb2",
+  "summary_sha256": "d1ef704d2fd45c076fe9962d4e3b9570407f481f537690596cf7d2eb5d932266"
+ },
+ "confirmation": {
+  "rules_agent_v6": {
+   "by_report": {
+    "cso-planning-q1-2024": [
+     7,
+     7
+    ],
+    "cso-vital-2024": [
+     9,
+     13
+    ]
+   },
+   "coverage": [
+    15,
+    20
+   ],
+   "end_to_end_accuracy": [
+    16,
+    20
+   ],
+   "false_positive_rate": [
+    1,
+    18
+   ],
+   "fn": 2,
+   "invalid_or_missing_outputs": 0,
+   "mapping_accuracy": [
+    14,
+    18
+   ],
+   "selective_accuracy": [
+    14,
+    15
+   ],
+   "tp": 0,
+   "verdict_accuracy": [
+    16,
+    20
+   ],
+   "verdicts_by_report": {
+    "cso-planning-q1-2024": {
+     "invalid": 0,
+     "match": 5,
+     "mismatch": 0,
+     "unresolved": 2
+    },
+    "cso-vital-2024": {
+     "invalid": 0,
+     "match": 9,
+     "mismatch": 1,
+     "unresolved": 3
+    }
+   }
+  },
+  "targets": 20
+ },
+ "console": {
+  "automatic_topup": false,
+  "monthly_limit_usd": "20"
+ },
+ "execution_commit": "affb838d4df99962e5acf39ee45f0f6e7a02c747",
+ "experiment_id": "agent-mapping-v6-formal-2026-11",
+ "injection": {
+  "evaluated_targets": 140,
+  "rules_agent_v6": {
+   "by_report": {
+    "ch4-01": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      15,
+      15
+     ]
+    },
+    "ch4-02": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      15,
+      15
+     ]
+    },
+    "n2o-01": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      15,
+      15
+     ]
+    },
+    "n2o-02": {
+     "fp": [
+      0,
+      15
+     ],
+     "verdict": [
+      15,
+      15
+     ]
+    }
+   },
+   "by_type": {
+    "adjacent_period": {
+     "joint": [
+      2,
+      3
+     ]
+    },
+    "arithmetic_10_30": {
+     "joint": [
+      3,
+      3
+     ]
+    },
+    "decimal_shift": {
+     "joint": [
+      6,
+      6
+     ]
+    },
+    "digit_transposition": {
+     "joint": [
+      11,
+      12
+     ]
+    },
+    "metric_confusion": {
+     "joint": [
+      0,
+      0
+     ]
+    },
+    "qualifier_error": {
+     "joint": [
+      0,
+      0
+     ]
+    },
+    "rounding_outside": {
+     "joint": [
+      3,
+      3
+     ]
+    },
+    "transcription": {
+     "joint": [
+      27,
+      27
+     ]
+    },
+    "unit_scale": {
+     "joint": [
+      6,
+      6
+     ]
+    }
+   },
+   "end_to_end_accuracy": [
+    132,
+    140
+   ],
+   "error_precision": [
+    58,
+    60
+   ],
+   "injected_judged_match": [
+    0,
+    60
+   ],
+   "injected_judged_match_after_agreeing_test": [
+    0,
+    60
+   ],
+   "joint_error_recall": [
+    58,
+    60
+   ],
+   "recall_original_mapping_correct_subset": [
+    46,
+    47
+   ],
+   "technical_failure_rate": [
+    0,
+    140
+   ],
+   "unmodified_false_positive_rate": [
+    0,
+    60
+   ],
+   "unresolved_rate": [
+    17,
+    140
+   ],
+   "verdict_only_error_recall": [
+    60,
+    60
+   ]
+  }
+ },
+ "preregistration": "docs/evaluation.md",
+ "protocol": "agent-mapping-json-v5",
+ "registration": "docs/evaluation.md",
+ "run": {
+  "agent_episodes": 31,
+  "cache_hits": 19,
+  "calls": 22,
+  "calls_per_episode": {
+   "1": 25,
+   "2": 2,
+   "3": 4
+  },
+  "carried_jobs": 177,
+  "cost_usd": "0.432220",
+  "episode_ends": {
+   "submitted": 24,
+   "unresolved": 7
+  },
+  "failed_calls_reconciled_at_zero": 1,
+  "jobs": 208,
+  "metrics_private_sha256": "1db04e08fd9db8ee3d55a4a77b7c565e08da20163ce3aae50dd7f1a1f15d2761",
+  "new_jobs": 31,
+  "new_jobs_by_population": {
+   "confirmation": 6,
+   "injection": 25
+  },
+  "no_call_unresolved": 0,
+  "seconds_per_call_p50": 2.619,
+  "seconds_per_call_p95": 3.491,
+  "summary_sha256": "882ea19f866517ae450d779a4cccb18fddd61fba3259616c886a2e0d01df676f",
+  "technical_failures": 0,
+  "unsettled_calls": 0
+ },
+ "run_date": "2026-11-20",
+ "schema_version": "agent-results-v2",
+ "v6_sha256": "324045221e0b58d73090ccd8bc9757e389e71728e74dd9ca2a552472ca4b1706"
+}

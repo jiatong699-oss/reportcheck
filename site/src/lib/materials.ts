@@ -1,0 +1,194 @@
+// The report and data a person brings: reading the files, picking worksheets, and keeping examples apart from them.
+import { type BookTable, type Contract } from '../types';
+import { readBook, sheetText } from './book';
+import { type ColRow } from './contract';
+import { decodeText, type Encoding } from './decode';
+import { detectSeparator, parseDelimited } from './delimited';
+import { docToText } from './doc';
+import { docxToText } from './docx';
+import { htmlBytesToText, htmlTables } from './html';
+import { odsSheets, odtToText } from './odf';
+import { pdfToText } from './pdf';
+import { pptxToText } from './pptx';
+import { rtfToText } from './rtf';
+import { sniff, type Kind as SniffKind } from './sniff';
+import { SAMPLES } from './store';
+import { xlsSheets } from './xls';
+import { fromHeader, type Sheet, toCsv, xlsxSheets } from './xlsx';
+
+export type Materials = {
+  reportName: string;
+  reportText: string;
+  csvName: string;
+  csvText: string;
+  csvBytes: Uint8Array;
+  sampleId?: string;
+  base?: Contract;
+  rows?: ColRow[];
+  /** The original file, kept so it can be read again in another encoding or from another sheet. */
+  reportSource?: { bytes: Uint8Array; encoding: Encoding };
+  csvSource?: { kind: 'text'; bytes: Uint8Array; encoding: Encoding } | { kind: 'xlsx'; fileName: string; sheets: Sheet[]; sheet: number };
+  /** The whole workbook as data: its tables. `csvSource.sheet` is then WHOLE. */
+  tables?: BookTable[];
+  /** The worksheet the report was read from, when it is one of the workbook's. */
+  reportSheet?: number;
+};
+
+/** csvSource.sheet when every table of the workbook is the data. */
+export const WHOLE = -1;
+
+export const enc = (s: string) => new TextEncoder().encode(s);
+
+export function sampleMaterials(id: string): Materials {
+  const s = SAMPLES.find((x) => x.id === id) ?? SAMPLES[0];
+  return {
+    reportName: s.reportName,
+    reportText: s.report,
+    csvName: s.csvName,
+    csvText: s.csv,
+    csvBytes: enc(s.csv),
+    sampleId: s.id,
+    base: s.contract,
+  };
+}
+
+export const NO_FILES: Materials = { reportName: '', reportText: '', csvName: '', csvText: '', csvBytes: new Uint8Array() };
+
+/** The person's own files so far. An example's report or data is never paired with their file. */
+export const ownFiles = (m: Materials | null): Materials => (m && !m.sampleId ? m : NO_FILES);
+
+const SHEET_KINDS: SniffKind[] = ['xlsx', 'ods', 'xls'];
+
+/** Formats that cannot be read, with the message that says what to do instead. */
+const REFUSED: Partial<Record<SniffKind, string>> = {
+  ppt: 'ppt_unsupported',
+  image: 'image_unsupported',
+  apple: 'apple_unsupported',
+  unknown: 'unsupported_file',
+};
+
+/** Whether a dropped file is data (a table) rather than a report. */
+export async function isDataFile(f: File): Promise<boolean> {
+  const kind = sniff(f.name, new Uint8Array(await f.slice(0, 1 << 20).arrayBuffer()));
+  return SHEET_KINDS.includes(kind) || /\.(csv|tsv|xlsx|xlsm|xls|et|ods)$/i.test(f.name);
+}
+
+export async function readReportFile(f: File): Promise<Pick<Materials, 'reportName' | 'reportText' | 'reportSource' | 'reportSheet'>> {
+  if (f.size > 30 * 1024 * 1024) throw new Error('report_too_large');
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const kind = sniff(f.name, bytes);
+  if (REFUSED[kind]) throw new Error(REFUSED[kind]);
+  if (SHEET_KINDS.includes(kind)) throw new Error('data_file_as_report');
+  let reportSource: Materials['reportSource'];
+  let text: string;
+  switch (kind) {
+    case 'pdf':
+      text = await pdfToText(bytes);
+      break;
+    case 'docx':
+      text = await docxToText(bytes.buffer as ArrayBuffer);
+      break;
+    case 'doc':
+      text = docToText(bytes);
+      break;
+    case 'rtf':
+      text = rtfToText(bytes);
+      break;
+    case 'odt':
+      text = await odtToText(bytes);
+      break;
+    case 'pptx':
+      text = await pptxToText(bytes);
+      break;
+    case 'html':
+      text = htmlBytesToText(bytes);
+      break;
+    default: {
+      const d = decodeText(bytes);
+      text = d.text;
+      reportSource = { bytes, encoding: d.encoding };
+    }
+  }
+  if (enc(text).length > 2 * 1024 * 1024) throw new Error('report_too_large');
+  if (!text.trim()) throw new Error('report_empty');
+  return { reportName: f.name, reportText: text, reportSource, reportSheet: undefined };
+}
+
+/** Text tables in any common separator (tab, semicolon, pipe) become CSV; comma-separated text stays as it is. */
+export function tableText(text: string): string {
+  const sep = detectSeparator(text);
+  return sep === ',' ? text : toCsv(fromHeader(parseDelimited(text, sep)));
+}
+
+/** The data as UTF-8 CSV for the engine, whatever the file was. */
+export const csvFrom = (text: string) => ({ csvText: text, csvBytes: enc(text) });
+
+type DataFile = Pick<Materials, 'csvName' | 'csvText' | 'csvBytes' | 'csvSource' | 'tables'>;
+
+/** One worksheet as the data, or every table of the workbook (WHOLE). */
+export function sheetMaterials(fileName: string, sheets: Sheet[], sheet: number, reportSheet?: number): DataFile {
+  if (sheet === WHOLE) {
+    const { tables } = readBook(sheets, reportSheet);
+    return { csvName: fileName, csvText: '', csvBytes: new Uint8Array(), csvSource: { kind: 'xlsx', fileName, sheets, sheet }, tables };
+  }
+  const csv = toCsv(fromHeader(sheets[sheet].rows));
+  if (csv.length > 5 * 1024 * 1024) throw new Error('csv_too_large');
+  return {
+    csvName: sheets.length > 1 ? `${fileName} · ${sheets[sheet].name}` : fileName,
+    ...csvFrom(csv),
+    csvSource: { kind: 'xlsx', fileName, sheets, sheet },
+    tables: undefined,
+  };
+}
+
+/** A worksheet as the report. */
+export const sheetReport = (fileName: string, sheets: Sheet[], sheet: number): Partial<Materials> => ({
+  reportName: `${fileName} · ${sheets[sheet].name}`,
+  reportText: sheetText(sheets[sheet]),
+  reportSource: undefined,
+  reportSheet: sheet,
+});
+
+/** The person's files with a new data file: a workbook that holds its own report brings it along, unless a report was
+ *  chosen already. */
+export function withData(mat: Materials, data: DataFile): Materials {
+  const own = mat.reportText && mat.reportSheet === undefined;
+  const next: Materials = {
+    ...mat,
+    ...data,
+    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined }),
+  };
+  const src = data.csvSource;
+  if (own || src?.kind !== 'xlsx' || src.sheet !== WHOLE) return next;
+  const { report } = readBook(src.sheets);
+  return report === null ? next : { ...next, ...sheetReport(src.fileName, src.sheets, report) };
+}
+
+export async function readDataFile(f: File): Promise<DataFile> {
+  if (f.size > 20 * 1024 * 1024) throw new Error('csv_too_large');
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const kind = sniff(f.name, bytes);
+  if (REFUSED[kind]) throw new Error(REFUSED[kind]);
+  let sheets: Sheet[] | null = null;
+  if (kind === 'xlsx') sheets = await xlsxSheets(bytes);
+  else if (kind === 'ods') sheets = await odsSheets(bytes);
+  else if (kind === 'xls') sheets = xlsSheets(bytes);
+  else if (kind === 'html') sheets = htmlTables(bytes);
+  else if (kind !== 'text') throw new Error('report_file_as_data');
+  if (sheets) {
+    // Several tables, or a report sheet with its data: the whole workbook is the data.
+    const book = readBook(sheets);
+    if (book.tables.length > 1 || (book.tables.length === 1 && book.report !== null)) return sheetMaterials(f.name, sheets, WHOLE);
+    // Open on the first sheet that reads as a table (every column named), not on a cover or summary sheet.
+    const table = sheets.findIndex((s) => {
+      const r = fromHeader(s.rows);
+      return r.length >= 2 && r[0].length >= 2 && r[0].every((x) => x.trim() !== '');
+    });
+    const first = table >= 0 ? table : sheets.findIndex((s) => s.rows.length >= 2);
+    if (first < 0) throw new Error('xlsx_empty');
+    return sheetMaterials(f.name, sheets, first);
+  }
+  if (bytes.length > 5 * 1024 * 1024) throw new Error('csv_too_large');
+  const { text, encoding } = decodeText(bytes);
+  return { csvName: f.name, ...csvFrom(tableText(text)), csvSource: { kind: 'text', bytes, encoding }, tables: undefined };
+}

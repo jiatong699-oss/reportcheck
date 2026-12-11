@@ -1,0 +1,159 @@
+export type Exact = { numerator: string; denominator: string };
+export type Verdict = 'match' | 'mismatch' | 'unresolved';
+export type Ref = { column: string; equals: string };
+
+export type Resolution = {
+  operation?: 'value' | 'diff' | 'pct_change' | 'sum' | 'share';
+  parts?: Ref[];
+  total?: Ref;
+  period?: Ref;
+  metric?: string;
+  filters?: Ref[];
+  base?: Ref;
+  end?: Ref;
+  source?: string;
+};
+
+export type Claim = {
+  claim_id: string;
+  literal: string;
+  location: { start: number; end: number };
+  sentence: string;
+  context: string;
+  operation_hint?: string | null;
+  direction?: string | null;
+  approximation?: string;
+  parse_reason?: string | null;
+};
+
+export type Step = {
+  op: string;
+  row_id?: string;
+  column_id?: string;
+  raw?: string;
+  exact?: Exact;
+  unit?: string;
+  source_lines?: number[];
+};
+
+export type Finding = {
+  claim_id: string;
+  verdict: Verdict;
+  reason_code: string;
+  resolution?: Resolution | null;
+  steps: Step[];
+  warnings: string[];
+  missing_slots?: string[];
+  expected?: { exact: Exact; unit: string; quantity_kind: string };
+  reported?: { exact: Exact; unit: string; literal: string };
+  precision?: {
+    effective_quantum: Exact;
+    accepted_values: Exact[];
+    matching_conventions: string[];
+    rounding_convention: string;
+  };
+  attribution?: { kind: string; text: string; resolution?: Resolution }[];
+  unfinished_dimensions?: string[];
+  /** A number checked against the tables of a whole workbook: how it was calculated, or why it was not. */
+  book?: BookWork;
+};
+
+export type BookFilter = { column: string; values: string[] } | { column: string; from: string; to: string };
+export type BookTerm = {
+  sign: 'plus' | 'minus';
+  table: string;
+  function: 'sum' | 'count' | 'distinct' | 'max' | 'min';
+  column: string;
+  filters: BookFilter[];
+  rows: number[];
+  value: Exact;
+};
+export type BookWork = {
+  reading?: string;
+  kind?: 'amount' | 'change';
+  add?: BookTerm[];
+  divide_by?: BookTerm[];
+  missing?: string;
+  other?: BookWork & { value: Exact };
+};
+
+export type Uncovered = { id: string; text: string; reason: string; location: { start: number; end: number } };
+
+export type Result = {
+  engine_version: string;
+  value_matches?: Record<string, { row: number; column: string; candidate_only: true }[]>;
+  claims: Claim[];
+  findings: Finding[];
+  uncovered_statements: Uncovered[];
+  summary: { match: number; mismatch: number; unresolved: number; claims: number; uncovered: number; overall: string };
+};
+
+export type Column = {
+  column_id: string;
+  name: string;
+  role: 'entity' | 'time' | 'metric' | 'ignore';
+  semantic_type?: 'amount' | 'count' | 'rate' | 'score';
+  unit?: string | null;
+  input_scale?: string | null;
+  order?: string[];
+  aliases?: string[];
+  [k: string]: unknown;
+};
+
+export type Contract = { columns: Column[]; status: string; [k: string]: unknown };
+
+export type Check = {
+  id: string;
+  kind: 'sample' | 'local';
+  createdAt: number;
+  title: string;
+  subtitle?: string;
+  csvName: string;
+  csvSize: number;
+  reportName: string;
+  csv: string;
+  report: string;
+  contract: Contract;
+  result: Result;
+  valueMatches?: Record<string, { row: number; column: string }[]>;
+  agent?: { calls: number; cost_usd: string; episodes: number; protocol: string };
+  agentEpisodes?: Record<
+    string,
+    {
+      steps: { action: any; result?: any }[];
+      end: string;
+      calls: number;
+      cost: number;
+      resolution?: unknown;
+      recorded?: string;
+      labels?: Record<string, string>;
+    }
+  >;
+  /** What the report is about and its key numbers (by claim id), written by the model when the report was opened. */
+  summary?: Summary;
+  /** The tables of a workbook, when the report is checked against all of them. `csv` then holds one of them, for questions. */
+  book?: BookTable[];
+  bookTable?: string;
+};
+
+export type BookTable = { name: string; headers: string[]; rows: string[][] };
+
+export type Summary = { headline: string; points: string[]; key: { id: string; why: string }[] };
+
+export type Sample = {
+  id: string;
+  order: number;
+  title: string;
+  title_zh: string;
+  subtitle: string;
+  subtitle_zh: string;
+  teaches: string;
+  teaches_zh: string;
+  csvName: string;
+  reportName: string;
+  csv: string;
+  report: string;
+  contract: Contract;
+  result: Result;
+  valueMatches?: Record<string, { row: number; column: string }[]>;
+};

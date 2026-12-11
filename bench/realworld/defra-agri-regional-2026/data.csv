@@ -1,0 +1,27 @@
+region,period,tiff_gbp_million,total_farmed_area_kha,average_farm_size_ha,rented_share,arable_share,farm_business_income_gbp,total_labour,labour_per_farm,labour_share_of_england,regular_workers_share_of_england
+North East,2024,153,,,,,,,,,
+North East,2025,115,585,142,41,33,,9542,2.3,3.4,2.7
+North West,2024,394,,,,,,,,,
+North West,2025,583,898,75,37,23,,31120,2.6,11,11
+Yorkshire and the Humber,2024,517,,,,,,,,,
+Yorkshire and the Humber,2025,516,1082,93,33,53,,29254,2.5,10,9.5
+East Midlands,2024,831,,,,,,,,,
+East Midlands,2025,884,1167,105,33,69,,29527,2.7,11,10
+West Midlands,2024,637,,,,,,,,,
+West Midlands,2025,714,924,69,29,54,,37171,2.8,13,11
+East of England,2024,902,,,,,,,,,
+East of England,2025,853,1399,132,28,78,,33520,3.2,12,15
+South East (including London),2024,528,,,,,,,,,
+South East (including London),2025,601,1124,93,30,56,,49010,4.0,18,23
+South West,2024,819,,,,,,,,,
+South West,2025,1133,1768,71,31,45,,60348,2.4,22,18
+England,2025,,8946,90,32,54,,279493,2.8,100,100
+North East,2024/25,,,,,,74400,,,,
+North West,2024/25,,,,,,94400,,,,
+Yorkshire and the Humber,2024/25,,,,,,73800,,,,
+East Midlands,2024/25,,,,,,63700,,,,
+West Midlands,2024/25,,,,,,66500,,,,
+East of England,2024/25,,,,,,78300,,,,
+South East (including London),2024/25,,,,,,52500,,,,
+South West,2024/25,,,,,,68200,,,,
+England,2024/25,,,,,,71200,,,,

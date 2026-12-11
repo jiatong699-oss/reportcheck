@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "result-v1.value_matches (candidate-only extension)",
+  "type": "object",
+  "additionalProperties": {
+    "type": "array",
+    "maxItems": 8,
+    "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "column",
+        "row_id",
+        "column_id",
+        "cell",
+        "source_lines",
+        "match_kind",
+        "candidate_only"
+      ],
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "string"
+        },
+        "row_id": {
+          "type": "string"
+        },
+        "column_id": {
+          "type": "string"
+        },
+        "cell": {
+          "type": "string"
+        },
+        "source_lines": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "match_kind": {
+          "enum": [
+            "reported_precision",
+            "sign_mirrored"
+          ]
+        },
+        "candidate_only": {
+          "const": true
+        }
+      }
+    }
+  }
+}

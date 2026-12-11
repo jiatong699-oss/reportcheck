@@ -1,0 +1,10 @@
+{
+  "name": "reportcheck",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // Daily spend and per-visitor counts for the model relay.
+  "kv_namespaces": [{ "binding": "RC_RELAY", "id": "<your KV namespace id>" }],
+  // Anthropic refuses some regions; run the relay in one it serves.
+  "placement": { "region": "aws:us-east-1" },
+}

@@ -1,0 +1,90 @@
+{
+  "id": "hk-csd-unemployment-2026-q3-zh",
+  "retrieved": "2026-11-06",
+  "source": "政府統計處（香港特別行政區）：二零二六年七月至九月失業及就業不足統計數字（新聞稿，2026年10月22日）",
+  "url": "https://www.censtatd.gov.hk/tc/press_release_detail.html?id=5815",
+  "licence": "C&SD terms of use (reuse with acknowledgement)",
+  "domain": "employment",
+  "country": "China (Hong Kong SAR)",
+  "language": "zh-Hant",
+  "report_note": "Verbatim traditional Chinese paragraphs (1, 3, 4 and the commentary), as published.",
+  "data_note": "Same official API table as the English case (210-06101); only the period labels are written in the Chinese form used by the release.",
+  "columns": {
+    "period": {
+      "role": "time",
+      "order": [
+        "二零二六年六月至八月",
+        "二零二六年七月至九月"
+      ]
+    },
+    "employment": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "總就業人數"
+      ]
+    },
+    "unemployed_persons": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "失業人數（不經季節性調整）",
+        "失業人數"
+      ]
+    },
+    "underemployed_persons": {
+      "role": "metric",
+      "semantic_type": "count",
+      "unit": "people",
+      "input_scale": "1000",
+      "aliases": [
+        "就業不足人數"
+      ]
+    },
+    "unemployment_rate_sa": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "經季節性調整的失業率"
+      ]
+    },
+    "unemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "失業率（不經季節性調整）"
+      ]
+    },
+    "underemployment_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "就業不足率"
+      ]
+    },
+    "participation_rate": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "勞動人口參與率"
+      ]
+    }
+  },
+  "license_url": "https://www.censtatd.gov.hk/en./page_31.html",
+  "rights_owner": "Government of the Hong Kong Special Administrative Region; C&SD",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "China (Hong Kong SAR)"
+}

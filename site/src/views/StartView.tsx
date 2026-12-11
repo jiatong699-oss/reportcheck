@@ -1,0 +1,344 @@
+import { useRef, useState } from 'react';
+import { callEngine } from '../engine/client';
+import { useLang, useT } from '../i18n';
+import { readBook } from '../lib/book';
+import { buildContract, initialRows } from '../lib/contract';
+import { parseCsv } from '../lib/csv';
+import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
+import { errorText } from '../lib/errors';
+import {
+  csvFrom,
+  enc,
+  type Materials,
+  ownFiles,
+  readDataFile,
+  readReportFile,
+  sampleMaterials,
+  sheetMaterials,
+  sheetReport,
+  tableText,
+  WHOLE,
+  withData,
+} from '../lib/materials';
+import { newId, SAMPLES, saveCheck } from '../lib/store';
+import { toCsv } from '../lib/xlsx';
+import { type Check, type Contract } from '../types';
+import { download, type Props } from './shared';
+
+export function StartView(p: Props) {
+  const t = useT();
+  const { lang } = useLang();
+  const mat = p.materials ?? sampleMaterials(SAMPLES.find((s) => s.id === p.route.check)?.id ?? SAMPLES[0].id);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const reportInput = useRef<HTMLInputElement>(null);
+  const csvInput = useRef<HTMLInputElement>(null);
+  const sample = SAMPLES.find((s) => s.id === mat.sampleId);
+  const hasReport = mat.reportText.trim() !== '';
+  const whole = mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheet === WHOLE ? mat.csvSource : null;
+  const tables = whole ? (mat.tables ?? []) : [];
+  const hasData = whole ? tables.length > 0 : mat.csvText.trim() !== '';
+  const lines = hasData && !whole ? mat.csvText.split(/\r?\n/).filter(Boolean).length - 1 : 0;
+  const cols = hasData && !whole ? parseCsv(mat.csvText).headers : [];
+
+  const [reading, setReading] = useState(false);
+  const fresh = { sampleId: undefined, base: undefined, rows: undefined };
+  const load = async (read: () => Promise<Partial<Materials>>) => {
+    setErr(null);
+    setReading(true);
+    try {
+      p.setMaterials({ ...ownFiles(mat), ...(await read()), ...fresh });
+    } catch (e) {
+      setErr(errorText((e as Error).message, lang));
+    } finally {
+      setReading(false);
+    }
+  };
+  const pickReport = (f: File) => load(() => readReportFile(f));
+  const pickCsv = (f: File) => load(async () => withData(ownFiles(mat), await readDataFile(f)));
+  /** Read the same file again in another encoding, or another worksheet of the same workbook. */
+  const reencode = (which: 'report' | 'csv', encoding: Encoding) =>
+    load(async () => {
+      const src = which === 'report' ? mat.reportSource : mat.csvSource?.kind === 'text' ? mat.csvSource : undefined;
+      const text = src ? decodeAs(src.bytes, encoding) : null;
+      if (!src || text === null) throw new Error('wrong_encoding');
+      return which === 'report'
+        ? { reportText: text, reportSource: { bytes: src.bytes, encoding } }
+        : { ...csvFrom(tableText(text)), csvSource: { kind: 'text' as const, bytes: src.bytes, encoding } };
+    });
+  const pickSheet = (sheet: number) =>
+    load(async () => {
+      const src = mat.csvSource;
+      if (src?.kind !== 'xlsx') throw new Error('xlsx_unreadable');
+      return sheetMaterials(src.fileName, src.sheets, sheet, mat.reportSheet);
+    });
+  const pickReportSheet = (sheet: number) =>
+    load(async () => {
+      const src = mat.csvSource;
+      if (src?.kind !== 'xlsx') throw new Error('xlsx_unreadable');
+      return { ...sheetReport(src.fileName, src.sheets, sheet), ...(whole ? { tables: readBook(src.sheets, sheet).tables } : {}) };
+    });
+  const encodingPicker = (which: 'report' | 'csv', current: Encoding) => (
+    <label className="file-option">
+      {t('Text encoding', '文字编码')}
+      <select value={current} disabled={reading} onChange={(e) => void reencode(which, e.target.value as Encoding)}>
+        {ENCODINGS.map((x) => (
+          <option key={x} value={x}>
+            {encodingLabel(x)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const reportKind = (/\.([a-z0-9]{1,5})$/i.exec(mat.reportName)?.[1] ?? 'TXT').toUpperCase();
+  const csvKind =
+    mat.csvSource?.kind === 'xlsx' ? (/\.([a-z0-9]{1,5})$/i.exec(mat.csvSource.fileName)?.[1] ?? 'XLSX').toUpperCase() : 'CSV';
+  const useSample = (id: string) => {
+    setErr(null);
+    p.setMaterials(sampleMaterials(id));
+  };
+
+  /** The whole workbook: no column settings, straight to the result. */
+  const runBook = async () => {
+    setBusy(true);
+    const result = await callEngine('book_start', { report: enc(mat.reportText) });
+    if (result.error) {
+      setBusy(false);
+      return setErr(errorText(result.error, lang));
+    }
+    // Questions still read one table: the fullest one the engine accepts.
+    let data: Pick<Check, 'csv' | 'contract' | 'bookTable'> = { csv: '', contract: { columns: [], status: 'confirmed' } };
+    for (const table of [...tables].sort((a, b) => b.rows.length - a.rows.length)) {
+      const csv = toCsv([table.headers, ...table.rows]);
+      const drafted = await callEngine('draft', { csv: enc(csv) });
+      if (drafted.error) continue;
+      const contract = buildContract(drafted.ok.contract, initialRows(drafted.ok.contract, csv));
+      const ready = await callEngine('prepare', { csv: enc(csv), report: enc('-'), contract: JSON.stringify(contract) });
+      if (!ready.error) {
+        data = { csv, contract: ready.ok.contract, bookTable: table.name };
+        break;
+      }
+    }
+    setBusy(false);
+    const id = newId();
+    const title =
+      mat.reportSheet !== undefined
+        ? mat.reportText.trim().split('\n')[0].split('\t')[0].slice(0, 60)
+        : (/^#\s+(.+)$/m.exec(mat.reportText)?.[1]?.trim() ?? mat.reportName.replace(/\.[a-z0-9]{1,8}$/i, ''));
+    const c: Check = {
+      id,
+      kind: 'local',
+      createdAt: Date.now(),
+      title,
+      csvName: mat.csvName,
+      csvSize: 0,
+      reportName: mat.reportName,
+      report: mat.reportText,
+      ...data,
+      result,
+      valueMatches: {},
+      book: tables,
+    };
+    await saveCheck(c);
+    p.addCheck(c);
+    p.go('review', { check: id, claim: null, filter: 'all', list: false });
+  };
+
+  const next = async () => {
+    setErr(null);
+    if (!hasReport || !hasData) return;
+    if (whole) return runBook();
+    let base = mat.base;
+    if (!base) {
+      setBusy(true);
+      const out = await callEngine('draft', { csv: mat.csvBytes });
+      setBusy(false);
+      if (out.error) return setErr(errorText(out.error, lang));
+      base = out.ok.contract as Contract;
+    }
+    p.setMaterials({ ...mat, base, rows: mat.rows ?? initialRows(base, mat.csvText) });
+    p.go('contract');
+  };
+
+  return (
+    <section id="start" className="view">
+      <div className="title-row">
+        <div>
+          <div className="eyebrow">{t('Local check / materials', '本机核验 / 材料')}</div>
+          <h1>{t('Prepare your materials', '准备核验材料')}</h1>
+          <p className="subtitle">
+            {t('Choose a report and the data it cites, or use an example.', '选择报告和它引用的数据，或使用示例。')}
+          </p>
+        </div>
+      </div>
+      <div className="steps">
+        <span className="current">{t('1 Materials', '1 选择材料')}</span>
+        {whole ? (
+          <span>{t('2 Evidence', '2 阅读证据')}</span>
+        ) : (
+          <>
+            <span>{t('2 Column meanings', '2 确认字段')}</span>
+            <span>{t('3 Evidence', '3 阅读证据')}</span>
+          </>
+        )}
+      </div>
+      <section className="panel input-panel">
+        <div className="input-file">
+          <span className="file-kind">{!hasReport ? '—' : mat.reportSheet !== undefined ? csvKind : reportKind}</span>
+          <div>
+            <h2>{hasReport ? mat.reportName : t('No report yet', '还没有选择报告')}</h2>
+            <p>{t('Report · Word, PDF, PowerPoint, web page or text', '报告 · Word、PDF、PPT、网页或文本')}</p>
+            {mat.reportSource && mat.reportSource.encoding !== 'utf-8' && encodingPicker('report', mat.reportSource.encoding)}
+            {whole && (mat.reportSheet !== undefined || !hasReport) && (
+              <label className="file-option">
+                {t('Report worksheet', '报告所在工作表')}
+                <select value={mat.reportSheet ?? ''} disabled={reading} onChange={(e) => void pickReportSheet(Number(e.target.value))}>
+                  {mat.reportSheet === undefined && (
+                    <option value="" disabled>
+                      {t('Choose…', '请选择')}
+                    </option>
+                  )}
+                  {whole.sheets.map((s, i) => (
+                    <option key={i} value={i} disabled={!s.rows.length}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className="file-actions">
+            <button className="text-button" onClick={() => reportInput.current?.click()}>
+              {t('Choose file…', '选择文件…')}
+            </button>
+            {sample && (
+              <button className="text-button" onClick={() => download(sample.reportName, sample.report, 'text/markdown;charset=utf-8')}>
+                {t('Download example ↓', '下载示例报告 ↓')}
+              </button>
+            )}
+          </div>
+          <input
+            ref={reportInput}
+            type="file"
+            hidden
+            accept=".docx,.docm,.doc,.wps,.rtf,.odt,.pdf,.pptx,.htm,.html,.txt,.md,.markdown,text/*,application/pdf"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void pickReport(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <div className="input-file">
+          <span className="file-kind">{hasData ? csvKind : '—'}</span>
+          <div>
+            <h2>{hasData ? mat.csvName : t('No data yet', '还没有选择数据')}</h2>
+            <p>
+              {whole && hasData
+                ? t(
+                    `${tables.length} tables · ${tables
+                      .slice(0, 4)
+                      .map((x) => x.name)
+                      .join(' / ')}`,
+                    `${tables.length} 张数据表 · ${tables
+                      .slice(0, 4)
+                      .map((x) => x.name)
+                      .join(' / ')}${tables.length > 4 ? ' 等' : ''}`,
+                  )
+                : hasData
+                  ? t(
+                      `${lines} rows · ${cols.length} columns · ${cols.slice(0, 4).join(' / ')}`,
+                      `${lines} 行数据 · ${cols.length} 列 · ${cols.slice(0, 4).join(' / ')}`,
+                    )
+                  : t(
+                      'Data · the table the report cites: Excel, OpenDocument or CSV',
+                      '数据 · 报告引用的表格：Excel、OpenDocument 表格或 CSV',
+                    )}
+            </p>
+            {mat.csvSource?.kind === 'text' && mat.csvSource.encoding !== 'utf-8' && encodingPicker('csv', mat.csvSource.encoding)}
+            {mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheets.length > 1 && (
+              <label className="file-option">
+                {t('Data', '数据范围')}
+                <select value={mat.csvSource.sheet} disabled={reading} onChange={(e) => void pickSheet(Number(e.target.value))}>
+                  <option value={WHOLE}>{t('All data tables', '全部数据表')}</option>
+                  {mat.csvSource.sheets.map((s, i) => (
+                    <option key={i} value={i} disabled={s.rows.length < 2}>
+                      {t(`Only ${s.name}`, `只用「${s.name}」`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className="file-actions">
+            <button className="text-button" onClick={() => csvInput.current?.click()}>
+              {t('Choose file…', '选择文件…')}
+            </button>
+            {sample && (
+              <button className="text-button" onClick={() => download(sample.csvName, sample.csv, 'text/csv;charset=utf-8')}>
+                {t('Download example CSV ↓', '下载示例 CSV ↓')}
+              </button>
+            )}
+          </div>
+          <input
+            ref={csvInput}
+            type="file"
+            hidden
+            accept=".xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,.txt,.htm,.html,text/csv"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void pickCsv(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <div className="input-note">
+          <b>{sample ? t('Using an example', '当前为示例') : t('Using your files', '当前为你的文件')}</b>
+          <p>
+            {!hasReport
+              ? t('Choose the report to check.', '还差报告：选择要核验的报告。')
+              : !hasData
+                ? t(
+                    'Choose the data the report cites; its numbers are checked against it.',
+                    '还差数据：选择报告引用的表格，报告里的数字会和它核对。',
+                  )
+                : whole
+                  ? t('The key numbers in the report are checked against every table.', '报告里的重点数字会和全部数据表核对。')
+                  : t('Next, confirm what each column means.', '下一步确认每一列的含义。')}
+          </p>
+          <div className="sample-pick">
+            {t('Examples:', '示例：')}{' '}
+            {SAMPLES.map((s) => (
+              <button key={s.id} className="text-button" aria-pressed={mat.sampleId === s.id} onClick={() => useSample(s.id)}>
+                {lang === 'zh' ? s.title_zh : s.title}
+              </button>
+            ))}
+          </div>
+          {err && (
+            <p className="form-error" role="alert">
+              {err}
+            </p>
+          )}
+        </div>
+        <div className="input-actions">
+          {sample ? (
+            <button className="text-button" onClick={() => p.go('review', { check: sample.id, claim: null })}>
+              {t('Open the example directly', '直接阅读示例')}
+            </button>
+          ) : (
+            <span />
+          )}
+          <button className="primary" onClick={next} disabled={busy || reading || !hasReport || !hasData}>
+            {busy || reading
+              ? reading || !whole
+                ? t('Reading the file…', '正在读取文件…')
+                : t('Starting…', '正在开始…')
+              : whole
+                ? t('Run the check →', '开始核验 →')
+                : t('Next: confirm columns →', '下一步：确认字段 →')}
+          </button>
+        </div>
+      </section>
+    </section>
+  );
+}

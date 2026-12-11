@@ -1,0 +1,62 @@
+{
+  "columns": [
+    {
+      "aliases": [
+        "series"
+      ],
+      "column_id": "col:series",
+      "confirmed": true,
+      "name": "series",
+      "role": "entity"
+    },
+    {
+      "aliases": [
+        "year"
+      ],
+      "column_id": "col:year",
+      "confirmed": true,
+      "name": "year",
+      "order": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024"
+      ],
+      "role": "time"
+    },
+    {
+      "aliases": [
+        "concentration",
+        "nitrous oxide"
+      ],
+      "approx_trailing_zero_policy": "unresolved",
+      "column_id": "col:concentration",
+      "confirmed": true,
+      "input_scale": "1",
+      "missing_values": [
+        ""
+      ],
+      "name": "concentration",
+      "rate_change_interpretation": "require_confirmation",
+      "role": "metric",
+      "rounding_convention": "midpoint_compatible",
+      "semantic_type": "amount",
+      "unit": "ppb",
+      "value_basis": "stored_value"
+    }
+  ],
+  "confirmation": {
+    "content_sha256": "bf412c776ce1063103ac0221a280d9f96016daf15ddafb0310647491cf88ca5c",
+    "explicit": true,
+    "method": "reviewed_contract"
+  },
+  "dataset_sha256": "169d85ef4840594e62eb79b1c419c9ebb34cccc02701214851138f23f98774ce",
+  "schema_version": "contract-v1",
+  "status": "confirmed"
+}

@@ -1,0 +1,47 @@
+{
+  "id": "ons-cpi-2026-09",
+  "source": "Office for National Statistics, Consumer price inflation, UK: September 2026 (statistical bulletin)",
+  "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/bulletins/consumerpriceinflation/latest",
+  "licence": "Open Government Licence v3.0",
+  "retrieved": "2026-11-06",
+  "report_note": "Verbatim excerpts: Main points (all 7 bullets) and four division sections; no words changed.",
+  "data_note": "Table 1 (CPIH, CPI, OOH 12-month and 1-month rates, Sep 2025-Sep 2026) and Table 2 (CPIH divisions, 12-month rates Aug/Sep 2026, 1-month rates Sep 2025/Sep 2026) from the same bulletin, reshaped to long format. No values changed.",
+  "columns": {
+    "series": {
+      "role": "entity"
+    },
+    "month": {
+      "role": "time"
+    },
+    "rate_12m": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "12-month rate",
+        "12 months",
+        "annual rate",
+        "12-month inflation rate"
+      ]
+    },
+    "rate_1m": {
+      "role": "metric",
+      "semantic_type": "rate",
+      "unit": "ratio",
+      "input_scale": "0.01",
+      "aliases": [
+        "monthly basis",
+        "in the month to",
+        "1-month rate"
+      ]
+    }
+  },
+  "domain": "inflation",
+  "country": "United Kingdom",
+  "license_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "rights_owner": "Crown copyright; ONS",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "United Kingdom"
+}

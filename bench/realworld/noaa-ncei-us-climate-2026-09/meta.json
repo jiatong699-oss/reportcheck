@@ -1,0 +1,73 @@
+{
+  "id": "noaa-ncei-us-climate-2026-09",
+  "retrieved": "2026-11-06",
+  "source": "NOAA National Centers for Environmental Information, news: Monitoring the U.S. Temperature and Precipitation in September 2026",
+  "url": "https://www.ncei.noaa.gov/news/national-climate-202609",
+  "licence": "U.S. Government work (public domain)",
+  "domain": "weather and climate",
+  "country": "United States",
+  "report_note": "Verbatim highlight bullets and regional paragraphs.",
+  "data_note": "NCEI Climate at a Glance September series (CONUS 1901-2000 base, Alaska 1925-2000 base, Hawaii 1991-2020 base), values and anomalies as exported.",
+  "columns": {
+    "region": {
+      "role": "entity",
+      "value_aliases": {
+        "Contiguous U.S.": [
+          "CONUS",
+          "contiguous U.S."
+        ],
+        "Hawaii": [
+          "Hawaiʻi"
+        ]
+      }
+    },
+    "month": {
+      "role": "time"
+    },
+    "average_temperature_f": {
+      "role": "metric",
+      "semantic_type": "score",
+      "unit": "degF",
+      "input_scale": "1",
+      "aliases": [
+        "average temperature",
+        "temperature"
+      ]
+    },
+    "temperature_anomaly_f": {
+      "role": "metric",
+      "semantic_type": "score",
+      "unit": "degF",
+      "input_scale": "1",
+      "aliases": [
+        "above the 20th-century average",
+        "above the 1925–2000 average",
+        "above the 1991–2020 average"
+      ]
+    },
+    "precipitation_in": {
+      "role": "metric",
+      "semantic_type": "score",
+      "unit": "inches",
+      "input_scale": "1",
+      "aliases": [
+        "precipitation"
+      ]
+    },
+    "precipitation_anomaly_in": {
+      "role": "metric",
+      "semantic_type": "score",
+      "unit": "inches",
+      "input_scale": "1",
+      "aliases": [
+        "inch above",
+        "inches above"
+      ]
+    }
+  },
+  "license_url": "https://www.noaa.gov/information-technology/open-data-dissemination",
+  "rights_owner": "NOAA NCEI",
+  "pii": "aggregate_public_statistics_no_individual_records",
+  "transformations": "Report text is a verbatim excerpt. Data reshaped into a CSV; column labels adapted, values unchanged.",
+  "jurisdiction": "United States"
+}

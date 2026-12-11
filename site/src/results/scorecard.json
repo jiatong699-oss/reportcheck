@@ -1,0 +1,541 @@
+{
+ "causes": {
+  "agent_abstained": [
+   "agent",
+   "agent: prompt and tool descriptions"
+  ],
+  "agent_mapping": [
+   "mapping",
+   "agent: prompt and tool descriptions"
+  ],
+  "extraction": [
+   "extraction",
+   "rules: number extraction"
+  ],
+  "mapped_unresolved_claim": [
+   "mapping",
+   "rules or agent: when to abstain"
+  ],
+  "program_unresolved": [
+   "verdict",
+   "data: missing or unparseable values"
+  ],
+  "rules_mapping": [
+   "mapping",
+   "rules: mapping"
+  ],
+  "rules_not_covered": [
+   "route",
+   "rules: operations and phrasing they support"
+  ],
+  "technical": [
+   "run",
+   "runtime / provider"
+  ],
+  "verdict": [
+   "verdict",
+   "program: precision and tolerance rules"
+  ]
+ },
+ "paired": {
+  "confirmation": {
+   "both_correct": 8,
+   "claims": 20,
+   "neither": 10,
+   "only_v3_correct": 0,
+   "only_v5_correct": 2
+  },
+  "injection": {
+   "both_correct": 113,
+   "claims": 140,
+   "neither": 23,
+   "only_v3_correct": 3,
+   "only_v5_correct": 1
+  }
+ },
+ "paired_v6": {
+  "confirmation": {
+   "both_correct": 10,
+   "claims": 20,
+   "neither": 4,
+   "only_v5_correct": 0,
+   "only_v6_correct": 6
+  },
+  "injection": {
+   "both_correct": 114,
+   "claims": 140,
+   "neither": 8,
+   "only_v5_correct": 0,
+   "only_v6_correct": 18
+  }
+ },
+ "runs": {
+  "v3": {
+   "confirmation": {
+    "claims": 20,
+    "end_to_end": [
+     8,
+     20
+    ],
+    "end_to_end_wilson95": [
+     0.219,
+     0.613
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      2,
+      4
+     ],
+     "agent_submitted": [
+      7,
+      9
+     ],
+     "agent_verdict_correct": [
+      2,
+      2
+     ],
+     "extracted": [
+      14,
+      20
+     ],
+     "rules_mapped": [
+      5,
+      14
+     ],
+     "rules_mapping_correct": [
+      4,
+      5
+     ],
+     "rules_unresolved": [
+      0,
+      14
+     ],
+     "to_agent": [
+      9,
+      14
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 2,
+     "extraction": 6,
+     "mapped_unresolved_claim": 0,
+     "program_unresolved": 3,
+     "rules_mapping": 1,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "injection": {
+    "claims": 140,
+    "end_to_end": [
+     116,
+     140
+    ],
+    "end_to_end_wilson95": [
+     0.758,
+     0.882
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      96,
+      98
+     ],
+     "agent_submitted": [
+      98,
+      110
+     ],
+     "agent_verdict_correct": [
+      96,
+      96
+     ],
+     "extracted": [
+      122,
+      140
+     ],
+     "rules_mapped": [
+      4,
+      122
+     ],
+     "rules_mapping_correct": [
+      0,
+      4
+     ],
+     "rules_unresolved": [
+      8,
+      122
+     ],
+     "to_agent": [
+      110,
+      122
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 2,
+     "extraction": 18,
+     "mapped_unresolved_claim": 0,
+     "program_unresolved": 0,
+     "rules_mapping": 4,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "run": {
+    "calls": 87,
+    "cost_usd": "1.0608"
+   }
+  },
+  "v5": {
+   "aggregate": {
+    "claims": 48,
+    "end_to_end": [
+     48,
+     48
+    ],
+    "end_to_end_wilson95": [
+     0.926,
+     1.0
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      48,
+      48
+     ],
+     "agent_submitted": [
+      48,
+      48
+     ],
+     "agent_verdict_correct": [
+      48,
+      48
+     ],
+     "extracted": [
+      48,
+      48
+     ],
+     "rules_mapped": [
+      0,
+      48
+     ],
+     "rules_mapping_correct": [
+      0,
+      0
+     ],
+     "rules_unresolved": [
+      0,
+      48
+     ],
+     "to_agent": [
+      48,
+      48
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 0,
+     "extraction": 0,
+     "mapped_unresolved_claim": 0,
+     "program_unresolved": 0,
+     "rules_mapping": 0,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "confirmation": {
+    "claims": 20,
+    "end_to_end": [
+     10,
+     20
+    ],
+    "end_to_end_wilson95": [
+     0.299,
+     0.701
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      4,
+      4
+     ],
+     "agent_submitted": [
+      7,
+      9
+     ],
+     "agent_verdict_correct": [
+      4,
+      4
+     ],
+     "extracted": [
+      14,
+      20
+     ],
+     "rules_mapped": [
+      5,
+      14
+     ],
+     "rules_mapping_correct": [
+      4,
+      5
+     ],
+     "rules_unresolved": [
+      0,
+      14
+     ],
+     "to_agent": [
+      9,
+      14
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 0,
+     "extraction": 6,
+     "mapped_unresolved_claim": 0,
+     "program_unresolved": 3,
+     "rules_mapping": 1,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "injection": {
+    "claims": 140,
+    "end_to_end": [
+     114,
+     140
+    ],
+    "end_to_end_wilson95": [
+     0.742,
+     0.87
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      97,
+      98
+     ],
+     "agent_submitted": [
+      101,
+      110
+     ],
+     "agent_verdict_correct": [
+      97,
+      97
+     ],
+     "extracted": [
+      122,
+      140
+     ],
+     "rules_mapped": [
+      4,
+      122
+     ],
+     "rules_mapping_correct": [
+      0,
+      4
+     ],
+     "rules_unresolved": [
+      8,
+      122
+     ],
+     "to_agent": [
+      110,
+      122
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 1,
+     "extraction": 18,
+     "mapped_unresolved_claim": 3,
+     "program_unresolved": 0,
+     "rules_mapping": 4,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "run": {
+    "calls": 121,
+    "cost_usd": "2.5269"
+   }
+  },
+  "v6": {
+   "aggregate": {
+    "claims": 48,
+    "end_to_end": [
+     48,
+     48
+    ],
+    "end_to_end_wilson95": [
+     0.926,
+     1.0
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      48,
+      48
+     ],
+     "agent_submitted": [
+      48,
+      48
+     ],
+     "agent_verdict_correct": [
+      48,
+      48
+     ],
+     "extracted": [
+      48,
+      48
+     ],
+     "rules_mapped": [
+      0,
+      48
+     ],
+     "rules_mapping_correct": [
+      0,
+      0
+     ],
+     "rules_unresolved": [
+      0,
+      48
+     ],
+     "to_agent": [
+      48,
+      48
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 0,
+     "extraction": 0,
+     "mapped_unresolved_claim": 0,
+     "program_unresolved": 0,
+     "rules_mapping": 0,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "confirmation": {
+    "claims": 20,
+    "end_to_end": [
+     16,
+     20
+    ],
+    "end_to_end_wilson95": [
+     0.584,
+     0.919
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      10,
+      10
+     ],
+     "agent_submitted": [
+      13,
+      15
+     ],
+     "agent_verdict_correct": [
+      10,
+      10
+     ],
+     "extracted": [
+      20,
+      20
+     ],
+     "rules_mapped": [
+      5,
+      20
+     ],
+     "rules_mapping_correct": [
+      4,
+      5
+     ],
+     "rules_unresolved": [
+      0,
+      20
+     ],
+     "to_agent": [
+      15,
+      20
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 0,
+     "extraction": 0,
+     "mapped_unresolved_claim": 0,
+     "program_unresolved": 3,
+     "rules_mapping": 1,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "injection": {
+    "claims": 140,
+    "end_to_end": [
+     132,
+     140
+    ],
+    "end_to_end_wilson95": [
+     0.891,
+     0.971
+    ],
+    "funnel": {
+     "agent_mapping_correct": [
+      115,
+      116
+     ],
+     "agent_submitted": [
+      119,
+      135
+     ],
+     "agent_verdict_correct": [
+      115,
+      115
+     ],
+     "extracted": [
+      140,
+      140
+     ],
+     "rules_mapped": [
+      4,
+      140
+     ],
+     "rules_mapping_correct": [
+      0,
+      4
+     ],
+     "rules_unresolved": [
+      1,
+      140
+     ],
+     "to_agent": [
+      135,
+      140
+     ]
+    },
+    "root_causes": {
+     "agent_abstained": 0,
+     "agent_mapping": 1,
+     "extraction": 0,
+     "mapped_unresolved_claim": 3,
+     "program_unresolved": 0,
+     "rules_mapping": 4,
+     "rules_not_covered": 0,
+     "technical": 0,
+     "verdict": 0
+    }
+   },
+   "run": {
+    "calls": 23,
+    "cost_usd": "0.4322"
+   }
+  }
+ },
+ "schema_version": "agent-scorecard-v1"
+}

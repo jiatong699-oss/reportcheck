@@ -1,0 +1,422 @@
+import { useEffect, useRef, useState } from 'react';
+import { type Filter, type Rail } from '../App';
+import { shortOf } from '../Recheck';
+import { useAgent } from '../agent';
+import { Answer, Composer, explainLocal, useAsk } from '../ask';
+import { useLang, useT } from '../i18n';
+import { colLetter, csvLine, type Item } from '../lib/model';
+import { bucketOf, groupRepeats } from '../lib/review';
+import { Evidence } from './Evidence';
+import { Paper, type PaperTools } from './Paper';
+import { ReportSummary } from './ReportSummary';
+import { labelOf, type WithModel } from './shared';
+
+export function ReviewView(p: WithModel) {
+  const t = useT();
+  const { lang } = useLang();
+  const { model, route } = p;
+  const agent = useAgent();
+  useEffect(() => {
+    if (!route.locate?.startsWith('claim:')) return;
+    const el = document.querySelector<HTMLElement>(`.paper [data-claim="${route.locate.slice(6)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('flash');
+    const id = setTimeout(() => el.classList.remove('flash'), 2400);
+    return () => clearTimeout(id);
+  }, [route.locate]);
+  const items = model.items;
+  const cur = items.find((i) => i.id === route.claim) ?? items[0];
+  const isSample = model.check.kind === 'sample';
+  const agentEps = agent.episodes(model.check);
+  // With a summary, the page is about its key numbers (and any number found wrong); the rest are one click away.
+  const sum = agent.summary(model.check);
+  const summ = sum && typeof sum === 'object' ? sum : null;
+  const [everything, setEverything] = useState(false);
+  useEffect(() => setEverything(false), [model.check.id]);
+  const keyIds = new Set(summ?.key.map((k) => k.id) ?? []);
+  const picked = items.filter((i) => keyIds.has(i.id) || i.verdict === 'mismatch');
+  // When every number is a key number there is nothing more to show.
+  const narrows = !!summ && picked.length < items.length;
+  const focused = narrows && !everything;
+  const visible = focused ? picked : items;
+  const counts = { match: 0, mismatch: 0, unresolved: 0 } as Record<string, number>;
+  visible.forEach((i) => counts[i.verdict]++);
+  const shown = visible.filter((i) => route.filter === 'all' || i.verdict === route.filter);
+  const rail = route.rail ?? 'evidence';
+  const setRail = (r: Rail) => p.replace({ rail: r });
+  const [pop, setPop] = useState<string | null>(null);
+  const [explain, setExplain] = useState<string | null>(null);
+  const [about, setAbout] = useState(true);
+  useEffect(() => {
+    setPop(null);
+    setExplain(null);
+  }, [model.check.id]);
+
+  const startTask = (ids: string[]) => {
+    agent.run(model.check, ids);
+  };
+  const asker = useAsk(model, cur, p.go, startTask, p.locals);
+  const logRef = useRef<HTMLDivElement>(null);
+  const lastTurn = asker.turns[asker.turns.length - 1];
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [asker.turns.length, lastTurn?.status, lastTurn?.trail.length, rail]);
+
+  // A question handed over from the overview.
+  useEffect(() => {
+    if (!route.ask) return;
+    const q = route.ask;
+    p.replace({ ask: null, rail: 'ask' });
+    asker.ask(q, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.ask]);
+
+  const select = (id: string, el?: HTMLElement | null) => {
+    const mobile = innerWidth <= 650;
+    if (mobile)
+      p.replace({
+        claim: id,
+        mobile: true,
+        rail: 'evidence',
+        readScroll: scrollY,
+        focus: el?.dataset.claim ? `${el.closest('.claim-list') ? '.claim-list' : '.paper'} [data-claim="${id}"]` : null,
+      });
+    else p.replace({ claim: id, rail });
+    if (mobile)
+      requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        document.querySelector<HTMLElement>('.back-link, .ws-crumb .ws-link')?.focus();
+      });
+  };
+  const nextAttention = () => {
+    const att = visible.filter((i) => i.verdict !== 'match');
+    if (!att.length) return;
+    const k = att.findIndex((i) => i.id === cur?.id);
+    const n = att[(k + 1) % att.length];
+    if (route.list) p.replace({ claim: n.id });
+    else select(n.id);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`.paper [data-claim="${n.id}"], .claim-list [data-claim="${n.id}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    );
+  };
+  const openAsk = () => {
+    if (innerWidth <= 650) p.replace({ mobile: true, rail: 'ask', readScroll: scrollY });
+    else setRail('ask');
+    setAbout(true);
+  };
+  const trace = (i: Item) => {
+    if (model.check.book) {
+      p.go('source', { claim: i.id, locate: i.finding.book?.add ? 'term:add:0' : null });
+      return;
+    }
+    const c = i.rowsAreCandidates ? undefined : i.cells[0];
+    p.go('source', { claim: i.id, locate: c ? colLetter(c.col) + csvLine(c.row) : null });
+  };
+
+  const tools: PaperTools = {
+    pop,
+    explain,
+    onPick: (id) => setPop((x) => (x === id ? null : id)),
+    actions: (i) => (
+      <>
+        <button
+          onClick={() => {
+            setExplain((x) => (x === i.id ? null : i.id));
+            setPop(null);
+          }}
+        >
+          <span className="ws-spark" aria-hidden="true">
+            ✦
+          </span>
+          {t('Explain', '解释数字')}
+        </button>
+        <button
+          onClick={() => {
+            setPop(null);
+            trace(i);
+          }}
+        >
+          {t('Trace source', '追溯来源')} ↗
+        </button>
+      </>
+    ),
+    explanation: (i) => (
+      <div className="ws-explain" role="note">
+        <div className="ws-explain-head">
+          <b>{t(`About ${i.reported}`, `关于 ${i.reported}`)}</b>
+          <button onClick={() => setExplain(null)}>{t('Close', '收起')} ⌃</button>
+        </div>
+        <p>{explainLocal(i)}</p>
+        <div className="ws-explain-links">
+          <button
+            className="ws-link"
+            onClick={() => {
+              setRail('evidence');
+              requestAnimationFrame(() =>
+                document.querySelector('.ws-rail .calculation')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+              );
+            }}
+          >
+            {t('See the calculation', '查看计算依据')} ↗
+          </button>
+          <span aria-hidden="true">·</span>
+          <button className="ws-link" onClick={openAsk}>
+            {t('Ask a follow-up', '继续追问')} →
+          </button>
+        </div>
+      </div>
+    ),
+  };
+
+  const railBody = () => {
+    if (rail === 'ask')
+      return (
+        <div className="ws-askrail">
+          <div className="ws-askrail-log" ref={logRef}>
+            {!asker.turns.length && (
+              <div className="ws-rail-empty">
+                <b>{t('Ask about this report', '问这份报告')}</b>
+                <p>{t('For example: which numbers are wrong, or where a number comes from.', '比如：哪些数字不对，某个数字出自哪里。')}</p>
+              </div>
+            )}
+            {asker.turns.map((m, i) => (
+              <Answer key={i} turn={m} select={(id) => select(id)} compact={i < asker.turns.length - 1} />
+            ))}
+          </div>
+          <div className="ws-askrail-foot">
+            {model.check.bookTable && (
+              <p className="ws-ask-scope">
+                {t(`Answers use one table: ${model.check.bookTable}`, `回答时查的是「${model.check.bookTable}」这张表`)}
+              </p>
+            )}
+            <div className="ws-chips small">
+              {asker.suggestions(about ? cur : undefined).map((s) => (
+                <button
+                  key={s}
+                  className="chip-q"
+                  disabled={asker.busy || agent.progress?.checkId === model.check.id}
+                  onClick={() => asker.ask(s, false, about ? cur : undefined)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <Composer
+              placeholder={
+                about && cur
+                  ? t(`Ask about ${cur.reported} or the whole report…`, `问 ${cur.reported}，或整份报告……`)
+                  : t('Ask about this report…', '问这份报告……')
+              }
+              busy={asker.busy}
+              onSubmit={(q) => asker.ask(q, true, about ? cur : undefined)}
+              left={
+                about && cur ? (
+                  <span className="ws-ctx chip">
+                    {t('About', '关于')} {cur.reported}
+                    <button type="button" aria-label={t('Ask about the whole report', '改为问整份报告')} onClick={() => setAbout(false)}>
+                      ×
+                    </button>
+                  </span>
+                ) : (
+                  <span className="ws-ctx">{t('Whole report', '整份报告')}</span>
+                )
+              }
+            />
+          </div>
+        </div>
+      );
+    if (!cur && model.check.book && sum !== 'failed')
+      return (
+        <div className="ev-body">
+          <p className="calc-note">
+            {t('The key numbers appear here once the report has been read.', '读完报告后，重点数字会显示在这里。')}
+          </p>
+        </div>
+      );
+    return cur ? (
+      <Evidence {...p} item={cur} onAsk={openAsk} />
+    ) : (
+      <div className="ev-body">
+        <p className="calc-note">{t('This report has no checkable numbers.', '这份报告没有可核验的数字。')}</p>
+      </div>
+    );
+  };
+
+  return (
+    <section id="review" className="view ws-page">
+      <div className="ws-crumb">
+        <span>
+          <button className="ws-link back-link" data-focus="back" onClick={p.back}>
+            ‹ {route.mobile ? t('Back to report', '返回报告') : t('Back to overview', '返回概览')}
+          </button>
+          <span>
+            {model.check.title} / {isSample ? t('example', '示例') : t('your files', '你的文件')}
+          </span>
+        </span>
+      </div>
+      <div className="ws-title-row">
+        <div>
+          <h1>{t('Verification results', '核验结果')}</h1>
+          <p className="ws-sub">{t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}</p>
+        </div>
+        <div className="ws-title-actions">
+          <button className="ws-btn primary" onClick={nextAttention} disabled={!visible.some((i) => i.verdict !== 'match')}>
+            {t('Next to review', '下一条需关注')} →
+          </button>
+        </div>
+      </div>
+      <div className="ws-strip">
+        <span>
+          <em>{t('Report', '报告')}</em>
+          {model.check.reportName}
+        </span>
+        <button onClick={() => p.go('source')}>
+          <em>{t('Data', '数据')}</em>
+          {model.check.csvName}
+          {model.check.book ? t(` · ${model.check.book.length} tables`, ` · ${model.check.book.length} 张数据表`) : ''} ↗
+        </button>
+      </div>
+      <ReportSummary model={model} sum={sum} select={(id) => select(id)} />
+      <div className="summary" aria-label={t('Check counts', '核验项统计')}>
+        {(
+          [
+            ['all', focused || model.check.book ? t('Key numbers', '重点数字') : t('Checks', '核验项'), visible.length],
+            ['mismatch', labelOf(t, 'mismatch'), counts.mismatch],
+            ['unresolved', labelOf(t, 'unresolved'), counts.unresolved],
+            ['match', labelOf(t, 'match'), counts.match],
+          ] as const
+        ).map(([k, label, n]) => (
+          <button
+            key={k}
+            className={`metric m-${k}`}
+            aria-pressed={route.filter === k}
+            onClick={() => p.replace({ filter: k as Filter, list: k === 'all' ? route.list : true })}
+          >
+            <strong>{n}</strong>
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <button className="ws-mobile-ask" onClick={openAsk}>
+        <span className="ws-spark" aria-hidden="true">
+          ✦
+        </span>
+        {t('Ask about this report', '问这份报告')}
+      </button>
+      <div className="work-grid">
+        <section className={'document panel' + (route.mobile ? ' mobile-hidden' : '')}>
+          <div className="panel-head">
+            <div className="tabs">
+              <button className={route.list ? '' : 'active'} aria-pressed={!route.list} onClick={() => p.replace({ list: false })}>
+                {t('Report', '报告原文')}
+              </button>
+              <button className={route.list ? 'active' : ''} aria-pressed={route.list} onClick={() => p.replace({ list: true })}>
+                {t('Checks', '核验项')}
+              </button>
+            </div>
+            {narrows ? (
+              <button className="ws-link" aria-pressed={everything} onClick={() => setEverything((x) => !x)}>
+                {everything
+                  ? t('Key numbers only', '只看重点数字')
+                  : t(`Show all numbers (${items.length})`, `显示全部数字（${items.length}）`)}
+              </button>
+            ) : (
+              cur && (
+                <span className="file">
+                  {cur.index + 1} / {items.length}
+                </span>
+              )
+            )}
+          </div>
+          {!route.list ? (
+            <Paper
+              model={model}
+              current={cur?.id}
+              onSelect={select}
+              tools={tools}
+              only={focused ? new Set([...visible.map((i) => i.id), ...(cur ? [cur.id] : [])]) : undefined}
+            />
+          ) : (
+            <>
+              <div className="claim-list">
+                {groupRepeats(shown, (i) => `${i.line}|${i.reported}|${i.verdict}|${shortOf(t, i, bucketOf(i, agentEps[i.id], lang))}`).map(
+                  ({ lead: i, repeats }) => (
+                    <button
+                      key={i.id}
+                      data-claim={i.id}
+                      className={i.id === cur?.id || repeats.some((r) => r.id === cur?.id) ? 'selected' : ''}
+                      aria-pressed={i.id === cur?.id}
+                      onClick={(e) => select(i.id, e.currentTarget)}
+                    >
+                      <span className="claim-list-top">
+                        <b>{i.reported}</b>
+                        <span className={`tag ${i.verdict}`}>{labelOf(t, i.verdict)}</span>
+                      </span>
+                      <small lang="en">{i.claim.sentence}</small>
+                      <span className="claim-list-reason">
+                        {shortOf(t, i, bucketOf(i, agentEps[i.id], lang))}
+                        {repeats.length
+                          ? t(` · ${repeats.length + 1} places in this paragraph`, ` · 本段出现 ${repeats.length + 1} 处`)
+                          : ''}{' '}
+                        <span aria-hidden="true">→</span>
+                      </span>
+                    </button>
+                  ),
+                )}
+              </div>
+              {!shown.length && (
+                <div className="list-empty">
+                  {t('No checks match this filter.', '没有符合条件的核验项。')}{' '}
+                  <button className="text-button" onClick={() => p.replace({ filter: 'all' })}>
+                    {t('Show all', '显示全部')}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+        <aside
+          className={'evidence panel ws-rail' + (rail === 'ask' ? ' is-ask' : '') + (route.mobile ? ' mobile-open' : '')}
+          aria-label={t('Side panel', '侧栏')}
+        >
+          <div className="panel-head">
+            <div className="tabs" role="tablist">
+              <button
+                role="tab"
+                aria-selected={rail === 'evidence'}
+                className={rail === 'evidence' ? 'active' : ''}
+                onClick={() => setRail('evidence')}
+              >
+                {t('Evidence', '核验证据')}
+              </button>
+              <button
+                role="tab"
+                aria-selected={rail === 'ask'}
+                className={rail === 'ask' ? 'active' : ''}
+                onClick={() => {
+                  setRail('ask');
+                  setAbout(true);
+                }}
+              >
+                {t('Ask', '问答')}
+                {asker.busy && <span className="ws-pulse" aria-hidden="true" />}
+              </button>
+            </div>
+            {rail === 'evidence' && cur && (
+              <span className="file">
+                {cur.index + 1} / {items.length}
+              </span>
+            )}
+          </div>
+          <div className="ws-rail-body" aria-live="polite">
+            {railBody()}
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": "report-evaluation-v1",
+  "cases": [
+    {
+      "id": "sales-1",
+      "report": "sales-1.md",
+      "data": "sales.csv",
+      "contract": "sales.contract.json",
+      "source_group": "sales",
+      "split": "dev"
+    },
+    {
+      "id": "sales-2",
+      "report": "sales-2.md",
+      "data": "sales.csv",
+      "contract": "sales.contract.json",
+      "source_group": "sales",
+      "split": "dev"
+    },
+    {
+      "id": "service-1",
+      "report": "service-1.md",
+      "data": "service.csv",
+      "contract": "service.contract.json",
+      "source_group": "service",
+      "split": "dev"
+    },
+    {
+      "id": "service-2",
+      "report": "service-2.md",
+      "data": "service.csv",
+      "contract": "service.contract.json",
+      "source_group": "service",
+      "split": "dev"
+    },
+    {
+      "id": "energy-1",
+      "report": "energy-1.md",
+      "data": "energy.csv",
+      "contract": "energy.contract.json",
+      "source_group": "energy",
+      "split": "dev"
+    },
+    {
+      "id": "energy-2",
+      "report": "energy-2.md",
+      "data": "energy.csv",
+      "contract": "energy.contract.json",
+      "source_group": "energy",
+      "split": "dev"
+    },
+    {
+      "id": "education-1",
+      "report": "education-1.md",
+      "data": "education.csv",
+      "contract": "education.contract.json",
+      "source_group": "education",
+      "split": "test"
+    },
+    {
+      "id": "education-2",
+      "report": "education-2.md",
+      "data": "education.csv",
+      "contract": "education.contract.json",
+      "source_group": "education",
+      "split": "test"
+    },
+    {
+      "id": "operations-1",
+      "report": "operations-1.md",
+      "data": "operations.csv",
+      "contract": "operations.contract.json",
+      "source_group": "operations",
+      "split": "test"
+    },
+    {
+      "id": "operations-2",
+      "report": "operations-2.md",
+      "data": "operations.csv",
+      "contract": "operations.contract.json",
+      "source_group": "operations",
+      "split": "test"
+    }
+  ],
+  "gold": "gold.draft.json",
+  "annotation_level": "ai_drafted_awaiting_human_review",
+  "author_visible_test": true,
+  "natural_ai_reports": 0,
+  "public_api_approved": false,
+  "files": {
+    "education-1.md": "5723f361f02a722be33ead6e2feefa63eb479946dafb48456febc5b9d432bb9a",
+    "education-2.md": "dcc7af6b7827702298d2a5140c173b38117341bd07a3e2e8ac3623182e24b0bf",
+    "education.contract.json": "2f4435dccf4811118c9730be16c982874f6a759492e761147aa2f7145fcbae9f",
+    "education.csv": "866a70f65aa819c13424d889b42c64f2ff9909226332863d0f75cc8645e3d5e9",
+    "energy-1.md": "bb003724ccacb7782671ac7ebc87f414a23a22fc90fa4ccf25a6353c2d010ad4",
+    "energy-2.md": "1858e661dc863513ff2015046cb018a4cd08577483feab2dbcfcc46ee9066f15",
+    "energy.contract.json": "ce91154282d177af7a9caad6b088a61863f1c1b4185de04dadc819454404be4f",
+    "energy.csv": "e63c983314e7d196c7358d30600e3dd1fd0b4e14c64280f6b25253d8b383b2fb",
+    "gold.draft.json": "29cdc9709fe7db9d8206984b72c3d46b155700b63f2ce2eea223f86efb00bc83",
+    "operations-1.md": "7b1894e480a532305152b30cd1e63154d710e4eef2d77491af6bbda3b8b49bee",
+    "operations-2.md": "44b3a2c9cd179c4669c736f454ca5d16e4f00fb0728d22ea951302476d065384",
+    "operations.contract.json": "22eb24ca00528a77a997d0bccad273fe326d2f74865267572be82550ffaedfea",
+    "operations.csv": "dbd2a26058b91928035ca46527fe2810bcb88d4e01fcbc172e97b771bf2a533e",
+    "sales-1.md": "ccbc199d0a4734dda906defb3503935668887d0292f25394a1762adad697776a",
+    "sales-2.md": "9b0f4bd928f378a5ce1a4438f71cf22030ee4e7c84ddbeb4f5822b19f90a83ec",
+    "sales.contract.json": "c86064627028482f9da593e1226e8781fb34b482d5482ea7c5cb9b886cd9c081",
+    "sales.csv": "e546cc5beaa00ddd8a5aeb9f6e7a9b76ff7665cb2e3739f4d82b62f330bb0694",
+    "service-1.md": "345431ab9ecbc20fd3bc551f75ac935d031d680c953c96f431bd7c38ec1b0a97",
+    "service-2.md": "92b6b18b874cba046f8c944bc8f9d9c72dc9442e7b5bdd04d788d5e41729a0ed",
+    "service.contract.json": "1c47f3080cac2fec8915167b5e2cdfdf77c25239c3a2ed6f44965c225b1b97f5",
+    "service.csv": "32e3686f17b77b82358d9d158f3f18c800a6bca53ca265518010ed0247b1cf2c"
+  }
+}

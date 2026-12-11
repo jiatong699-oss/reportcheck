@@ -1,0 +1,1 @@
+The northern area revenue in Q2 was 120.

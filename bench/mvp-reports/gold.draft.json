@@ -1,0 +1,1437 @@
+[
+  {
+    "label": "match",
+    "rationale": "CSV Q2 = 120.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "sales",
+    "target_id": "sales-01",
+    "report_id": "sales-1",
+    "span": {
+      "start": 54,
+      "end": 57
+    },
+    "literal": "120"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "CSV Q2 = 120, not 127.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "sales",
+    "target_id": "sales-02",
+    "report_id": "sales-1",
+    "span": {
+      "start": 83,
+      "end": 86
+    },
+    "literal": "127"
+  },
+  {
+    "label": "match",
+    "rationale": "120 - 100 = 20.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "sales",
+    "target_id": "sales-03",
+    "report_id": "sales-1",
+    "span": {
+      "start": 115,
+      "end": 117
+    },
+    "literal": "20"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "120 - 100 = 20.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "sales",
+    "target_id": "sales-04",
+    "report_id": "sales-1",
+    "span": {
+      "start": 160,
+      "end": 162
+    },
+    "literal": "27"
+  },
+  {
+    "label": "match",
+    "rationale": "(end - base) / base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "sales",
+    "target_id": "sales-05",
+    "report_id": "sales-1",
+    "span": {
+      "start": 197,
+      "end": 200
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "(end - base) / base = 1/5, not 3/25.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "sales",
+    "target_id": "sales-06",
+    "report_id": "sales-2",
+    "span": {
+      "start": 49,
+      "end": 52
+    },
+    "literal": "12%"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: northern area -> North; review this interpretation.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "sales",
+    "target_id": "sales-07",
+    "report_id": "sales-2",
+    "span": {
+      "start": 104,
+      "end": 107
+    },
+    "literal": "120"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "Proposed semantic reading: northern area -> North; Q2 = 120. Human review required.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "sales",
+    "target_id": "sales-08",
+    "report_id": "sales-2",
+    "span": {
+      "start": 145,
+      "end": 148
+    },
+    "literal": "127"
+  },
+  {
+    "label": "unresolved",
+    "rationale": "Two entities, no unique entity reference. Do not pick the row closest to 120.",
+    "resolution": null,
+    "review_status": "needs_human_review",
+    "semantics": null,
+    "source_group": "sales",
+    "target_id": "sales-09",
+    "report_id": "sales-2",
+    "span": {
+      "start": 168,
+      "end": 171
+    },
+    "literal": "120"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: northern area -> North; (end - base)/base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:North"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "sales",
+    "target_id": "sales-10",
+    "report_id": "sales-2",
+    "span": {
+      "start": 204,
+      "end": 207
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "match",
+    "rationale": "CSV Q2 = 240.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "service",
+    "target_id": "service-01",
+    "report_id": "service-1",
+    "span": {
+      "start": 53,
+      "end": 56
+    },
+    "literal": "240"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "CSV Q2 = 240, not 247.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "service",
+    "target_id": "service-02",
+    "report_id": "service-1",
+    "span": {
+      "start": 81,
+      "end": 84
+    },
+    "literal": "247"
+  },
+  {
+    "label": "match",
+    "rationale": "240 - 200 = 40.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "service",
+    "target_id": "service-03",
+    "report_id": "service-1",
+    "span": {
+      "start": 112,
+      "end": 114
+    },
+    "literal": "40"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "240 - 200 = 40.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "service",
+    "target_id": "service-04",
+    "report_id": "service-1",
+    "span": {
+      "start": 156,
+      "end": 158
+    },
+    "literal": "47"
+  },
+  {
+    "label": "match",
+    "rationale": "(end - base) / base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "service",
+    "target_id": "service-05",
+    "report_id": "service-1",
+    "span": {
+      "start": 192,
+      "end": 195
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "(end - base) / base = 1/5, not 3/25.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "service",
+    "target_id": "service-06",
+    "report_id": "service-2",
+    "span": {
+      "start": 48,
+      "end": 51
+    },
+    "literal": "12%"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: eastern area -> East; review this interpretation.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "service",
+    "target_id": "service-07",
+    "report_id": "service-2",
+    "span": {
+      "start": 102,
+      "end": 105
+    },
+    "literal": "240"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "Proposed semantic reading: eastern area -> East; Q2 = 240. Human review required.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "service",
+    "target_id": "service-08",
+    "report_id": "service-2",
+    "span": {
+      "start": 142,
+      "end": 145
+    },
+    "literal": "247"
+  },
+  {
+    "label": "unresolved",
+    "rationale": "Two entities, no unique entity reference. Do not pick the row closest to 120.",
+    "resolution": null,
+    "review_status": "needs_human_review",
+    "semantics": null,
+    "source_group": "service",
+    "target_id": "service-09",
+    "report_id": "service-2",
+    "span": {
+      "start": 165,
+      "end": 168
+    },
+    "literal": "120"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: eastern area -> East; (end - base)/base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:East"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "service",
+    "target_id": "service-10",
+    "report_id": "service-2",
+    "span": {
+      "start": 200,
+      "end": 203
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "match",
+    "rationale": "CSV Q2 = 480.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "energy",
+    "target_id": "energy-01",
+    "report_id": "energy-1",
+    "span": {
+      "start": 56,
+      "end": 59
+    },
+    "literal": "480"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "CSV Q2 = 480, not 487.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "energy",
+    "target_id": "energy-02",
+    "report_id": "energy-1",
+    "span": {
+      "start": 87,
+      "end": 90
+    },
+    "literal": "487"
+  },
+  {
+    "label": "match",
+    "rationale": "480 - 400 = 80.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "energy",
+    "target_id": "energy-03",
+    "report_id": "energy-1",
+    "span": {
+      "start": 121,
+      "end": 123
+    },
+    "literal": "80"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "480 - 400 = 80.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "energy",
+    "target_id": "energy-04",
+    "report_id": "energy-1",
+    "span": {
+      "start": 168,
+      "end": 170
+    },
+    "literal": "87"
+  },
+  {
+    "label": "match",
+    "rationale": "(end - base) / base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "energy",
+    "target_id": "energy-05",
+    "report_id": "energy-1",
+    "span": {
+      "start": 207,
+      "end": 210
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "(end - base) / base = 1/5, not 3/25.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "energy",
+    "target_id": "energy-06",
+    "report_id": "energy-2",
+    "span": {
+      "start": 51,
+      "end": 54
+    },
+    "literal": "12%"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: central area -> Central; review this interpretation.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "energy",
+    "target_id": "energy-07",
+    "report_id": "energy-2",
+    "span": {
+      "start": 105,
+      "end": 108
+    },
+    "literal": "480"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "Proposed semantic reading: central area -> Central; Q2 = 480. Human review required.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "energy",
+    "target_id": "energy-08",
+    "report_id": "energy-2",
+    "span": {
+      "start": 145,
+      "end": 148
+    },
+    "literal": "487"
+  },
+  {
+    "label": "unresolved",
+    "rationale": "Two entities, no unique entity reference. Do not pick the row closest to 120.",
+    "resolution": null,
+    "review_status": "needs_human_review",
+    "semantics": null,
+    "source_group": "energy",
+    "target_id": "energy-09",
+    "report_id": "energy-2",
+    "span": {
+      "start": 168,
+      "end": 171
+    },
+    "literal": "120"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: central area -> Central; (end - base)/base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:Central"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "energy",
+    "target_id": "energy-10",
+    "report_id": "energy-2",
+    "span": {
+      "start": 203,
+      "end": 206
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "match",
+    "rationale": "CSV Q2 = 600.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "education",
+    "target_id": "education-01",
+    "report_id": "education-1",
+    "span": {
+      "start": 53,
+      "end": 56
+    },
+    "literal": "600"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "CSV Q2 = 600, not 607.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "education",
+    "target_id": "education-02",
+    "report_id": "education-1",
+    "span": {
+      "start": 81,
+      "end": 84
+    },
+    "literal": "607"
+  },
+  {
+    "label": "match",
+    "rationale": "600 - 500 = 100.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "education",
+    "target_id": "education-03",
+    "report_id": "education-1",
+    "span": {
+      "start": 112,
+      "end": 115
+    },
+    "literal": "100"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "600 - 500 = 100.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "education",
+    "target_id": "education-04",
+    "report_id": "education-1",
+    "span": {
+      "start": 157,
+      "end": 160
+    },
+    "literal": "107"
+  },
+  {
+    "label": "match",
+    "rationale": "(end - base) / base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "education",
+    "target_id": "education-05",
+    "report_id": "education-1",
+    "span": {
+      "start": 194,
+      "end": 197
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "(end - base) / base = 1/5, not 3/25.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "education",
+    "target_id": "education-06",
+    "report_id": "education-2",
+    "span": {
+      "start": 48,
+      "end": 51
+    },
+    "literal": "12%"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: western area -> West; review this interpretation.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "education",
+    "target_id": "education-07",
+    "report_id": "education-2",
+    "span": {
+      "start": 102,
+      "end": 105
+    },
+    "literal": "600"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "Proposed semantic reading: western area -> West; Q2 = 600. Human review required.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "education",
+    "target_id": "education-08",
+    "report_id": "education-2",
+    "span": {
+      "start": 142,
+      "end": 145
+    },
+    "literal": "607"
+  },
+  {
+    "label": "unresolved",
+    "rationale": "Two entities, no unique entity reference. Do not pick the row closest to 120.",
+    "resolution": null,
+    "review_status": "needs_human_review",
+    "semantics": null,
+    "source_group": "education",
+    "target_id": "education-09",
+    "report_id": "education-2",
+    "span": {
+      "start": 165,
+      "end": 168
+    },
+    "literal": "120"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: western area -> West; (end - base)/base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:West"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "education",
+    "target_id": "education-10",
+    "report_id": "education-2",
+    "span": {
+      "start": 200,
+      "end": 203
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "match",
+    "rationale": "CSV Q2 = 1200.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "operations",
+    "target_id": "operations-01",
+    "report_id": "operations-1",
+    "span": {
+      "start": 54,
+      "end": 58
+    },
+    "literal": "1200"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "CSV Q2 = 1200, not 1207.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "operations",
+    "target_id": "operations-02",
+    "report_id": "operations-1",
+    "span": {
+      "start": 84,
+      "end": 88
+    },
+    "literal": "1207"
+  },
+  {
+    "label": "match",
+    "rationale": "1200 - 1000 = 200.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "operations",
+    "target_id": "operations-03",
+    "report_id": "operations-1",
+    "span": {
+      "start": 117,
+      "end": 120
+    },
+    "literal": "200"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "1200 - 1000 = 200.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "diff"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "diff",
+    "source_group": "operations",
+    "target_id": "operations-04",
+    "report_id": "operations-1",
+    "span": {
+      "start": 163,
+      "end": 166
+    },
+    "literal": "207"
+  },
+  {
+    "label": "match",
+    "rationale": "(end - base) / base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "operations",
+    "target_id": "operations-05",
+    "report_id": "operations-1",
+    "span": {
+      "start": 201,
+      "end": 204
+    },
+    "literal": "20%"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "(end - base) / base = 1/5, not 3/25.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "operations",
+    "target_id": "operations-06",
+    "report_id": "operations-2",
+    "span": {
+      "start": 49,
+      "end": 52
+    },
+    "literal": "12%"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: southern area -> South; review this interpretation.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "operations",
+    "target_id": "operations-07",
+    "report_id": "operations-2",
+    "span": {
+      "start": 104,
+      "end": 108
+    },
+    "literal": "1200"
+  },
+  {
+    "label": "mismatch",
+    "rationale": "Proposed semantic reading: southern area -> South; Q2 = 1200. Human review required.",
+    "resolution": {
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        },
+        {
+          "column": "col:quarter",
+          "equals": "val:Q2"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "value"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "value",
+    "source_group": "operations",
+    "target_id": "operations-08",
+    "report_id": "operations-2",
+    "span": {
+      "start": 146,
+      "end": 150
+    },
+    "literal": "1207"
+  },
+  {
+    "label": "unresolved",
+    "rationale": "Two entities, no unique entity reference. Do not pick the row closest to 120.",
+    "resolution": null,
+    "review_status": "needs_human_review",
+    "semantics": null,
+    "source_group": "operations",
+    "target_id": "operations-09",
+    "report_id": "operations-2",
+    "span": {
+      "start": 170,
+      "end": 173
+    },
+    "literal": "120"
+  },
+  {
+    "label": "match",
+    "rationale": "Proposed semantic reading: southern area -> South; (end - base)/base = 1/5.",
+    "resolution": {
+      "base": {
+        "column": "col:quarter",
+        "equals": "val:Q1"
+      },
+      "end": {
+        "column": "col:quarter",
+        "equals": "val:Q2"
+      },
+      "filters": [
+        {
+          "column": "col:region",
+          "equals": "val:South"
+        }
+      ],
+      "metric": "col:revenue",
+      "operation": "pct_change"
+    },
+    "review_status": "needs_human_review",
+    "semantics": "pct_change",
+    "source_group": "operations",
+    "target_id": "operations-10",
+    "report_id": "operations-2",
+    "span": {
+      "start": 206,
+      "end": 209
+    },
+    "literal": "20%"
+  }
+]

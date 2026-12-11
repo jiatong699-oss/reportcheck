@@ -1,0 +1,7 @@
+region,quarter,revenue_usd,orders
+Central,Q1,400000,1250
+Central,Q2,480000,1410
+Coastal,Q1,80000,610
+Coastal,Q2,110000,720
+Mountain,Q1,150000,530
+Mountain,Q2,141000,505

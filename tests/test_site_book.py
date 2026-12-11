@@ -1,0 +1,275 @@
+"""A report checked against every table of a workbook (site/engine-py/rcbook.py). The workbook is made up, the model is
+scripted, and nothing goes over the network: figures are hidden from the model, planted errors are found, and a wrong
+reading alone never makes a number a mismatch."""
+
+import json
+import re
+import sys
+from pathlib import Path
+from unittest import TestCase
+
+ROOT = Path(__file__).resolve().parents[1]
+for path in (ROOT / 'tools', ROOT / 'site' / 'engine-py'):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+import rcbook  # noqa: E402
+import rcweb  # noqa: E402
+
+# 120 repairs: 80 paid, 25 under warranty, 15 refused. 30 returns: 21 resold, 9 scrapped.
+REPAIRS = [
+    [
+        f'R-{1000 + i}',
+        f'2026-0{1 + i % 3}-{1 + i % 28:02d}',
+        ['North', 'South'][i % 2],
+        'paid' if i < 80 else 'warranty' if i < 105 else 'refused',
+        '2' if i < 10 else '1',
+        '45.50' if i < 80 else '0',
+        f'customer note {i}',
+    ]
+    for i in range(120)
+]
+RETURNS = [[f'B-{i}', 'resold' if i < 21 else 'scrapped', '1'] for i in range(30)]
+TABLES = [
+    {'name': 'Repairs', 'headers': ['Order', 'Date', 'Shop', 'Outcome', 'Parts', 'Fee', 'Note'], 'rows': REPAIRS},
+    {'name': 'Returns', 'headers': ['Box', 'Fate', 'Units'], 'rows': RETURNS},
+]
+REPORT = (
+    'Workshop year 2026\n\nThe workshop handled 120 repairs and used 130 parts. Paid repairs brought in $3,640.00.\n\n'
+    'Returns reached 30 boxes, and 70% of them were resold. In total 24 items left the books, refused repairs and scrapped returns.\n'
+)
+
+
+def term(table, function, column='', sign='plus', **filters):
+    return {
+        'sign': sign,
+        'table': table,
+        'function': function,
+        'column': column,
+        'filters': [{'column': c, 'values': v if isinstance(v, list) else [v]} for c, v in filters.items()],
+    }
+
+
+RIGHT = {
+    '120': ([term('Repairs', 'count')], []),
+    '130': ([term('Repairs', 'sum', 'Parts')], []),
+    '$3,640.00': ([term('Repairs', 'sum', 'Fee', Outcome='paid')], []),
+    '70%': ([term('Returns', 'count', Fate='resold')], [term('Returns', 'count')]),
+    '24': ([term('Repairs', 'count', Outcome='refused'), term('Returns', 'sum', 'Units', Fate='scrapped')], []),
+}
+
+
+class BookTests(TestCase):
+    def start(self, report=REPORT):
+        self.report = report
+        self.result = rcweb.book_start(report.encode())
+        self.ids = {c['literal']: c['claim_id'] for c in json.loads(self.result)['claims']}
+
+    def step(self, literals, answers, spans=(), tables=TABLES):
+        out = json.loads(
+            rcweb.book_next(
+                self.report.encode(),
+                self.result,
+                json.dumps(tables),
+                json.dumps([self.ids[x] for x in literals]),
+                json.dumps(list(spans)),
+                json.dumps(answers),
+            )
+        )
+        self.assertIn('ok', out, out)
+        return out['ok']
+
+    def reply(self, mapping, kind='amount'):
+        return {
+            'numbers': [
+                {'id': self.ids[lit], 'reading': f'what {lit} is', 'kind': kind, 'add': add, 'divide_by': by}
+                for lit, (add, by) in mapping.items()
+            ]
+        }
+
+    def verdict(self, done, literal):
+        f = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids[literal])
+        return f['verdict'], f['reason_code']
+
+    def test_no_number_is_judged_before_the_check(self):
+        self.start()
+        result = json.loads(self.result)
+        self.assertEqual({(f['verdict'], f['reason_code']) for f in result['findings']}, {('unresolved', 'book_pending')})
+        self.assertEqual(result['summary']['unresolved'], len(result['claims']))
+        self.assertLessEqual(set(RIGHT), set(self.ids))
+
+    def test_right_readings_match_in_one_call(self):
+        self.start()
+        done = self.step(RIGHT, [self.reply(RIGHT)])
+        self.assertTrue(done['done'])
+        self.assertEqual(done['calls'], 1)
+        for literal in RIGHT:
+            self.assertEqual(self.verdict(done, literal), ('match', 'consistent'), literal)
+        self.assertEqual(done['result']['summary']['match'], 5)
+        work = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])['book']
+        self.assertEqual(
+            [(t['table'], t['value']['numerator'], len(t['rows'])) for t in work['add']], [('Repairs', '15', 15), ('Returns', '9', 9)]
+        )
+
+    def test_every_planted_error_is_found_after_a_second_reading(self):
+        for literal, wrong in {'120': '121', '130': '113', '$3,640.00': '$3,460.00', '70%': '71%', '24': '42'}.items():
+            with self.subTest(literal=literal):
+                self.start(REPORT.replace(literal, wrong, 1))
+                reply = self.reply({wrong: RIGHT[literal]})
+                second = self.step([wrong], [reply])
+                self.assertIn('request', second)
+                done = self.step([wrong], [reply, reply])
+                self.assertEqual((done['calls'], self.verdict(done, wrong)), (2, ('mismatch', 'value_differs')))
+
+    def test_one_wrong_reading_does_not_make_a_mismatch(self):
+        self.start()
+        wrong = self.reply({'24': ([term('Repairs', 'count', Outcome='refused')], [])})
+        done = self.step(['24'], [wrong, self.reply({'24': RIGHT['24']})])
+        self.assertEqual(self.verdict(done, '24'), ('unresolved', 'book_unclear'))
+        work = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])['book']
+        self.assertEqual(work['other']['value'], {'numerator': '24', 'denominator': '1'})
+        gone = self.step(['24'], [wrong, {'numbers': [{'id': self.ids['24'], 'missing': 'not in the tables'}]}])
+        self.assertEqual(self.verdict(gone, '24'), ('unresolved', 'book_unclear'))
+
+    def test_the_second_request_does_not_mention_the_first(self):
+        self.start(REPORT.replace('120', '121', 1))
+        first = json.loads(self.step(['121'], [])['request'])
+        second = json.loads(self.step(['121'], [self.reply({'121': RIGHT['120']})])['request'])
+        a, b = (json.loads(x['messages'][0]['content']) for x in (first, second))
+        self.assertEqual(b['history'], [])
+        self.assertEqual(set(a), set(b))
+        self.assertNotEqual(first, second)
+
+    def test_no_figure_of_the_report_reaches_the_model(self):
+        self.start()
+        spans = [{'start': REPORT.index('2026'), 'end': REPORT.index('2026') + 4}]
+        body = json.loads(self.step(RIGHT, [], spans)['request'])
+        payload = json.loads(body['messages'][0]['content'])
+        self.assertEqual(body['system'], rcbook.BOOK_SYSTEM)
+        shown = re.sub('⟦[^⟧]*⟧', '', payload['report'])
+        self.assertEqual(re.findall(r'\d+', shown), ['2026'])
+        self.assertIn(f"handled ⟦{self.ids['120']}⟧ repairs", payload['report'])
+        self.assertIn(f"⟦{self.ids['70%']}⟧%", payload['report'])
+        self.assertIn('reached ⟦#⟧ boxes', payload['report'])
+
+    def test_rows_and_free_text_stay_on_the_page(self):
+        self.start()
+        request = self.step(RIGHT, [])['request']
+        for private in ('R-1000', 'customer note', 'B-3', '45.50'):
+            self.assertNotIn(private, request)
+        tables = json.loads(json.loads(request)['messages'][0]['content'])['tables']
+        columns = {c['name']: c for c in tables[0]['columns']}
+        self.assertEqual(columns['Outcome']['values'], ['paid', 'warranty', 'refused'])
+        self.assertEqual((columns['Date']['type'], columns['Date']['from']), ('date', '2026-01-01'))
+        self.assertEqual(columns['Note'], {'name': 'Note', 'type': 'text', 'other_values': True})
+
+    def test_names_with_digits_stay_readable_and_money_does_not(self):
+        text = 'Model kb7tr and SKU-10293 in Q2: USD512.40 for 45 units.'
+        hidden = rcbook.hide_figures(
+            text, [{'claim_id': 'c1', 'location': {'start': text.index('45'), 'end': text.index('45') + 2}}], ['c1'], []
+        )
+        self.assertEqual(hidden, 'Model kb7tr and SKU-10293 in Q2: USD⟦#⟧ for ⟦c1⟧ units.')
+
+    def test_an_impossible_calculation_is_sent_back_once(self):
+        self.start()
+        cases = [
+            (term('Sales', 'count'), 'unknown_table:Sales'),
+            (term('Repairs', 'sum', 'Cost'), 'unknown_column:Cost'),
+            (term('Repairs', 'count', Outcome='lost'), 'unknown_value:lost'),
+            (term('Repairs', 'sum', 'Shop'), 'not_a_number_column:Shop'),
+        ]
+        for bad, error in cases:
+            with self.subTest(error=error):
+                first = self.reply({'120': ([bad], []), '130': RIGHT['130']})
+                retry = self.step(['120', '130'], [first])
+                payload = json.loads(json.loads(retry['request'])['messages'][0]['content'])
+                self.assertEqual(payload['numbers'], [self.ids['120']])
+                self.assertEqual(payload['history'][0]['result']['errors'], [{'id': self.ids['120'], 'error': error}])
+                done = self.step(['120', '130'], [first, self.reply({'120': RIGHT['120']})])
+                self.assertEqual(
+                    (done['calls'], self.verdict(done, '120'), self.verdict(done, '130')),
+                    (2, ('match', 'consistent'), ('match', 'consistent')),
+                )
+                still = self.step(['120', '130'], [first, first])
+                self.assertEqual(
+                    (self.verdict(still, '120'), self.verdict(still, '130')), (('unresolved', 'book_failed'), ('match', 'consistent'))
+                )
+
+    def test_a_percentage_needs_something_to_divide_by(self):
+        self.start()
+        retry = self.step(['70%'], [self.reply({'70%': ([term('Returns', 'count', Fate='resold')], [])})])
+        self.assertIn('a_percentage_needs_divide_by', retry['request'])
+
+    def test_a_number_the_tables_do_not_hold_stays_open_with_the_reason(self):
+        self.start()
+        done = self.step(['24'], [{'numbers': [{'id': self.ids['24'], 'missing': 'No table lists ⟦c9⟧ write-offs.'}]}])
+        finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])
+        self.assertEqual(
+            (finding['verdict'], finding['reason_code'], finding['book']),
+            ('unresolved', 'book_missing', {'missing': 'No table lists write-offs.'}),
+        )
+
+    def test_totals_shares_and_averages_are_included(self):
+        self.start('In total 24 items left. The average fee was about $30.33, twice as high. Nearly 50 boxes in total.\n')
+        claims = {c['literal']: c for c in json.loads(self.result)['claims']}
+        self.assertEqual(set(claims), {'24', '$30.33'})
+        self.assertEqual((claims['$30.33']['approximation'], claims['24']['approximation']), ('approx', 'none'))
+        self.start('本年退货处理情况说明，数量单位为件。\n\n退货合计\t30\t其中可以重新销售的 21件\n')
+        self.assertEqual(list(self.ids), ['30', '21'])
+        average = ([term('Repairs', 'sum', 'Fee')], [term('Repairs', 'count')])
+        self.start('The average fee was $30.33.')
+        self.assertEqual(self.verdict(self.step(['$30.33'], [self.reply({'$30.33': average})]), '$30.33'), ('match', 'consistent'))
+
+    def test_a_number_in_a_range_is_not_asked_about(self):
+        self.start('Between 20 to 30 repairs a week.')
+        blocked = [c for c in json.loads(self.result)['claims'] if c['parse_reason']]
+        self.assertTrue(blocked)
+        done = self.step([blocked[0]['literal']], [])
+        self.assertEqual(
+            (done['done'], done['calls'], self.verdict(done, blocked[0]['literal'])), (True, 0, ('unresolved', blocked[0]['parse_reason']))
+        )
+
+    def test_a_decrease_written_without_its_sign(self):
+        self.start('Repairs fell by 40 from January to February. ')
+        change = ([term('Repairs', 'count', Outcome='warranty'), term('Repairs', 'count', sign='minus', Outcome='paid')], [])
+        tables = [{**TABLES[0], 'rows': REPAIRS[:105]}]
+        literal = next(iter(self.ids))
+        done = self.step([literal], [self.reply({literal: change}, kind='change')] * 2, tables=tables)
+        finding = done['result']['findings'][0]
+        self.assertEqual((literal, finding['expected']['exact']['numerator'], finding['verdict']), ('40', '-55', 'mismatch'))
+        self.start('Repairs fell by 55 from January to February. ')
+        done = self.step(['55'], [self.reply({'55': change}, kind='change')], tables=tables)
+        self.assertEqual(self.verdict(done, '55'), ('match', 'consistent'))
+
+    def test_date_ranges(self):
+        env = self.env()
+        count = {**term('Repairs', 'count'), 'filters': [{'column': 'Date', 'from': '2026-01-01', 'to': '2026-01-31'}]}
+        self.assertEqual(env._term(count)[1], sum(r[1].startswith('2026-01') for r in REPAIRS))
+
+    def env(self, tables=TABLES, report=REPORT):
+        self.start(report)
+        return rcbook.BookEnv(report, json.loads(self.result), tables, list(self.ids.values()))
+
+    def test_a_large_workbook_fits_the_relay(self):
+        wide = [
+            {
+                'name': f'Table {k}',
+                'headers': [f'Column number {i} of table {k}' for i in range(20)],
+                'rows': [[f'category {(i + r) % 12} of column {i} in table {k}' for i in range(20)] for r in range(60)],
+            }
+            for k in range(8)
+        ]
+        report = REPORT + '\n\n' + 'Another sentence about the workshop and its customers, without any figure.\n' * 1500
+        env = self.env(wide, report)
+        body = rcbook.book_body(env.payload(env.ids, [], 3))
+        self.assertLessEqual(len(body) + rcbook.RETRY_ROOM, rcbook.BODY_CHARS)
+        self.assertTrue(all(f'⟦{i}⟧' in env.text for i in env.ids))
+
+    def test_questions_see_the_calculation(self):
+        self.start()
+        done = self.step(['24'], [self.reply({'24': RIGHT['24']})])
+        import rcqa
+
+        env = rcqa.ReportEnv({'rows': []}, {'columns': []}, done['result'], self.ids['24'], 'Where does 24 come from?', REPORT)
+        evidence = env.evidence(self.ids['24'])
+        self.assertEqual([(t['table'], t['rows']) for t in evidence['added']], [('Repairs', 15), ('Returns', 9)])
+        self.assertEqual(evidence['verdict'], 'match')

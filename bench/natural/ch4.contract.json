@@ -1,0 +1,62 @@
+{
+  "columns": [
+    {
+      "aliases": [
+        "series"
+      ],
+      "column_id": "col:series",
+      "confirmed": true,
+      "name": "series",
+      "role": "entity"
+    },
+    {
+      "aliases": [
+        "year"
+      ],
+      "column_id": "col:year",
+      "confirmed": true,
+      "name": "year",
+      "order": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024"
+      ],
+      "role": "time"
+    },
+    {
+      "aliases": [
+        "concentration",
+        "methane"
+      ],
+      "approx_trailing_zero_policy": "unresolved",
+      "column_id": "col:concentration",
+      "confirmed": true,
+      "input_scale": "1",
+      "missing_values": [
+        ""
+      ],
+      "name": "concentration",
+      "rate_change_interpretation": "require_confirmation",
+      "role": "metric",
+      "rounding_convention": "midpoint_compatible",
+      "semantic_type": "amount",
+      "unit": "ppb",
+      "value_basis": "stored_value"
+    }
+  ],
+  "confirmation": {
+    "content_sha256": "8ba6a9f1932d863281b6ac77db21c48a7f6ceb29eb7669bbc59f645aa7c5da56",
+    "explicit": true,
+    "method": "reviewed_contract"
+  },
+  "dataset_sha256": "f569361e27485da1e860c05d8e7ef2194f00a6944673b7d50f273b41d5961423",
+  "schema_version": "contract-v1",
+  "status": "confirmed"
+}

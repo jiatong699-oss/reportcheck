@@ -134,6 +134,8 @@ export type Check = {
   /** The tables of a workbook, when the report is checked against all of them. `csv` then holds one of them, for questions. */
   book?: BookTable[];
   bookTable?: string;
+  /** The version of the workbook check that produced the result. */
+  bookVersion?: number;
 };
 
 export type BookTable = { name: string; headers: string[]; rows: string[][] };

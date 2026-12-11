@@ -11,6 +11,10 @@ import { noiseIds, spansOf } from './lib/noise';
 import records from './sample-agent-records.json';
 import { useLang } from './i18n';
 
+/** Raise this when the workbook check gets better: numbers an older version left open are checked again on opening. */
+const BOOK_VERSION = 2;
+const BOOK_OPEN = ['book_missing', 'book_failed', 'book_unclear'];
+
 export type AgentStep = { action: any; result?: any };
 /** end: submitted, unresolved or call_limit from the agent. */
 export type Episode = {
@@ -270,7 +274,9 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
 
   /** The key numbers against every table of the workbook, in one go; the result is saved with the report. */
   const checkBook = async (check: Check, key: string) => {
-    const open = new Set(check.result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
+    const outdated = check.bookVersion !== BOOK_VERSION;
+    const unsettled = (code: string) => code === 'book_pending' || (outdated && BOOK_OPEN.includes(code));
+    const open = new Set(check.result.findings.filter((f) => unsettled(f.reason_code)).map((f) => f.claim_id));
     const ids = (check.summary?.key ?? []).map((k) => k.id).filter((id) => open.has(id));
     if (!ids.length || busy.current) return;
     busy.current = true;
@@ -294,7 +300,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
         });
         if (r.error) throw new Error(r.error);
         if (r.ok.done) {
-          const saved: Check = { ...check, result: r.ok.result as Result };
+          const saved: Check = { ...check, result: r.ok.result as Result, bookVersion: BOOK_VERSION };
           await saveCheck(saved);
           onSaved(saved);
           return;

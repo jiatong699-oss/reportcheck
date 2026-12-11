@@ -41,7 +41,7 @@ export function BookEvidence({ item, running, open }: { item: Item; running: boo
   const t = useT();
   const { lang } = useLang();
   const work = item.finding.book;
-  if (item.finding.reason_code === 'book_pending') {
+  if (item.finding.reason_code === 'book_pending' || (running && item.verdict === 'unresolved')) {
     return (
       <div className="agent-box">
         <div className="agent-box-head">

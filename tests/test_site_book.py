@@ -127,7 +127,9 @@ class BookTests(TestCase):
         self.assertEqual(self.verdict(done, '24'), ('unresolved', 'book_unclear'))
         work = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])['book']
         self.assertEqual(work['other']['value'], {'numerator': '24', 'denominator': '1'})
-        gone = self.step(['24'], [wrong, {'numbers': [{'id': self.ids['24'], 'missing': 'not in the tables'}]}])
+        gone = self.step(
+            ['24'], [wrong, {'numbers': [{'id': self.ids['24'], 'reading': 'items written off', 'missing': 'not in the tables'}]}]
+        )
         self.assertEqual(self.verdict(gone, '24'), ('unresolved', 'book_unclear'))
 
     def test_the_second_request_does_not_mention_the_first(self):
@@ -150,6 +152,14 @@ class BookTests(TestCase):
         self.assertIn(f"handled ⟦{self.ids['120']}⟧ repairs", payload['report'])
         self.assertIn(f"⟦{self.ids['70%']}⟧%", payload['report'])
         self.assertIn('reached ⟦#⟧ boxes', payload['report'])
+
+    def test_the_answer_starts_with_what_the_number_measures(self):
+        self.start()
+        body = json.loads(self.step(RIGHT, [])['request'])
+        branches = body['output_config']['format']['schema']['properties']['numbers']['items']['anyOf']
+        self.assertEqual(
+            [list(b['properties']) for b in branches], [['id', 'reading', 'kind', 'add', 'divide_by'], ['id', 'reading', 'missing']]
+        )
 
     def test_rows_and_free_text_stay_on_the_page(self):
         self.start()
@@ -201,7 +211,12 @@ class BookTests(TestCase):
 
     def test_a_number_the_tables_do_not_hold_stays_open_with_the_reason(self):
         self.start()
-        done = self.step(['24'], [{'numbers': [{'id': self.ids['24'], 'missing': 'No table lists ⟦c9⟧ write-offs.'}]}])
+        gave_up = {'numbers': [{'id': self.ids['24'], 'reading': 'items written off', 'missing': 'No table lists ⟦c9⟧ write-offs.'}]}
+        again = json.loads(json.loads(self.step(['24'], [gave_up])['request'])['messages'][0]['content'])
+        self.assertEqual(again['history'][0]['result']['errors'], [{'id': self.ids['24'], 'error': 'reconsider'}])
+        found = self.step(['24'], [gave_up, self.reply({'24': RIGHT['24']})])
+        self.assertEqual((found['calls'], self.verdict(found, '24')), (2, ('match', 'consistent')))
+        done = self.step(['24'], [gave_up, gave_up])
         finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])
         self.assertEqual(
             (finding['verdict'], finding['reason_code'], finding['book']),

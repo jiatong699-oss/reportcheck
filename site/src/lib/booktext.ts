@@ -65,8 +65,8 @@ export function bookReason(
     };
   if (code === 'book_missing')
     return {
-      short: L(lang, 'Not in the tables', '表格里没有'),
-      headline: L(lang, 'The tables of the workbook do not give this number.', '工作簿的表格里算不出这个数字。'),
+      short: L(lang, 'No calculation found', '没找到算法'),
+      headline: L(lang, 'No way to calculate this number from the workbook was found.', '没找到用工作簿算出这个数字的方法。'),
       detail: work?.missing || null,
     };
   if (code === 'book_unclear')

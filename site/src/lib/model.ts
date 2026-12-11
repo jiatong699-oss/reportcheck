@@ -117,7 +117,7 @@ export function buildModel(check: Check, lang: Lang): Model {
   const key = check.book && new Set(check.summary?.key.map((k) => k.id) ?? []);
   const items: Item[] = view.claims
     .filter((v) => !noise.has(v.claim.claim_id) && (!key || key.has(v.claim.claim_id)))
-    .map((v) => {
+    .map((v, index) => {
       const res = v.finding.resolution;
       const metric = columns.find((c) => c.column_id === res?.metric);
       const sel = v.finding.steps.filter((s) => s.op === 'select');
@@ -149,7 +149,7 @@ export function buildModel(check: Check, lang: Lang): Model {
         v.verdict === 'unresolved'
           ? (v.detail ?? v.headline)
           : [precisionNote(v, lang), v.finding.book && v.verdict === 'mismatch' ? v.detail : ''].filter(Boolean).join(' ');
-      return { ...v, short: shortTitle(v, lang), note, formulaText, line, cellRefs };
+      return { ...v, index, short: shortTitle(v, lang), note, formulaText, line, cellRefs };
     });
   const metrics = columns.filter((c) => c.role === 'metric');
   const unitSummary = metrics

@@ -510,8 +510,6 @@ details.agent-box > summary::-webkit-details-marker {
   align-items: center;
 }
 
-
-
 /* ---------- Reading another encoding or worksheet ---------- */
 .input-file .file-option {
   display: inline-flex;

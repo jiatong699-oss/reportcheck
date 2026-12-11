@@ -95,6 +95,7 @@ function reasonText(lang: Lang, f: Finding, claim: Claim, cols: Column[], table:
     ],
     unit_scale_unknown: ["The column's unit or scale hasn't been confirmed.", '这一列的单位或倍数还没有确认。'],
     empty_selection: ['No row in the data matches this description.', '数据里没有符合这个描述的行。'],
+    missing_value: ['The cell this needs is empty in the data.', '需要用到的单元格在数据里是空的。'],
     non_unique_selection: ['Several rows match this description, so the value is not unique.', '有多行符合这个描述，取值不唯一。'],
     zero_base: ['Growth from a starting value of zero is not defined.', '起始值为 0，增长率没有定义。'],
     negative_base: ['Growth from a negative starting value is ambiguous.', '起始值为负数，增长率有歧义。'],

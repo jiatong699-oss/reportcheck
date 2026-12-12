@@ -203,7 +203,7 @@ class WorkbookQuestionTests(TestCase):
         self.assertEqual((out['verdict'], out['reading']), ('match', 'paid fees'))
         term = out['add'][0]
         self.assertEqual((term['table'], term['column'], term['rows_used']), ('Repairs', 'Fee', 80))
-        self.assertEqual([r['row'] for r in term['first_rows']], [1, 2, 3, 4, 5])
+        self.assertEqual([r['row'] for r in term['first_rows']], list(range(1, rcqa.SHOWN_ROWS + 1)))
 
     def test_any_number_can_be_worked_out_from_the_tables(self):
         env = self.env()

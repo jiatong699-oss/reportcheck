@@ -33,6 +33,7 @@ class SummaryTests(TestCase):
         return {
             'headline': headline,
             'points': list(points),
+            'columns': [],
             'key': key if key is not None else [{'id': self.claims['12%'], 'why': 'Central growth'}],
         }
 
@@ -71,9 +72,9 @@ class SummaryTests(TestCase):
 
     def test_dates_written_as_in_the_report_are_allowed(self):
         env = rcsum.SummaryEnv('退货 2025-04-01~2026-03-31，共 1,250 件，占 76%。', {'claims': []}, [])
-        summary, unknown = env.check({'headline': '2025-04-01 至 2026-03-31 退货 1250 件', 'points': ['占 76%'], 'key': []})
+        summary, unknown = env.check({'headline': '2025-04-01 至 2026-03-31 退货 1250 件', 'points': ['占 76%'], 'columns': [], 'key': []})
         self.assertEqual(unknown, [])
-        self.assertEqual(env.check({'headline': '退货 1,251 件', 'points': [], 'key': []})[1], ['1251'])
+        self.assertEqual(env.check({'headline': '退货 1,251 件', 'points': [], 'columns': [], 'key': []})[1], ['1251'])
 
     def test_a_long_report_is_cut_to_fit_the_relay(self):
         text = '第一季度退货 1,250 件，其中可售 950 件，次品 180 件，占比 76%。' * 3000
@@ -94,3 +95,34 @@ class ShippedTests(TestCase):
         script = (ROOT / 'site/scripts/prepare-engine.mjs').read_text('utf-8')
         for module in sorted((ROOT / 'site/engine-py').glob('*.py')):
             self.assertIn(f"'{module.name}'", script, f'{module.name} is not copied by prepare-engine.mjs')
+
+
+class TableSummaryTests(TestCase):
+    TEXT = '月份\t票数\t运费合计\n\n2026-11\t42\t18,350\n\n2026-12\t37\t16,020\n'
+    TABLES = [{'name': '发货明细', 'columns': ['运单号', '发货日期', '运费']}]
+
+    def test_a_table_report_gets_its_columns_explained_from_the_data_tables(self):
+        result = json.loads(rcweb.book_start(self.TEXT.encode()))
+        ids = [c['claim_id'] for c in result['claims']]
+        first = json.loads(rcweb.summary_next(self.TEXT.encode(), json.dumps(result), json.dumps(ids), '[]', json.dumps(self.TABLES)))
+        payload = json.loads(json.loads(first['ok']['request'])['messages'][0]['content'])
+        self.assertEqual(payload['data_tables'], self.TABLES)
+        self.assertNotIn('18,350', json.dumps(payload['data_tables'], ensure_ascii=False))
+        reply = {
+            'headline': '每月发货票数和运费合计',
+            'points': ['11 月 42 票'],
+            'columns': [{'name': '运费合计', 'meaning': '当月所有运单的运费相加，来自「发货明细」的运费列'}],
+            'key': [],
+        }
+        done = json.loads(
+            rcweb.summary_next(self.TEXT.encode(), json.dumps(result), json.dumps(ids), json.dumps([reply]), json.dumps(self.TABLES))
+        )
+        self.assertEqual(done['ok']['summary']['columns'], reply['columns'])
+
+    def test_a_column_meaning_may_not_invent_a_number(self):
+        env = rcsum.SummaryEnv(self.TEXT, {'claims': []}, [])
+        _, unknown = env.check({'headline': 'x', 'points': [], 'columns': [{'name': '运费合计', 'meaning': '约 99 票的运费'}], 'key': []})
+        self.assertEqual(unknown, ['99'])
+        self.assertEqual(
+            env.clean({'headline': 'x', 'points': [], 'columns': [{'name': 'a', 'meaning': '约 99 票'}], 'key': []})['columns'], []
+        )

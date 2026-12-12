@@ -185,6 +185,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
             result: JSON.stringify(check.result),
             ids: JSON.stringify(ids),
             answers: JSON.stringify(given),
+            tables: JSON.stringify((check.book ?? []).map((x) => ({ name: x.name, columns: x.headers }))),
           }),
         (body) => callClaude(body, key, TIMEOUT.whole),
         answers,

@@ -3,7 +3,7 @@ import { useAgent } from '../agent';
 import { warmEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
 import { errorText } from '../lib/errors';
-import { isDataFile, type Materials, NO_FILES, readDataFile, readReportFile, withData } from '../lib/materials';
+import { readDropped } from '../lib/materials';
 import { buildModel, type Model } from '../lib/model';
 import { sampleCheck, SAMPLES } from '../lib/store';
 import { type Props } from './shared';
@@ -46,11 +46,7 @@ export function HomeView(p: Props) {
     if (!files?.length) return;
     setErr(null);
     try {
-      let mat: Materials = NO_FILES;
-      for (const f of Array.from(files)) {
-        if (await isDataFile(f)) mat = withData(mat, await readDataFile(f));
-        else mat = { ...mat, ...(await readReportFile(f)) };
-      }
+      const mat = await readDropped(Array.from(files));
       p.setMaterials({ ...mat, sampleId: undefined, base: undefined, rows: undefined });
       warmEngine();
       p.go('start');

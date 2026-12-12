@@ -81,8 +81,10 @@ ctx.onmessage = async (e: MessageEvent<Msg>) => {
         e.data.question,
         e.data.answers,
         e.data.others ?? '[]',
+        e.data.tables ?? '[]',
       );
-    else if (op === 'summary_next') out = rcweb.summary_next(e.data.report, e.data.result, e.data.ids, e.data.answers);
+    else if (op === 'summary_next')
+      out = rcweb.summary_next(e.data.report, e.data.result, e.data.ids, e.data.answers, e.data.tables ?? '[]');
     else if (op === 'book_start') out = rcweb.book_start(e.data.report);
     else if (op === 'book_next')
       out = rcweb.book_next(e.data.report, e.data.result, e.data.tables, e.data.ids, e.data.spans, e.data.answers);

@@ -142,7 +142,13 @@ export type Check = {
 
 export type BookTable = { name: string; headers: string[]; rows: string[][] };
 
-export type Summary = { headline: string; points: string[]; key: { id: string; why: string }[] };
+export type Summary = {
+  headline: string;
+  points: string[];
+  /** What each column of a table report means (older summaries have none). */
+  columns?: { name: string; meaning: string }[];
+  key: { id: string; why: string }[];
+};
 
 export type Sample = {
   id: string;

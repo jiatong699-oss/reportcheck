@@ -166,6 +166,9 @@ export function BookSource({
           <table className="source-table">
             <thead>
               <tr>
+                <th scope="col" className="num row-no">
+                  {t('Row', '行')}
+                </th>
                 {table.headers.map((h, c) => (
                   <th key={h} scope="col" className={[numeric[c] ? 'num' : '', c === used ? 'used' : ''].join(' ').trim() || undefined}>
                     {h}
@@ -176,6 +179,7 @@ export function BookSource({
             <tbody>
               {rows.slice(0, ROWS_SHOWN).map((r) => (
                 <tr key={r}>
+                  <td className="num row-no">{r + 1}</td>
                   {table.rows[r].map((v, c) => (
                     <td key={c} className={[numeric[c] ? 'num' : '', c === used ? 'used' : ''].join(' ').trim() || undefined}>
                       {numeric[c] ? formatRaw(v) : v}

@@ -31,6 +31,12 @@ export function PlanView() {
               '含多张工作表的 Excel 可以整本使用：总览那张表当报告，其中的重点数字会和其他工作表里的数据核对，需要时自动加总。',
             )}
           </p>
+          <p>
+            {t(
+              'A table made from raw data, such as a monthly summary, can be checked against that data: choose the table as the report and the raw data as the data. The summary explains what each column means, and you can ask what any number is made of.',
+              '用原始数据做出来的表，比如每月汇总，可以和原始数据核对：表格放在报告一栏，原始数据放在数据一栏。摘要会解释每一列的意思，还可以问任意一个数字由哪几部分组成。',
+            )}
+          </p>
           <h2>{t('How do I see the source?', '怎样查看来源？')}</h2>
           <p>
             {t(

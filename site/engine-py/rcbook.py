@@ -270,6 +270,57 @@ def _near(text, ids, around):
     return '\n'.join(kept)
 
 
+def rows_where(table, filters):
+    """Indexes of the rows of a table that pass every filter."""
+    kept = range(len(table.rows))
+    for f in filters:
+        if f['column'] not in table.headers:
+            raise CheckError('unknown_column:' + f['column'])
+        i = table.headers.index(f['column'])
+        if 'values' in f:
+            have = {r[i].strip() for r in table.rows}
+            wanted = {v.strip() for v in f['values']}
+            unknown = sorted(wanted - have)
+            if unknown or not wanted:
+                raise CheckError('unknown_value:' + (unknown[0] if unknown else f['column']))
+            kept = [k for k in kept if table.rows[k][i].strip() in wanted]
+        else:
+            if table.kinds[f['column']] != 'date' or not (_DATE.fullmatch(f['from']) and _DATE.fullmatch(f['to'])):
+                raise CheckError('not_a_date_range:' + f['column'])
+            kept = [k for k in kept if not _blank(table.rows[k][i]) and f['from'] <= table.rows[k][i].strip()[:10] <= f['to']]
+    return list(kept)
+
+
+def take(tables, term):
+    """One term on a set of tables: (the term with its rows and value, the value, whether the column holds percentages)."""
+    table = tables.get(term['table'])
+    if table is None:
+        raise CheckError('unknown_table:' + term['table'])
+    rows = rows_where(table, term['filters'])
+    if not rows:
+        raise CheckError('no_rows')
+    percent = False
+    if term['function'] == 'count':
+        value = Fraction(len(rows))
+    else:
+        if term['column'] not in table.headers:
+            raise CheckError('unknown_column:' + term['column'])
+        i = table.headers.index(term['column'])
+        cells = [table.rows[k][i].strip() for k in rows if not _blank(table.rows[k][i])]
+        if term['function'] == 'distinct':
+            value = Fraction(len(set(cells)))
+        else:
+            if table.kinds[term['column']] != 'number':
+                raise CheckError('not_a_number_column:' + term['column'])
+            numbers = [_cell_number(c) for c in cells]
+            if None in numbers or not numbers:
+                raise CheckError('cells_without_a_number:' + term['column'])
+            percent = any(c.endswith(('%', '％')) for c in cells)
+            value = {'sum': sum, 'max': max, 'min': min}[term['function']](numbers)
+    done = {k: term[k] for k in ('sign', 'table', 'function', 'column', 'filters')}
+    return {**done, 'rows': rows, 'value': exact(guard(Fraction(value)))}, Fraction(value), percent
+
+
 class BookEnv:
     def __init__(self, text, result, tables, ids, spans=()):
         self.tables = {}
@@ -315,55 +366,6 @@ class BookEnv:
             'calls_left': calls_left,
         }
 
-    # ---- calculation
-
-    def _rows(self, table, filters):
-        kept = range(len(table.rows))
-        for f in filters:
-            if f['column'] not in table.headers:
-                raise CheckError('unknown_column:' + f['column'])
-            i = table.headers.index(f['column'])
-            if 'values' in f:
-                have = {r[i].strip() for r in table.rows}
-                wanted = {v.strip() for v in f['values']}
-                unknown = sorted(wanted - have)
-                if unknown or not wanted:
-                    raise CheckError('unknown_value:' + (unknown[0] if unknown else f['column']))
-                kept = [k for k in kept if table.rows[k][i].strip() in wanted]
-            else:
-                if table.kinds[f['column']] != 'date' or not (_DATE.fullmatch(f['from']) and _DATE.fullmatch(f['to'])):
-                    raise CheckError('not_a_date_range:' + f['column'])
-                kept = [k for k in kept if not _blank(table.rows[k][i]) and f['from'] <= table.rows[k][i].strip()[:10] <= f['to']]
-        return list(kept)
-
-    def _term(self, term):
-        table = self.tables.get(term['table'])
-        if table is None:
-            raise CheckError('unknown_table:' + term['table'])
-        rows = self._rows(table, term['filters'])
-        if not rows:
-            raise CheckError('no_rows')
-        percent = False
-        if term['function'] == 'count':
-            value = Fraction(len(rows))
-        else:
-            if term['column'] not in table.headers:
-                raise CheckError('unknown_column:' + term['column'])
-            i = table.headers.index(term['column'])
-            cells = [table.rows[k][i].strip() for k in rows if not _blank(table.rows[k][i])]
-            if term['function'] == 'distinct':
-                value = Fraction(len(set(cells)))
-            else:
-                if table.kinds[term['column']] != 'number':
-                    raise CheckError('not_a_number_column:' + term['column'])
-                numbers = [_cell_number(c) for c in cells]
-                if None in numbers or not numbers:
-                    raise CheckError('cells_without_a_number:' + term['column'])
-                percent = any(c.endswith(('%', '％')) for c in cells)
-                value = {'sum': sum, 'max': max, 'min': min}[term['function']](numbers)
-        done = {k: term[k] for k in ('sign', 'table', 'function', 'column', 'filters')}
-        return {**done, 'rows': rows, 'value': exact(guard(Fraction(value)))}, Fraction(value), percent
-
     def compute(self, number):
         """The terms with their values, and the result. Raises CheckError with what is wrong."""
         claim = self.claims[number['id']]
@@ -374,7 +376,7 @@ class BookEnv:
             terms[part] = []
             totals[part] = Fraction(0)
             for term in number[part]:
-                done, value, is_percent = self._term(term)
+                done, value, is_percent = take(self.tables, term)
                 percent = percent or is_percent
                 terms[part].append(done)
                 totals[part] += -value if term['sign'] == 'minus' else value

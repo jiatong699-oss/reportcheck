@@ -258,7 +258,7 @@ class BookTests(TestCase):
     def test_date_ranges(self):
         env = self.env()
         count = {**term('Repairs', 'count'), 'filters': [{'column': 'Date', 'from': '2026-01-01', 'to': '2026-01-31'}]}
-        self.assertEqual(env._term(count)[1], sum(r[1].startswith('2026-01') for r in REPAIRS))
+        self.assertEqual(rcbook.take(env.tables, count)[1], sum(r[1].startswith('2026-01') for r in REPAIRS))
 
     def env(self, tables=TABLES, report=REPORT):
         self.start(report)

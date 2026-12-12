@@ -20,7 +20,10 @@ SUMMARY_SYSTEM = (
     'You summarise one report for the person who uploaded it. You get the report text (it may be cut short) and the '
     'numbers found in it, each with an id and its sentence. Return: headline, one sentence on what the report is '
     'about; points, three to five sentences with what matters most in it; key, the numbers a reader should look at '
-    'first (at most ten, by id, most important first), each with a short reason. Prefer totals, results, money, '
+    'first (at most ten, by id, most important first), each with a short reason; columns, only when the report is a '
+    'table (its cells are separated by tabs), what each column means, at most twelve, in plain words for a reader '
+    'who did not make the table: what it counts and, when data_tables lists the tables it was made from, which '
+    'table and column it comes from; otherwise columns is empty. Prefer totals, results, money, '
     'changes and shares over small breakdown items; never pick dates, codes, IDs or list numbering. Write numbers '
     'exactly as the report writes them and use no number that is not in the report; do not compute anything. Do not '
     'say whether numbers are right: a separate program checks them against the data. Write in the language of the '
@@ -32,10 +35,20 @@ _LINE = {'type': 'string', 'minLength': 1, 'maxLength': 240}
 SUMMARY_SCHEMA = {
     'type': 'object',
     'additionalProperties': False,
-    'required': ['headline', 'points', 'key'],
+    'required': ['headline', 'points', 'columns', 'key'],
     'properties': {
         'headline': _LINE,
         'points': {'type': 'array', 'maxItems': 5, 'items': _LINE},
+        'columns': {
+            'type': 'array',
+            'maxItems': 12,
+            'items': {
+                'type': 'object',
+                'additionalProperties': False,
+                'required': ['name', 'meaning'],
+                'properties': {'name': {'type': 'string', 'minLength': 1, 'maxLength': 80}, 'meaning': _LINE},
+            },
+        },
         'key': {
             'type': 'array',
             'maxItems': KEY_NUMBERS,
@@ -67,10 +80,12 @@ def numbers_in(text):
 class SummaryEnv:
     """The report text and the numbers the reader may be shown (ids chosen by the page, without dates and codes)."""
 
-    def __init__(self, text, result, ids):
+    def __init__(self, text, result, ids, tables=()):
         if not isinstance(text, str) or not text.strip():
             raise CheckError('report_empty')
         self.text = text
+        # The tables a table report was made from: names and column names only, never a value.
+        self.tables = [{'name': str(t['name'])[:120], 'columns': [str(c)[:80] for c in t['columns'][:60]]} for t in list(tables)[:12]]
         by_id = {c['claim_id']: c for c in result.get('claims', [])}
         self.ids = [i for i in dict.fromkeys(ids) if i in by_id]
         self.claims = by_id
@@ -90,6 +105,8 @@ class SummaryEnv:
                 for i in self.ids[:count]
             ]
             self.fixed = {'report': self.text[:chars], 'report_cut': len(self.text) > chars, 'numbers': numbers}
+            if self.tables:
+                self.fixed['data_tables'] = self.tables
             # The relay counts characters of the whole body; leave room for a retry's history.
             if len(summary_body(self.payload([], MAX_CALLS))) + RETRY_ROOM <= BODY_CHARS or chars < 2000:
                 return
@@ -108,9 +125,10 @@ class SummaryEnv:
             if k['id'] in allowed and k['id'] not in seen:
                 seen.add(k['id'])
                 key.append({'id': k['id'], 'why': k['why']})
-        lines = [answer['headline'], *answer['points'], *(k['why'] for k in key)]
+        columns = [{'name': c['name'], 'meaning': c['meaning']} for c in answer.get('columns', [])]
+        lines = [answer['headline'], *answer['points'], *(c['meaning'] for c in columns), *(k['why'] for k in key)]
         unknown = sorted({n for line in lines for n in numbers_in(line)} - self.known)
-        return {'headline': answer['headline'], 'points': list(answer['points']), 'key': key}, unknown
+        return {'headline': answer['headline'], 'points': list(answer['points']), 'columns': columns, 'key': key}, unknown
 
     def clean(self, summary):
         """Only the lines whose numbers are all in the report."""
@@ -118,6 +136,7 @@ class SummaryEnv:
         return {
             'headline': summary['headline'] if ok(summary['headline']) else '',
             'points': [p for p in summary['points'] if ok(p)],
+            'columns': [c for c in summary['columns'] if ok(c['meaning'])],
             'key': [k if ok(k['why']) else {**k, 'why': ''} for k in summary['key']],
         }
 

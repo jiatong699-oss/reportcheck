@@ -212,12 +212,19 @@ def agent_labels(claim_id):
         return _err(exc)
 
 
-def ask_next(csv_bytes, report_bytes, contract_json, result_json, focus, question, answers_json, others_json='[]'):
+def ask_next(csv_bytes, report_bytes, contract_json, result_json, focus, question, answers_json, others_json='[]', tables_json='[]'):
     """One box for the whole report: free questions answered through tools over this check, its report text, its
-    data, and summaries of the other reports checked on this device (others_json, built by the page)."""
+    data, and summaries of the other reports checked on this device (others_json, built by the page). With tables_json,
+    the report was checked against those tables, and questions are answered from them."""
     try:
         import rcqa
 
+        tables = json.loads(tables_json or '[]')
+        if tables:
+            env = rcqa.BookAsk(
+                json.loads(result_json), tables, focus or None, question, report(bytes(report_bytes)), json.loads(others_json or '[]')
+            )
+            return json.dumps({'ok': rcqa.run_report(env, json.loads(answers_json))})
         data = dataset(bytes(csv_bytes))
         contract = json.loads(contract_json)
         result = json.loads(result_json)
@@ -227,13 +234,14 @@ def ask_next(csv_bytes, report_bytes, contract_json, result_json, focus, questio
         return _err(exc)
 
 
-def summary_next(report_bytes, result_json, ids_json, answers_json):
+def summary_next(report_bytes, result_json, ids_json, answers_json, tables_json='[]'):
     """What the report is about and its key numbers: the next request body, or the summary when it is done.
-    ids_json lists the numbers the page may show (dates, codes and list numbers already left out)."""
+    ids_json lists the numbers the page may show (dates, codes and list numbers already left out); tables_json names the
+    data tables and their columns when the report is checked against tables."""
     try:
         import rcsum
 
-        env = rcsum.SummaryEnv(report(bytes(report_bytes)), json.loads(result_json), json.loads(ids_json))
+        env = rcsum.SummaryEnv(report(bytes(report_bytes)), json.loads(result_json), json.loads(ids_json), json.loads(tables_json or '[]'))
         return json.dumps({'ok': _replay(env, json.loads(answers_json), rcsum.SUMMARY_SCHEMA, rcsum.run_summary, rcsum.summary_body)})
     except CheckError as exc:
         return _err(exc)

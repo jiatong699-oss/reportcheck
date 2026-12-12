@@ -48,6 +48,7 @@ def allowlist():
         'pairs': {
             'agent': pair(agent_v5.SYSTEM_FULL, agent_v5.AGENT_SCHEMA),
             'report_question': hashes(rcqa.SYSTEM, rcqa.tool_definitions()),
+            'workbook_question': hashes(rcqa.BOOK_SYSTEM, rcqa.tool_definitions(rcqa.BOOK_TOOLS)),
             'report_summary': pair(rcsum.SUMMARY_SYSTEM, rcsum.SUMMARY_SCHEMA),
             'workbook_numbers': pair(rcbook.BOOK_SYSTEM, rcbook.BOOK_SCHEMA),
         },

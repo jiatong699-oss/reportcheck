@@ -1,6 +1,6 @@
 // The report and data a person brings: reading the files, picking worksheets, and keeping examples apart from them.
 import { type BookTable, type Contract } from '../types';
-import { readBook, sheetText } from './book';
+import { readBook, sheetText, tablesOf } from './book';
 import { type ColRow } from './contract';
 import { decodeText, type Encoding } from './decode';
 import { detectSeparator, parseDelimited } from './delimited';
@@ -32,6 +32,12 @@ export type Materials = {
   tables?: BookTable[];
   /** The worksheet the report was read from, when it is one of the workbook's. */
   reportSheet?: number;
+  /** A table to check that is a file of its own (a summary made from the data): its sheets and the one in use. It is
+   *  checked against the data file the way a workbook's report sheet is checked against the other sheets. */
+  reportBook?: { fileName: string; sheets: Sheet[]; sheet: number };
+  /** The files as chosen, so the two can be swapped. Memory only. */
+  reportFile?: File;
+  dataFile?: File;
 };
 
 /** csvSource.sheet when every table of the workbook is the data. */
@@ -73,12 +79,44 @@ export async function isDataFile(f: File): Promise<boolean> {
   return SHEET_KINDS.includes(kind) || /\.(csv|tsv|xlsx|xlsm|xls|et|ods)$/i.test(f.name);
 }
 
-export async function readReportFile(f: File): Promise<Pick<Materials, 'reportName' | 'reportText' | 'reportSource' | 'reportSheet'>> {
+type ReportFile = Pick<Materials, 'reportName' | 'reportText' | 'reportSource' | 'reportSheet' | 'reportBook' | 'reportFile'>;
+
+/** The sheets of a spreadsheet file, or null when it is not one. CSV and other text tables are one sheet. */
+async function sheetsOf(f: File, bytes: Uint8Array, kind: SniffKind): Promise<Sheet[] | null> {
+  if (kind === 'xlsx') return xlsxSheets(bytes);
+  if (kind === 'ods') return odsSheets(bytes);
+  if (kind === 'xls') return xlsSheets(bytes);
+  if (kind === 'text' && /\.(csv|tsv)$/i.test(f.name)) {
+    const { text } = decodeText(bytes);
+    return [{ name: f.name, rows: parseDelimited(text, detectSeparator(text)) }];
+  }
+  return null;
+}
+
+/** One sheet of a table file as the report: its rows become lines, and its numbers are checked against the data. */
+export function bookReport(fileName: string, sheets: Sheet[], sheet: number): ReportFile {
+  return {
+    reportName: sheets.length > 1 ? `${fileName} · ${sheets[sheet].name}` : fileName,
+    reportText: sheetText(sheets[sheet]),
+    reportSource: undefined,
+    reportSheet: undefined,
+    reportBook: { fileName, sheets, sheet },
+  };
+}
+
+export async function readReportFile(f: File): Promise<ReportFile> {
   if (f.size > 30 * 1024 * 1024) throw new Error('report_too_large');
   const bytes = new Uint8Array(await f.arrayBuffer());
   const kind = sniff(f.name, bytes);
   if (REFUSED[kind]) throw new Error(REFUSED[kind]);
-  if (SHEET_KINDS.includes(kind)) throw new Error('data_file_as_report');
+  const sheets = SHEET_KINDS.includes(kind) || kind === 'text' ? await sheetsOf(f, bytes, kind) : null;
+  if (sheets) {
+    const first = sheets.findIndex((s) => fromHeader(s.rows).length >= 2);
+    if (first < 0) throw new Error('xlsx_empty');
+    const out = bookReport(f.name, sheets, first);
+    if (enc(out.reportText).length > 2 * 1024 * 1024) throw new Error('report_too_large');
+    return { ...out, reportFile: f };
+  }
   let reportSource: Materials['reportSource'];
   let text: string;
   switch (kind) {
@@ -111,7 +149,7 @@ export async function readReportFile(f: File): Promise<Pick<Materials, 'reportNa
   }
   if (enc(text).length > 2 * 1024 * 1024) throw new Error('report_too_large');
   if (!text.trim()) throw new Error('report_empty');
-  return { reportName: f.name, reportText: text, reportSource, reportSheet: undefined };
+  return { reportName: f.name, reportText: text, reportSource, reportSheet: undefined, reportBook: undefined, reportFile: f };
 }
 
 /** Text tables in any common separator (tab, semicolon, pipe) become CSV; comma-separated text stays as it is. */
@@ -123,7 +161,7 @@ export function tableText(text: string): string {
 /** The data as UTF-8 CSV for the engine, whatever the file was. */
 export const csvFrom = (text: string) => ({ csvText: text, csvBytes: enc(text) });
 
-type DataFile = Pick<Materials, 'csvName' | 'csvText' | 'csvBytes' | 'csvSource' | 'tables'>;
+type DataFile = Pick<Materials, 'csvName' | 'csvText' | 'csvBytes' | 'csvSource' | 'tables' | 'dataFile'>;
 
 /** One worksheet as the data, or every table of the workbook (WHOLE). */
 export function sheetMaterials(fileName: string, sheets: Sheet[], sheet: number, reportSheet?: number): DataFile {
@@ -156,7 +194,7 @@ export function withData(mat: Materials, data: DataFile): Materials {
   const next: Materials = {
     ...mat,
     ...data,
-    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined }),
+    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined }),
   };
   const src = data.csvSource;
   if (own || src?.kind !== 'xlsx' || src.sheet !== WHOLE) return next;
@@ -165,6 +203,10 @@ export function withData(mat: Materials, data: DataFile): Materials {
 }
 
 export async function readDataFile(f: File): Promise<DataFile> {
+  return { ...(await readData(f)), dataFile: f };
+}
+
+async function readData(f: File): Promise<DataFile> {
   if (f.size > 20 * 1024 * 1024) throw new Error('csv_too_large');
   const bytes = new Uint8Array(await f.arrayBuffer());
   const kind = sniff(f.name, bytes);
@@ -191,4 +233,34 @@ export async function readDataFile(f: File): Promise<DataFile> {
   if (bytes.length > 5 * 1024 * 1024) throw new Error('csv_too_large');
   const { text, encoding } = decodeText(bytes);
   return { csvName: f.name, ...csvFrom(tableText(text)), csvSource: { kind: 'text', bytes, encoding }, tables: undefined };
+}
+
+/** The tables a report is checked against when it is checked against tables rather than one confirmed CSV: every
+ *  table of a workbook, or the tables of one sheet or CSV when the report is itself a table file. */
+export function dataTables(mat: Materials): BookTable[] {
+  const src = mat.csvSource;
+  if (src?.kind === 'xlsx' && src.sheet === WHOLE) return mat.tables ?? [];
+  if (!mat.reportBook) return [];
+  if (src?.kind === 'xlsx') return tablesOf(src.sheets[src.sheet]);
+  return mat.csvText.trim() ? tablesOf({ name: mat.csvName, rows: parseDelimited(mat.csvText, ',') }) : [];
+}
+
+/** The two files the other way round: the report file becomes the data and the data file the report. */
+export async function swapped(mat: Materials): Promise<Materials> {
+  if (!mat.reportFile || !mat.dataFile) return mat;
+  const report = await readReportFile(mat.dataFile);
+  return withData({ ...NO_FILES, ...report }, await readDataFile(mat.reportFile));
+}
+
+/** Files dropped together: documents are the report; of several tables, the largest file is the data and the next
+ *  one, when no document came, the table to check. */
+export async function readDropped(files: File[]): Promise<Materials> {
+  const kinds = await Promise.all(files.map(isDataFile));
+  const docs = files.filter((_, i) => !kinds[i]);
+  const tables = files.filter((_, i) => kinds[i]).sort((a, b) => b.size - a.size);
+  let mat: Materials = NO_FILES;
+  if (tables[0]) mat = withData(mat, await readDataFile(tables[0]));
+  const report = docs[0] ?? tables[1];
+  if (report) mat = { ...mat, ...(await readReportFile(report)) };
+  return mat;
 }

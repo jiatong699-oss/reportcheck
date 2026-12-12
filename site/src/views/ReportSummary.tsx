@@ -77,6 +77,19 @@ export function ReportSummary({
           ))}
         </ul>
       )}
+      {!!sum.columns?.length && (
+        <>
+          <h2>{t('What the columns mean', '各列的意思')}</h2>
+          <dl className="ws-summary-columns">
+            {sum.columns.map((c) => (
+              <div key={c.name}>
+                <dt>{c.name}</dt>
+                <dd>{c.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
       {keys.length > 0 && (
         <>
           <h2>{t('Key numbers', '重点数字')}</h2>

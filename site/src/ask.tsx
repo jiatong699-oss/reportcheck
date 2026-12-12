@@ -22,6 +22,8 @@ export type Turn = {
   body: ReactNode;
   refs: Item[];
   meta?: string;
+  /** The data rows the answer relied on, shown under it. */
+  cited?: string;
 };
 type Intent = 'mismatch' | 'review' | 'recheck' | 'source' | 'calc' | 'why' | 'related';
 type T = (en: string, zh: string) => string;
@@ -90,11 +92,30 @@ function stepText(t: T, model: Model, call: any, result: any): string {
           `计算了 ${call.column} 的${({ sum: '合计', mean: '平均值', min: '最小值', max: '最大值', count: '行数' } as Record<string, string>)[call.operation] ?? call.operation}：${result.value}`,
         )
       : t(`Tried to compute over ${call.column}`, `尝试对 ${call.column} 计算`);
+  if (call.action === 'tables')
+    return t(`Listed the ${result?.tables?.length ?? 0} data tables`, `查看了 ${result?.tables?.length ?? 0} 张数据表`);
+  if (call.action === 'calculate')
+    return result?.ok
+      ? t(`Calculated from the tables: ${result.result}`, `用数据表算出：${result.result}`)
+      : t('Tried a calculation', '尝试了一次计算');
+  if (call.action === 'rows' && call.table)
+    return result?.ok
+      ? t(`Read ${result.rows?.length ?? 0} row(s) of ${call.table}`, `读取了「${call.table}」的 ${result.rows?.length ?? 0} 行`)
+      : t(`Looked up rows of ${call.table}`, `查找了「${call.table}」的数据行`);
   if (call.action === 'calc') return result?.ok ? `${call.expression} = ${result.value}` : t('Tried a calculation', '尝试了一次计算');
   if (call.action === 'other_checks')
     return t(`Looked at ${result?.count ?? 0} other report(s) on this device`, `查看了本机的其他 ${result?.count ?? 0} 份报告`);
   return t('Checked its answer', '核对了回答');
 }
+
+/** Rows a reply relied on, by table: 「Orders」 rows 3, 5 · 「Orders」第 3、5 行 */
+const rowsText = (rows: { table: string; row: number }[], zh: boolean) =>
+  [...new Set(rows.map((r) => r.table))]
+    .map((name) => {
+      const numbers = rows.filter((r) => r.table === name).map((r) => r.row);
+      return zh ? `「${name}」第 ${numbers.join('、')} 行` : `“${name}” rows ${numbers.join(', ')}`;
+    })
+    .join(zh ? '；' : '; ');
 
 /** Ask about one check. `onRecheck` starts the recheck task for the given numbers. */
 /** What another report on this device found, for questions across reports. */
@@ -293,6 +314,7 @@ export function useAsk(
               .slice(0, 20)
               .map(summaryOf),
           ),
+          tables: JSON.stringify(c.book ?? []),
         });
         if (r.error) {
           put({ status: 'error', body: claudeError(r.error, lang) });
@@ -303,7 +325,8 @@ export function useAsk(
           const trail = trailOf(r.ok.history ?? []);
           const meta =
             t(`Claude · ${r.ok.calls} call(s) · about $${cost.toFixed(3)}`, `Claude · ${r.ok.calls} 次调用 · 约 $${cost.toFixed(3)}`) +
-            (a?.lines?.length ? t(` · CSV lines ${a.lines.join(', ')}`, ` · 依据 CSV 第 ${a.lines.join('、')} 行`) : '');
+            (a?.lines?.length ? t(` · CSV lines ${a.lines.join(', ')}`, ` · 依据 CSV 第 ${a.lines.join('、')} 行`) : '') +
+            (a?.rows?.length ? ' · ' + rowsText(a.rows, lang === 'zh') : '');
           if (!a) {
             put({
               status: 'error',
@@ -313,7 +336,18 @@ export function useAsk(
             });
             break;
           }
-          put({ status: 'done', trail, body: a.text, refs: model.items.filter((i) => a.claims.includes(i.id)), meta });
+          put({
+            status: 'done',
+            trail,
+            body: a.text,
+            refs: model.items.filter((i) => a.claims.includes(i.id)),
+            meta,
+            cited: a.rows?.length
+              ? t('Rows used: ', '依据：') + rowsText(a.rows, lang === 'zh')
+              : a.lines?.length
+                ? t(`CSV lines used: ${a.lines.join(', ')}`, `依据：CSV 第 ${a.lines.join('、')} 行`)
+                : undefined,
+          });
           if (a.kind === 'recheck') onRecheck(a.claims);
           break;
         }
@@ -376,12 +410,16 @@ export function useAsk(
 
   const suggestions = (about?: Item): string[] => {
     const out: string[] = [];
-    if (about) {
+    if (about && model.check.book) {
+      out.push(t(`What is ${about.reported} made up of?`, `${about.reported} 由哪几部分组成？`));
+      out.push(t(`What does ${about.reported} mean?`, `${about.reported} 是什么意思？`));
+    } else if (about) {
       out.push(t(`Why is ${about.reported} ${verdictText(t, about.verdict)}?`, `为什么 ${about.reported} 是这个结论？`));
       out.push(t(`Where does ${about.reported} come from?`, `${about.reported} 出自哪里？`));
       out.push(t(`How was ${about.reported} calculated?`, `${about.reported} 怎么算的？`));
     }
     if (mismatches.length) out.push(t('Which numbers are wrong?', '哪些数字不对？'));
+    if (!about && model.check.book) out.push(t('What is in this table?', '这张表里有什么？'));
     return out.slice(0, 4);
   };
 
@@ -463,6 +501,7 @@ export function Answer({ turn, select, compact }: { turn: Turn; select: (id: str
         </ul>
       )}
       {turn.body != null && <div className={'ws-ans-body' + (turn.status === 'error' ? ' err' : '')}>{turn.body}</div>}
+      {turn.cited && <p className="ws-ans-cited">{turn.cited}</p>}
       {turn.refs.length > 0 && (
         <div className="ws-refs">
           {turn.refs.map((i) => (

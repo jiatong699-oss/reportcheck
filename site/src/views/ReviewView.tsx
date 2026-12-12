@@ -189,11 +189,6 @@ export function ReviewView(p: WithModel) {
             ))}
           </div>
           <div className="ws-askrail-foot">
-            {model.check.bookTable && (
-              <p className="ws-ask-scope">
-                {t(`Answers use one table: ${model.check.bookTable}`, `回答时查的是「${model.check.bookTable}」这张表`)}
-              </p>
-            )}
             <div className="ws-chips small">
               {asker.suggestions(about ? cur : undefined).map((s) => (
                 <button

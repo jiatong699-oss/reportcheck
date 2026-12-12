@@ -11,6 +11,7 @@ for path in (ROOT / 'tools', ROOT / 'site' / 'engine-py'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 import rcqa  # noqa: E402
+from test_site_book import REPAIRS, RETURNS, TABLES  # noqa: E402
 import rcweb  # noqa: E402
 from reportcheck.common import CheckError  # noqa: E402
 
@@ -150,3 +151,100 @@ class ReportQuestionTests(TestCase):
     def test_question_is_required(self):
         with self.assertRaises(CheckError):
             rcqa.ReportEnv({'rows': []}, json.loads(self.contract), json.loads(self.result), None, ' ')
+
+
+class WorkbookQuestionTests(TestCase):
+    """A table made from raw data, checked against it: what a number is made of, from every table."""
+
+    REPORT = 'Workshop 2026\n\nRepairs\tPaid fees\n\n120\t$3,640.00\n'
+
+    def setUp(self):
+        self.result = json.loads(rcweb.book_start(self.REPORT.encode()))
+        self.ids = {c['literal']: c['claim_id'] for c in self.result['claims']}
+        add = [
+            {'sign': 'plus', 'table': 'Repairs', 'function': 'sum', 'column': 'Fee', 'filters': [{'column': 'Outcome', 'values': ['paid']}]}
+        ]
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(),
+                json.dumps(self.result),
+                json.dumps(TABLES),
+                json.dumps([self.ids['$3,640.00']]),
+                '[]',
+                json.dumps(
+                    [{'numbers': [{'id': self.ids['$3,640.00'], 'reading': 'paid fees', 'kind': 'amount', 'add': add, 'divide_by': []}]}]
+                ),
+            )
+        )
+        self.result = out['ok']['result']
+
+    def ask(self, turns, question='What is $3,640.00 made of?'):
+        out = json.loads(
+            rcweb.ask_next(
+                b'', self.REPORT.encode(), '{}', json.dumps(self.result), '', question, json.dumps(turns), '[]', json.dumps(TABLES)
+            )
+        )
+        self.assertIn('ok', out, out)
+        return out['ok']
+
+    def env(self):
+        return rcqa.BookAsk(self.result, TABLES, None, 'q', self.REPORT)
+
+    def test_the_request_offers_the_workbook_tools_and_names_the_tables(self):
+        body = json.loads(self.ask([])['request'])
+        self.assertEqual(body['system'], rcqa.BOOK_SYSTEM)
+        self.assertEqual([t['name'] for t in body['tools']], list(rcqa.BOOK_TOOLS))
+        opening = json.loads(body['messages'][0]['content'])
+        self.assertEqual(opening['tables'], [{'name': 'Repairs', 'rows': 120}, {'name': 'Returns', 'rows': 30}])
+        self.assertNotIn('45.50', body['messages'][0]['content'])
+
+    def test_evidence_shows_what_a_checked_number_is_made_of(self):
+        out = self.env().evidence(self.ids['$3,640.00'])
+        self.assertEqual((out['verdict'], out['reading']), ('match', 'paid fees'))
+        term = out['add'][0]
+        self.assertEqual((term['table'], term['column'], term['rows_used']), ('Repairs', 'Fee', 80))
+        self.assertEqual([r['row'] for r in term['first_rows']], [1, 2, 3, 4, 5])
+
+    def test_any_number_can_be_worked_out_from_the_tables(self):
+        env = self.env()
+        out = env.calculate(
+            [
+                {
+                    'sign': 'plus',
+                    'table': 'Repairs',
+                    'function': 'count',
+                    'column': '',
+                    'filters': [{'column': 'Outcome', 'values': ['refused']}],
+                },
+                {
+                    'sign': 'plus',
+                    'table': 'Returns',
+                    'function': 'sum',
+                    'column': 'Units',
+                    'filters': [{'column': 'Fate', 'values': ['scrapped']}],
+                },
+            ],
+            [],
+        )
+        self.assertEqual(
+            (out['result'], [t['value'] for t in out['add']], [t['rows_used'] for t in out['add']]), ('24', ['15', '9'], [15, 9])
+        )
+        self.assertIn(('Returns', 22), env.seen)
+        self.assertEqual(env.calculate([], [])['error'], 'add_needs_a_term')
+        bad = env.calculate([{'sign': 'plus', 'table': 'Nope', 'function': 'count', 'column': '', 'filters': []}], [])
+        self.assertEqual(bad['error'], 'unknown_table:Nope')
+        self.assertEqual(env.rows('Returns', [{'column': 'Fate', 'values': ['resold']}])['matching_rows'], 21)
+        self.assertEqual(env.find_value('45.5')['cells'][0], {'table': 'Repairs', 'row': 1, 'column': 'Fee', 'value': '45.50'})
+        self.assertEqual([t['name'] for t in env.tables_()['tables']], ['Repairs', 'Returns'])
+
+    def test_the_answer_may_cite_only_rows_a_tool_showed(self):
+        answer = ('answer', {'text': 'Paid repairs, rows 1 to 80 of Repairs.', 'claims': [], 'rows': [{'table': 'Repairs', 'row': 2}]})
+        refused = self.ask([turn(answer)])
+        self.assertEqual(refused['history'][-1]['result']['error'], 'cited_rows_not_seen')
+        done = self.ask([turn(('evidence', {'claim_id': self.ids['$3,640.00']})), turn(answer)])
+        self.assertEqual((done['done'], done['answer']['rows']), (True, [{'table': 'Repairs', 'row': 2}]))
+
+    def test_a_long_conversation_stays_under_the_relay_limit(self):
+        big = turn(*[('rows', {'table': 'Repairs', 'filters': []}), ('tables', {}), ('overview', {})] * 6)
+        out = self.ask([big] * (rcqa.MAX_TURNS - 1))
+        self.assertLess(len(out['request']), 96000)

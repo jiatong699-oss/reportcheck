@@ -37,6 +37,12 @@ export function PlanView() {
               '用原始数据做出来的表，比如每月汇总，可以和原始数据核对：表格放在报告一栏，原始数据放在数据一栏。摘要会解释每一列的意思，还可以问任意一个数字由哪几部分组成。',
             )}
           </p>
+          <p>
+            {t(
+              'The results, the data tables and the evaluation tables can be exported as Excel, Word or PDF with the Export button.',
+              '核验结果、数据表和评测表格都可以用「导出」按钮存成 Excel、Word 或 PDF。',
+            )}
+          </p>
           <h2>{t('How do I see the source?', '怎样查看来源？')}</h2>
           <p>
             {t(

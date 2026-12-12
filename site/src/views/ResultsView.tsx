@@ -3,7 +3,10 @@ import { FollowupResults } from '../results/FollowupResults';
 import { ReportBreakdown } from '../results/ReportBreakdown';
 import { ResultsAudit } from '../results/ResultsAudit';
 import { ScorecardResults } from '../results/ScorecardResults';
+import { useRef } from 'react';
 import { useLang, useT } from '../i18n';
+import { pageDoc } from '../lib/exports';
+import { ExportMenu } from './ExportMenu';
 
 // Totals for the NOAA reports; see docs/evaluation.md.
 const RESULT_METHODS = [
@@ -23,8 +26,9 @@ export function ResultsView() {
   const { lang } = useLang();
   const pct = (n: number, d: number) => `${n}/${d}${lang === 'zh' ? '（' : ' ('}${Math.round((100 * n) / d)}%${lang === 'zh' ? '）' : ')'}`;
   const name = (m: (typeof RESULT_METHODS)[number]) => (lang === 'zh' ? m.zh : m.en);
+  const page = useRef<HTMLElement>(null);
   return (
-    <section id="results" className="view">
+    <section id="results" className="view" ref={page}>
       <div className="title-row">
         <div>
           <div className="eyebrow">{t('Evaluation · 15–16 Nov 2026', '评测 · 2026-11-15 / 16')}</div>
@@ -36,6 +40,10 @@ export function ResultsView() {
             )}
           </p>
         </div>
+        <ExportMenu
+          label={t('Export tables', '导出表格')}
+          doc={() => (page.current ? pageDoc(page.current, t('ReportCheck evaluation results', 'ReportCheck 评测结果')) : null)}
+        />
       </div>
       <div className="results-grid">
         <ReportBreakdown />

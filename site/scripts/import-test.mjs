@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeAs, decodeText } from '../src/lib/decode.ts';
 import { fromHeader, toCsv, xlsxSheets } from '../src/lib/xlsx.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
+import { readEntry } from '../src/lib/zip.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const results = [];
@@ -340,6 +341,49 @@ check(
   JSON.stringify(fromHeader(numberRow)) === JSON.stringify(numberRow.slice(2)),
   JSON.stringify(fromHeader(numberRow)),
 );
+
+// ---- what the export buttons write reads back the same
+{
+  const { workbook } = await import('../src/lib/xlsxwrite.ts');
+  const { wordFile, printPage } = await import('../src/lib/docwrite.ts');
+  const sheets = [
+    {
+      name: '核验结果',
+      rows: [
+        ['序号', '数字', '说明'],
+        [1, '1,180', 'A & B <一致>'],
+        [2, '007', '换行\n第二行'],
+      ],
+    },
+    { name: 'a/b:c*d?e[f]g with a name far longer than thirty-one', rows: [['x'], ['0.25'], ['-3']] },
+    { name: '核验结果', rows: [['same name']] },
+  ];
+  const back = await xlsxSheets(workbook(sheets));
+  check(
+    'an exported workbook keeps its sheets and names',
+    back.map((s) => s.name).join('|') === '核验结果|a b c d e f g with a name far l|核验结果-2',
+    back.map((s) => s.name).join('|'),
+  );
+  check(
+    'an exported workbook keeps text, codes and numbers',
+    JSON.stringify(back[0].rows) ===
+      JSON.stringify([
+        ['序号', '数字', '说明'],
+        ['1', '1,180', 'A & B <一致>'],
+        ['2', '007', '换行\n第二行'],
+      ]) && JSON.stringify(back[1].rows) === JSON.stringify([['x'], ['0.25'], ['-3']]),
+    JSON.stringify(back.map((s) => s.rows)),
+  );
+  const doc = { title: '月度汇总 - 核验结果', blocks: [{ heading: '摘要' }, { text: 'A & B <一致>' }, { table: sheets[0].rows }] };
+  const word = new TextDecoder().decode(await readEntry(wordFile(doc), 'word/document.xml'));
+  check(
+    'an exported Word file holds the title, text and table',
+    ['月度汇总 - 核验结果', 'A &amp; B &lt;一致&gt;', '<w:tbl>', '1,180', '<w:br/>'].every((x) => word.includes(x)) &&
+      (word.match(/<w:tr>/g) ?? []).length === 3,
+  );
+  const page = printPage(doc);
+  check('the page to print escapes text and keeps the table', page.includes('A &amp; B &lt;一致&gt;') && page.includes('<td>1,180</td>'));
+}
 
 const ok = results.every(Boolean);
 console.log(ok ? 'IMPORT_TEST_OK' : 'IMPORT_TEST_FAIL', results.length);

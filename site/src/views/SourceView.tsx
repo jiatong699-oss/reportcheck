@@ -5,6 +5,8 @@ import { claimsUsingCell, colLetter, csvLine, type Model, unitLabel } from '../l
 import { formatRaw } from '../lib/num';
 import { SAMPLES } from '../lib/store';
 import { DataTable } from './SourceTable';
+import { tableDoc } from '../lib/exports';
+import { ExportMenu } from './ExportMenu';
 import { type WithModel } from './shared';
 
 export function SourceView(p: WithModel) {
@@ -73,8 +75,19 @@ export function SourceView(p: WithModel) {
               : t('Select a cell to see related checks.', '点击单元格，查看关联核验项。')}
           </p>
         </div>
-        {item && (
-          <div className="ws-title-actions">
+        <div className="ws-title-actions">
+          <ExportMenu
+            doc={() =>
+              tableDoc(
+                model.check.csvName.replace(/\.[a-z0-9]{1,5}$/i, ''),
+                model.table.headers,
+                model.table.rows,
+                model.table.rows.map((_, k) => k),
+                lang,
+              )
+            }
+          />
+          {item && (
             <button
               className="ws-btn"
               onClick={() => p.go('review', { claim: item.id, locate: 'claim:' + item.id, list: false })}
@@ -82,8 +95,8 @@ export function SourceView(p: WithModel) {
             >
               {t('Back to the number in the report', '回到报告中的数字')} →
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <dl className="ws-facts">
         <div>

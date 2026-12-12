@@ -4,6 +4,8 @@ import { shortOf } from '../Recheck';
 import { useAgent } from '../agent';
 import { Answer, Composer, explainLocal, useAsk } from '../ask';
 import { useLang, useT } from '../i18n';
+import { checkDoc } from '../lib/exports';
+import { ExportMenu } from './ExportMenu';
 import { colLetter, csvLine, type Item } from '../lib/model';
 import { bucketOf, groupRepeats } from '../lib/review';
 import { Conflicts } from './Conflicts';
@@ -260,6 +262,7 @@ export function ReviewView(p: WithModel) {
           <p className="ws-sub">{t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}</p>
         </div>
         <div className="ws-title-actions">
+          <ExportMenu doc={() => checkDoc(model, sum && typeof sum === 'object' ? sum : null, lang)} />
           <button className="ws-btn primary" onClick={nextAttention} disabled={!visible.some((i) => i.verdict !== 'match')}>
             {t('Next to review', '下一条需关注')} →
           </button>

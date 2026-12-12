@@ -5,6 +5,8 @@ import type { BookTerm, BookWork, Exact } from './types';
 import type { Item, Model } from './lib/model';
 import { bookFormula, show, termText } from './lib/booktext';
 import { formatRaw } from './lib/num';
+import { tableDoc } from './lib/exports';
+import { ExportMenu } from './views/ExportMenu';
 
 const ROWS_SHOWN = 200;
 /** A term of a number, in a link: part and position. */
@@ -153,13 +155,31 @@ export function BookSource({
                 )}
           </p>
         </div>
-        {item && (
-          <div className="ws-title-actions">
+        <div className="ws-title-actions">
+          <ExportMenu
+            label={focus ? t('Export these rows', '导出这些行') : undefined}
+            doc={() =>
+              tableDoc(
+                focus && item ? `${table.name} - ${item.reported}` : table.name,
+                table.headers,
+                table.rows,
+                rows,
+                lang,
+                focus && item
+                  ? t(
+                      `The ${rows.length} rows used for ${item.reported}: ${termText(focus, lang)} = ${show(focus.value)}`,
+                      `${item.reported} 用到的 ${rows.length} 行：${termText(focus, lang)} = ${show(focus.value)}`,
+                    )
+                  : undefined,
+              )
+            }
+          />
+          {item && (
             <button className="ws-btn" onClick={toReport}>
               {t('Back to the number in the report', '回到报告中的数字')} →
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <div className="panel source-panel book-source">
         <div id="sourceTable">

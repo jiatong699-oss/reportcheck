@@ -48,6 +48,8 @@
 
 Agent v5 另外核验了 48 个合计和占比说法，全部正确。网站使用 v6。材料、指标和完整结果见[评测说明](docs/evaluation.md)。
 
+检索实验：在 20 张表、106 个标注数字上比较 BM25、多语言向量和混合检索，再比较 Claude 读取全部表与只读检索结果。全部表加提示缓存 61/61、0.22 美元，检索前 3 张表 57/61、0.58 美元。见 [experiments/rag](experiments/rag/README.md)。
+
 ## 在本机使用
 
 需要 Python 3.12 以上，没有其他依赖。
@@ -71,6 +73,7 @@ python3 -m reportcheck demo --out my-first-run   # 或运行一个示例
 | `site/` | 网站和模型中转 |
 | `web/` | 本机网页的源码 |
 | `bench/` | 测试用的数据和报告 |
+| `experiments/` | 检索实验 |
 | `tests/` | 测试 |
 
 ## 许可

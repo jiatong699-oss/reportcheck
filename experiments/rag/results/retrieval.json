@@ -1,0 +1,289 @@
+{
+  "tables": 20,
+  "rows": 627,
+  "questions": 106,
+  "retrieval": {
+    "all": {
+      "bm25: table first": {
+        "hit": 74,
+        "of": 106
+      },
+      "bm25: table in top 3": {
+        "hit": 100,
+        "of": 106
+      },
+      "bm25: all rows in top 10, any table": {
+        "hit": 102,
+        "of": 106
+      },
+      "bm25: all rows in top 10 of the top 3 tables": {
+        "hit": 100,
+        "of": 106
+      },
+      "vector: table first": {
+        "hit": 34,
+        "of": 106
+      },
+      "vector: table in top 3": {
+        "hit": 86,
+        "of": 106
+      },
+      "vector: all rows in top 10, any table": {
+        "hit": 89,
+        "of": 106
+      },
+      "vector: all rows in top 10 of the top 3 tables": {
+        "hit": 81,
+        "of": 106
+      },
+      "hybrid: table first": {
+        "hit": 72,
+        "of": 106
+      },
+      "hybrid: table in top 3": {
+        "hit": 97,
+        "of": 106
+      },
+      "hybrid: all rows in top 10, any table": {
+        "hit": 103,
+        "of": 106
+      },
+      "hybrid: all rows in top 10 of the top 3 tables": {
+        "hit": 97,
+        "of": 106
+      }
+    },
+    "made-up tables": {
+      "bm25: table first": {
+        "hit": 21,
+        "of": 45
+      },
+      "bm25: table in top 3": {
+        "hit": 39,
+        "of": 45
+      },
+      "bm25: all rows in top 10, any table": {
+        "hit": 41,
+        "of": 45
+      },
+      "bm25: all rows in top 10 of the top 3 tables": {
+        "hit": 39,
+        "of": 45
+      },
+      "vector: table first": {
+        "hit": 12,
+        "of": 45
+      },
+      "vector: table in top 3": {
+        "hit": 32,
+        "of": 45
+      },
+      "vector: all rows in top 10, any table": {
+        "hit": 38,
+        "of": 45
+      },
+      "vector: all rows in top 10 of the top 3 tables": {
+        "hit": 31,
+        "of": 45
+      },
+      "hybrid: table first": {
+        "hit": 18,
+        "of": 45
+      },
+      "hybrid: table in top 3": {
+        "hit": 40,
+        "of": 45
+      },
+      "hybrid: all rows in top 10, any table": {
+        "hit": 42,
+        "of": 45
+      },
+      "hybrid: all rows in top 10 of the top 3 tables": {
+        "hit": 40,
+        "of": 45
+      }
+    },
+    "real releases, number as published": {
+      "bm25: table first": {
+        "hit": 15,
+        "of": 17
+      },
+      "bm25: table in top 3": {
+        "hit": 17,
+        "of": 17
+      },
+      "bm25: all rows in top 10, any table": {
+        "hit": 17,
+        "of": 17
+      },
+      "bm25: all rows in top 10 of the top 3 tables": {
+        "hit": 17,
+        "of": 17
+      },
+      "vector: table first": {
+        "hit": 6,
+        "of": 17
+      },
+      "vector: table in top 3": {
+        "hit": 15,
+        "of": 17
+      },
+      "vector: all rows in top 10, any table": {
+        "hit": 14,
+        "of": 17
+      },
+      "vector: all rows in top 10 of the top 3 tables": {
+        "hit": 14,
+        "of": 17
+      },
+      "hybrid: table first": {
+        "hit": 15,
+        "of": 17
+      },
+      "hybrid: table in top 3": {
+        "hit": 16,
+        "of": 17
+      },
+      "hybrid: all rows in top 10, any table": {
+        "hit": 17,
+        "of": 17
+      },
+      "hybrid: all rows in top 10 of the top 3 tables": {
+        "hit": 16,
+        "of": 17
+      }
+    },
+    "real releases, number changed": {
+      "bm25: table first": {
+        "hit": 38,
+        "of": 44
+      },
+      "bm25: table in top 3": {
+        "hit": 44,
+        "of": 44
+      },
+      "bm25: all rows in top 10, any table": {
+        "hit": 44,
+        "of": 44
+      },
+      "bm25: all rows in top 10 of the top 3 tables": {
+        "hit": 44,
+        "of": 44
+      },
+      "vector: table first": {
+        "hit": 16,
+        "of": 44
+      },
+      "vector: table in top 3": {
+        "hit": 39,
+        "of": 44
+      },
+      "vector: all rows in top 10, any table": {
+        "hit": 37,
+        "of": 44
+      },
+      "vector: all rows in top 10 of the top 3 tables": {
+        "hit": 36,
+        "of": 44
+      },
+      "hybrid: table first": {
+        "hit": 39,
+        "of": 44
+      },
+      "hybrid: table in top 3": {
+        "hit": 41,
+        "of": 44
+      },
+      "hybrid: all rows in top 10, any table": {
+        "hit": 44,
+        "of": 44
+      },
+      "hybrid: all rows in top 10 of the top 3 tables": {
+        "hit": 41,
+        "of": 44
+      }
+    },
+    "Chinese sentences": {
+      "bm25: table first": {
+        "hit": 28,
+        "of": 28
+      },
+      "bm25: table in top 3": {
+        "hit": 28,
+        "of": 28
+      },
+      "bm25: all rows in top 10, any table": {
+        "hit": 28,
+        "of": 28
+      },
+      "bm25: all rows in top 10 of the top 3 tables": {
+        "hit": 28,
+        "of": 28
+      },
+      "vector: table first": {
+        "hit": 0,
+        "of": 28
+      },
+      "vector: table in top 3": {
+        "hit": 28,
+        "of": 28
+      },
+      "vector: all rows in top 10, any table": {
+        "hit": 28,
+        "of": 28
+      },
+      "vector: all rows in top 10 of the top 3 tables": {
+        "hit": 28,
+        "of": 28
+      },
+      "hybrid: table first": {
+        "hit": 28,
+        "of": 28
+      },
+      "hybrid: table in top 3": {
+        "hit": 28,
+        "of": 28
+      },
+      "hybrid: all rows in top 10, any table": {
+        "hit": 28,
+        "of": 28
+      },
+      "hybrid: all rows in top 10 of the top 3 tables": {
+        "hit": 28,
+        "of": 28
+      }
+    }
+  },
+  "sums": [
+    {
+      "sentence": "2026-12 运费合计为 103,631.45 元。",
+      "rows needed": 24,
+      "bm25: needed rows in top 10": 4,
+      "bm25: needed rows in top 50": 24,
+      "vector: needed rows in top 10": 1,
+      "vector: needed rows in top 50": 8,
+      "hybrid: needed rows in top 10": 6,
+      "hybrid: needed rows in top 50": 19
+    },
+    {
+      "sentence": "洛杉矶 2026-11 的运费一共 8,767.42 元。",
+      "rows needed": 3,
+      "bm25: needed rows in top 10": 3,
+      "bm25: needed rows in top 50": 3,
+      "vector: needed rows in top 10": 1,
+      "vector: needed rows in top 50": 3,
+      "hybrid: needed rows in top 10": 3,
+      "hybrid: needed rows in top 50": 3
+    },
+    {
+      "sentence": "纽约全年运费合计 147,895.94 元。",
+      "rows needed": 36,
+      "bm25: needed rows in top 10": 10,
+      "bm25: needed rows in top 50": 36,
+      "vector: needed rows in top 10": 10,
+      "vector: needed rows in top 50": 36,
+      "hybrid: needed rows in top 10": 10,
+      "hybrid: needed rows in top 50": 36
+    }
+  ]
+}

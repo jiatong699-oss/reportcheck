@@ -105,7 +105,7 @@ def main():
         'sums': aggregation(),
     }
     OUT.mkdir(exist_ok=True)
-    (OUT / 'retrieval.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (OUT / 'retrieval.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(f'{result["tables"]} tables, {result["rows"]} rows, {result["questions"]} numbers')
     for g, t in result['retrieval'].items():
         print(f'\n{g} ({next(iter(t.values()))["of"]})')

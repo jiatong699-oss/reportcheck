@@ -1,0 +1,4892 @@
+{
+  "model": "claude-opus-5-5",
+  "effort": "low",
+  "rehearsal": false,
+  "seconds": 313,
+  "spent": 0.7922,
+  "summary": {
+    "all / all": {
+      "questions": 61,
+      "table": 61,
+      "column": 61,
+      "rows": 61,
+      "input tokens": 367244,
+      "cache read tokens": 356820,
+      "output tokens": 4912,
+      "dollars": 0.2172,
+      "errors": 0
+    },
+    "all / real": {
+      "questions": 17,
+      "table": 17,
+      "column": 17,
+      "rows": 17,
+      "input tokens": 102342,
+      "cache read tokens": 95152,
+      "output tokens": 1369,
+      "dollars": 0.0811,
+      "errors": 0
+    },
+    "all / changed": {
+      "questions": 44,
+      "table": 44,
+      "column": 44,
+      "rows": 44,
+      "input tokens": 264902,
+      "cache read tokens": 261668,
+      "output tokens": 3543,
+      "dollars": 0.1361,
+      "errors": 0
+    },
+    "all / zh-Hant": {
+      "questions": 28,
+      "table": 28,
+      "column": 28,
+      "rows": 28,
+      "input tokens": 168854,
+      "cache read tokens": 166516,
+      "output tokens": 2206,
+      "dollars": 0.0868,
+      "errors": 0
+    },
+    "retrieved / all": {
+      "questions": 61,
+      "table": 57,
+      "column": 57,
+      "rows": 57,
+      "input tokens": 116044,
+      "cache read tokens": 0,
+      "output tokens": 5541,
+      "dollars": 0.575,
+      "errors": 0
+    },
+    "retrieved / real": {
+      "questions": 17,
+      "table": 16,
+      "column": 16,
+      "rows": 16,
+      "input tokens": 32501,
+      "cache read tokens": 0,
+      "output tokens": 1724,
+      "dollars": 0.1645,
+      "errors": 0
+    },
+    "retrieved / changed": {
+      "questions": 44,
+      "table": 41,
+      "column": 41,
+      "rows": 41,
+      "input tokens": 83543,
+      "cache read tokens": 0,
+      "output tokens": 3817,
+      "dollars": 0.4105,
+      "errors": 0
+    },
+    "retrieved / zh-Hant": {
+      "questions": 28,
+      "table": 28,
+      "column": 28,
+      "rows": 28,
+      "input tokens": 49677,
+      "cache read tokens": 0,
+      "output tokens": 2206,
+      "dollars": 0.2428,
+      "errors": 0
+    }
+  },
+  "questions": [
+    {
+      "id": "abs-lf-2026-09/c15",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "unemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6034,
+          "output_tokens": 88,
+          "total_tokens": 6122,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 5947,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1871,
+          "output_tokens": 443,
+          "total_tokens": 2314,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 368
+          }
+        },
+        "table": false,
+        "column": false,
+        "rows": false
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c15/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "unemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6034,
+          "output_tokens": 88,
+          "total_tokens": 6122,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "none",
+          "column": "",
+          "rows": []
+        },
+        "usage": {
+          "input_tokens": 1871,
+          "output_tokens": 287,
+          "total_tokens": 2158,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 268
+          }
+        },
+        "table": false,
+        "column": false,
+        "rows": false
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c15/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "unemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6034,
+          "output_tokens": 88,
+          "total_tokens": 6122,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "none",
+          "column": "",
+          "rows": []
+        },
+        "usage": {
+          "input_tokens": 1871,
+          "output_tokens": 232,
+          "total_tokens": 2103,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 213
+          }
+        },
+        "table": false,
+        "column": false,
+        "rows": false
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c15/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "unemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6034,
+          "output_tokens": 88,
+          "total_tokens": 6122,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "none",
+          "column": "",
+          "rows": []
+        },
+        "usage": {
+          "input_tokens": 1871,
+          "output_tokens": 19,
+          "total_tokens": 1890,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": false,
+        "column": false,
+        "rows": false
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c23",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/abs-lf-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6006,
+          "output_tokens": 86,
+          "total_tokens": 6092,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2078,
+          "output_tokens": 86,
+          "total_tokens": 2164,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c23/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/abs-lf-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6006,
+          "output_tokens": 86,
+          "total_tokens": 6092,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2078,
+          "output_tokens": 86,
+          "total_tokens": 2164,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c23/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/abs-lf-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6006,
+          "output_tokens": 86,
+          "total_tokens": 6092,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2078,
+          "output_tokens": 86,
+          "total_tokens": 2164,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c23/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/abs-lf-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6006,
+          "output_tokens": 86,
+          "total_tokens": 6092,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "participation_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2078,
+          "output_tokens": 86,
+          "total_tokens": 2164,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c27",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "monthly_hours_worked",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6018,
+          "output_tokens": 90,
+          "total_tokens": 6108,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "monthly_hours_worked",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1857,
+          "output_tokens": 90,
+          "total_tokens": 1947,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c27/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "monthly_hours_worked",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6018,
+          "output_tokens": 90,
+          "total_tokens": 6108,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "monthly_hours_worked",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1857,
+          "output_tokens": 90,
+          "total_tokens": 1947,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "abs-lf-2026-09/c27/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "natural/bls-labor",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "monthly_hours_worked",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6018,
+          "output_tokens": 90,
+          "total_tokens": 6108,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/abs-lf-2026-09",
+          "column": "monthly_hours_worked",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "adjustment",
+                  "value": "Seasonally adjusted"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1857,
+          "output_tokens": 90,
+          "total_tokens": 1947,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025/c1",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/eurostat-ai-enterprises-2025",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6013,
+          "output_tokens": 80,
+          "total_tokens": 6093,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1911,
+          "output_tokens": 80,
+          "total_tokens": 1991,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025/c1/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/eurostat-ai-enterprises-2025",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6013,
+          "output_tokens": 80,
+          "total_tokens": 6093,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1911,
+          "output_tokens": 80,
+          "total_tokens": 1991,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025/c1/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/eurostat-ai-enterprises-2025",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6013,
+          "output_tokens": 80,
+          "total_tokens": 6093,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1911,
+          "output_tokens": 80,
+          "total_tokens": 1991,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025/c1/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/eurostat-ai-enterprises-2025",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/statcan-lfs-2026-10"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6013,
+          "output_tokens": 80,
+          "total_tokens": 6093,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "EU"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1911,
+          "output_tokens": 80,
+          "total_tokens": 1991,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025/c4",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/eurostat-ai-enterprises-2025",
+        "realworld/statcan-lfs-2026-10",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "Small enterprises"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6008,
+          "output_tokens": 84,
+          "total_tokens": 6092,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "Small enterprises"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1906,
+          "output_tokens": 84,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "eurostat-ai-enterprises-2025/c4/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/eurostat-ai-enterprises-2025",
+        "realworld/statcan-lfs-2026-10",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "Small enterprises"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6008,
+          "output_tokens": 84,
+          "total_tokens": 6092,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/eurostat-ai-enterprises-2025",
+          "column": "share_using_ai",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "group",
+                  "value": "Small enterprises"
+                },
+                {
+                  "column": "year",
+                  "value": "2025"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1906,
+          "output_tokens": 84,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c5",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c5/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c5/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c5/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "June - August 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c6",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c6/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c6/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/abs-lf-2026-09",
+        "realworld/ons-cpi-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3/c6/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/ons-cpi-2026-09",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6005,
+          "output_tokens": 72,
+          "total_tokens": 6077,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "July - September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2077,
+          "output_tokens": 72,
+          "total_tokens": 2149,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c1",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c1/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c1/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c1/wrong_number-3",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c2",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c2/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c2/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c2/wrong_number-3",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "realworld/hk-csd-unemployment-2026-q3"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6063,
+          "output_tokens": 82,
+          "total_tokens": 6145,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployment_rate_sa",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1908,
+          "output_tokens": 82,
+          "total_tokens": 1990,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c3",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1523,
+          "output_tokens": 79,
+          "total_tokens": 1602,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c3/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1523,
+          "output_tokens": 79,
+          "total_tokens": 1602,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c3/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1523,
+          "output_tokens": 79,
+          "total_tokens": 1602,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c3/wrong_number-3",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1523,
+          "output_tokens": 79,
+          "total_tokens": 1602,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c4",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1523,
+          "output_tokens": 79,
+          "total_tokens": 1602,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c4/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/sales"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1525,
+          "output_tokens": 79,
+          "total_tokens": 1604,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c4/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-cpi-2026-09-zh",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1523,
+          "output_tokens": 79,
+          "total_tokens": 1602,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c4/wrong_number-3",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "mvp/service",
+        "mvp/sales"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6010,
+          "output_tokens": 79,
+          "total_tokens": 6089,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "underemployment_rate",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1296,
+          "output_tokens": 79,
+          "total_tokens": 1375,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c5",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6022,
+          "output_tokens": 74,
+          "total_tokens": 6096,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1867,
+          "output_tokens": 74,
+          "total_tokens": 1941,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c5/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/eurostat-ai-enterprises-2025"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6022,
+          "output_tokens": 74,
+          "total_tokens": 6096,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1878,
+          "output_tokens": 74,
+          "total_tokens": 1952,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c5/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6022,
+          "output_tokens": 74,
+          "total_tokens": 6096,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1638,
+          "output_tokens": 74,
+          "total_tokens": 1712,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c6",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6022,
+          "output_tokens": 74,
+          "total_tokens": 6096,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1867,
+          "output_tokens": 74,
+          "total_tokens": 1941,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c6/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/eurostat-ai-enterprises-2025"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6022,
+          "output_tokens": 74,
+          "total_tokens": 6096,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1878,
+          "output_tokens": 74,
+          "total_tokens": 1952,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c6/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "mvp/service"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6022,
+          "output_tokens": 74,
+          "total_tokens": 6096,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "employment",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1638,
+          "output_tokens": 74,
+          "total_tokens": 1712,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c11",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6023,
+          "output_tokens": 79,
+          "total_tokens": 6102,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1948,
+          "output_tokens": 79,
+          "total_tokens": 2027,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c11/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6023,
+          "output_tokens": 79,
+          "total_tokens": 6102,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1948,
+          "output_tokens": 79,
+          "total_tokens": 2027,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c11/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6023,
+          "output_tokens": 79,
+          "total_tokens": 6102,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年六月至八月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1948,
+          "output_tokens": 79,
+          "total_tokens": 2027,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c12",
+      "source": "real",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6023,
+          "output_tokens": 79,
+          "total_tokens": 6102,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1948,
+          "output_tokens": 79,
+          "total_tokens": 2027,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c12/wrong_number-1",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6023,
+          "output_tokens": 79,
+          "total_tokens": 6102,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1948,
+          "output_tokens": 79,
+          "total_tokens": 2027,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "hk-csd-unemployment-2026-q3-zh/c12/wrong_number-2",
+      "source": "changed",
+      "language": "zh-Hant",
+      "shown": [
+        "realworld/hk-csd-unemployment-2026-q3-zh",
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-cpi-2026-09-zh"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6023,
+          "output_tokens": 79,
+          "total_tokens": 6102,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/hk-csd-unemployment-2026-q3-zh",
+          "column": "unemployed_persons",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "period",
+                  "value": "二零二六年七月至九月"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 1948,
+          "output_tokens": 79,
+          "total_tokens": 2027,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c33",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6002,
+          "output_tokens": 81,
+          "total_tokens": 6083,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2074,
+          "output_tokens": 81,
+          "total_tokens": 2155,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c33/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6002,
+          "output_tokens": 81,
+          "total_tokens": 6083,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2074,
+          "output_tokens": 81,
+          "total_tokens": 2155,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c33/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6002,
+          "output_tokens": 81,
+          "total_tokens": 6083,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2074,
+          "output_tokens": 81,
+          "total_tokens": 2155,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c33/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/hk-csd-unemployment-2026-q3",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6002,
+          "output_tokens": 81,
+          "total_tokens": 6083,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Housing and household services"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2074,
+          "output_tokens": 81,
+          "total_tokens": 2155,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c41",
+      "source": "real",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/usda-ers-food-2026-10",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6015,
+          "output_tokens": 88,
+          "total_tokens": 6103,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2158,
+          "output_tokens": 88,
+          "total_tokens": 2246,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c41/wrong_number-1",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/usda-ers-food-2026-10",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6015,
+          "output_tokens": 88,
+          "total_tokens": 6103,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2158,
+          "output_tokens": 88,
+          "total_tokens": 2246,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c41/wrong_number-2",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/usda-ers-food-2026-10",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6015,
+          "output_tokens": 88,
+          "total_tokens": 6103,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2158,
+          "output_tokens": 88,
+          "total_tokens": 2246,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    },
+    {
+      "id": "ons-cpi-2026-09/c41/wrong_number-3",
+      "source": "changed",
+      "language": "en",
+      "shown": [
+        "realworld/ons-cpi-2026-09",
+        "realworld/usda-ers-food-2026-10",
+        "realworld/abs-lf-2026-09"
+      ],
+      "all": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 6015,
+          "output_tokens": 88,
+          "total_tokens": 6103,
+          "input_token_details": {
+            "cache_read": 5947,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      },
+      "retrieved": {
+        "pick": {
+          "table": "realworld/ons-cpi-2026-09",
+          "column": "rate_12m",
+          "rows": [
+            {
+              "conditions": [
+                {
+                  "column": "series",
+                  "value": "Food and non-alcoholic beverages"
+                },
+                {
+                  "column": "month",
+                  "value": "September 2026"
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "input_tokens": 2158,
+          "output_tokens": 88,
+          "total_tokens": 2246,
+          "input_token_details": {
+            "cache_read": 0,
+            "cache_creation": 0,
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_token_details": {
+            "reasoning": 0
+          }
+        },
+        "table": true,
+        "column": true,
+        "rows": true
+      }
+    }
+  ]
+}

@@ -129,7 +129,7 @@ def main():
     for n, q in enumerate(qs, 1):
         top = search.tables('hybrid', q.sentence)[:TOP_TABLES]
         arms = {'all': every, 'retrieved': system([by_id[t].card() for t in top], cache=False)}
-        line = {'id': q.id, 'source': q.source, 'language': q.language, 'retrieved': top}
+        line = {'id': q.id, 'source': q.source, 'language': q.language, 'shown': top}
         for arm, sys_msg in arms.items():
             worst = len(sys_msg.content[0]['text']) / 2 * PRICE['input'] + MAX_TOKENS * PRICE['output']
             if spent + worst > a.cap:
@@ -165,7 +165,9 @@ def main():
                 'errors': sum('error' in r[arm] for r in sel),
             }
     result = {'model': MODEL, 'effort': 'low', 'rehearsal': a.rehearse, 'seconds': round(time.time() - started), 'spent': round(spent, 4)}
-    (OUT / name).write_text(json.dumps({**result, 'summary': summary, 'questions': rows}, ensure_ascii=False, indent=2) + '\n', 'utf-8')
+    (OUT / name).write_text(
+        json.dumps({**result, 'summary': summary, 'questions': rows}, ensure_ascii=False, indent=2) + '\n', 'utf-8', newline='\n'
+    )
     print(json.dumps({**result, 'summary': summary}, ensure_ascii=False, indent=2))
     print(
         'RAG_MODEL_OK'

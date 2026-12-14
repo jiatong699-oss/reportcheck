@@ -6,7 +6,8 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { decodeAs, decodeText } from '../src/lib/decode.ts';
-import { fromHeader, toCsv, xlsxSheets } from '../src/lib/xlsx.ts';
+import { decimalsOf, fixed, fromHeader, plain, toCsv, xlsxSheets } from '../src/lib/xlsx.ts';
+import { sheetText } from '../src/lib/book.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { readEntry } from '../src/lib/zip.ts';
 
@@ -158,6 +159,68 @@ check(
   toCsv(sheets[0].rows).split('\n')[1] === '赔偿明细,笔数,3860,12.5%,2025-01-01,"A & B, ""quoted"""',
   toCsv(sheets[0].rows),
 );
+// Formula results carry the noise of binary arithmetic; the data keeps the number meant, the report what Excel shows.
+const noisy = zip([
+  ['[Content_Types].xml', '<?xml version="1.0"?><Types/>', true],
+  ['xl/workbook.xml', `<?xml version="1.0"?><workbook ${NS}><sheets><sheet name="汇总表" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+  [
+    'xl/_rels/workbook.xml.rels',
+    '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="x/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  ],
+  [
+    'xl/styles.xml',
+    `<?xml version="1.0"?><styleSheet ${NS}><numFmts count="2"><numFmt numFmtId="165" formatCode="#,##0.00_);[Red]\\(#,##0.00\\)"/><numFmt numFmtId="166" formatCode="0.0"/></numFmts><cellXfs count="5"><xf numFmtId="0"/><xf numFmtId="2" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf numFmtId="10" applyNumberFormat="1"/><xf numFmtId="166" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+  ],
+  [
+    'xl/worksheets/sheet1.xml',
+    `<?xml version="1.0"?><worksheet ${NS}><sheetData>
+    <row r="1"><c r="A1" t="inlineStr"><is><t>项目</t></is></c><c r="B1" t="inlineStr"><is><t>金额</t></is></c></row>
+    <row r="2"><c r="A2" t="inlineStr"><is><t>收入合计</t></is></c><c r="B2" s="1"><f>SUM(X1:X9)</f><v>7310.059999999979</v></c></row>
+    <row r="3"><c r="A3" t="inlineStr"><is><t>费用</t></is></c><c r="B3" s="2"><v>4815.99999999996</v></c></row>
+    <row r="4"><c r="A4" t="inlineStr"><is><t>差额</t></is></c><c r="B4"><v>-912.380000000015</v></c></row>
+    <row r="5"><c r="A5" t="inlineStr"><is><t>占比</t></is></c><c r="B5" s="3"><v>0.125</v></c></row>
+    <row r="6"><c r="A6" t="inlineStr"><is><t>均价</t></is></c><c r="B6" s="4"><v>12.25</v></c></row>
+    <row r="7"><c r="A7" t="inlineStr"><is><t>单号</t></is></c><c r="B7"><v>123456789012345</v></c></row>
+    <row r="8"><c r="A8" t="inlineStr"><is><t>汇率</t></is></c><c r="B8"><v>5.6875</v></c></row>
+  </sheetData></worksheet>`,
+  ],
+]);
+const [noisySheet] = await xlsxSheets(noisy);
+check(
+  'formula noise is dropped from stored values',
+  JSON.stringify(noisySheet.rows.slice(1).map((r) => r[1])) ===
+    JSON.stringify(['7310.06', '4816', '-912.38', '12.5%', '12.25', '123456789012345', '5.6875']),
+  JSON.stringify(noisySheet.rows),
+);
+check(
+  'the report reads numbers as the format shows them',
+  JSON.stringify(noisySheet.shown.slice(1).map((r) => r[1])) ===
+    JSON.stringify(['7310.06', '4816.00', '-912.38', '12.50%', '12.3', '123456789012345', '5.6875']),
+  JSON.stringify(noisySheet.shown),
+);
+check(
+  'report text of a sheet uses the shown numbers',
+  sheetText(noisySheet).includes('费用\t4816.00') && sheetText(noisySheet).includes('收入合计\t7310.06'),
+  sheetText(noisySheet),
+);
+check(
+  'decimal places of number formats',
+  JSON.stringify(
+    ['#,##0.00_);[Red](#,##0.00)', '0.0%', 'General', '# ?/?', '0.00E+00', '"¥"#,##0', '_(* #,##0.00_)', 'yyyy-mm-dd'].map(decimalsOf),
+  ) === JSON.stringify([2, 1, null, null, null, 0, 2, null]),
+);
+check(
+  'plain and fixed',
+  plain(0.1 + 0.2) === '0.3' &&
+    plain(100000000000.5) === '100000000000.5' &&
+    plain(1 / 3) === '0.333333333333' &&
+    plain(3.14159265) === '3.14159265' &&
+    fixed(1.005, 2) === '1.01' &&
+    fixed(-0.001, 2) === '0.00' &&
+    fixed(-2.5, 0) === '-3' &&
+    fixed(5317.2400000003, 2) === '5317.24',
+);
+
 let refused = false;
 try {
   await xlsxSheets(new TextEncoder().encode('not a zip'));

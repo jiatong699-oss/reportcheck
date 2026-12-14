@@ -153,6 +153,11 @@ check(
   ['book_pending', 'book_missing', 'book_unclear', 'book_failed'].every((c) => bookReason(c, undefined, 'zh')?.headline) &&
     bookReason('value_differs', undefined, 'zh') === null,
 );
+check(
+  'a converted number says by which figure of the report',
+  bookReason('book_scale', { scale: { factor: '7.12', times: 'times' } }, 'zh')?.headline ===
+    '按数据算出的数是报告数字的 7.12 倍，报告里正好写了 7.12，是换算过的数字，所以不下结论。',
+);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'BOOK_TEST_OK' : 'BOOK_TEST_FAIL', results.length);

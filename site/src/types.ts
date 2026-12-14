@@ -77,6 +77,8 @@ export type BookWork = {
   divide_by?: BookTerm[];
   missing?: string;
   other?: BookWork & { value: Exact };
+  /** A figure of the report (an exchange rate) that turns the calculated value into the reported one. */
+  scale?: { factor: string; times: 'times' | 'divided' };
 };
 
 export type Uncovered = { id: string; text: string; reason: string; location: { start: number; end: number } };

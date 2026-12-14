@@ -120,6 +120,26 @@ class BookTests(TestCase):
                 done = self.step([wrong], [reply, reply])
                 self.assertEqual((done['calls'], self.verdict(done, wrong)), (2, ('mismatch', 'value_differs')))
 
+    def test_a_number_converted_at_a_rate_the_report_states_is_not_a_mismatch(self):
+        # 3,640.00 of paid fees, written in another currency at the rate the report gives.
+        paid = {'640.00': RIGHT['$3,640.00']}
+        self.start('Paid repairs brought in 640.00 at the rate of 5.6875.\n')
+        done = self.step(['640.00'], [self.reply(paid)])
+        self.assertEqual((done['calls'], self.verdict(done, '640.00')), (1, ('unresolved', 'book_scale')))
+        finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['640.00'])
+        self.assertEqual(finding['book']['scale'], {'factor': '5.6875', 'times': 'times'})
+        self.assertEqual(finding['expected']['exact']['numerator'], '3640')
+        # Converted the other way, and a real error next to a rate that does not explain it.
+        self.assertEqual(rcbook.scale_factor('rate 5.6875', 640, 3640)['times'], 'divided')
+        self.assertEqual(rcbook.scale_factor('按汇率 7.12 元/美元。', 712.5, 100), {'factor': '7.12', 'times': 'times'})
+        self.start('Paid repairs brought in 3,460.00 at the rate of 5.6875.\n')
+        wrong = self.reply({'3,460.00': RIGHT['$3,640.00']})
+        done = self.step(['3,460.00'], [wrong, wrong])
+        self.assertEqual(self.verdict(done, '3,460.00'), ('mismatch', 'value_differs'))
+        # Whole numbers and percentages in the text are not rates.
+        self.assertIsNone(rcbook.scale_factor('2 shops, 5% more', 200, 100))
+        self.assertIsNone(rcbook.scale_factor('2.0 shops', -200, 100))
+
     def test_one_wrong_reading_does_not_make_a_mismatch(self):
         self.start()
         wrong = self.reply({'24': ([term('Repairs', 'count', Outcome='refused')], [])})

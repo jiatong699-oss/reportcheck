@@ -59,9 +59,9 @@ export function readsAsReport(sheet: Sheet): boolean {
   return single.filter((x, i) => x && i > first && i < last).length >= 2;
 }
 
-/** The sheet as report text: one paragraph per row, cells separated by tabs. */
+/** The sheet as report text: one paragraph per row, cells separated by tabs, numbers as the sheet shows them. */
 export const sheetText = (sheet: Sheet) =>
-  sheet.rows
+  (sheet.shown ?? sheet.rows)
     .map((r) =>
       filled(r)
         .map((x) => x.trim().replace(/\s*\n\s*/g, ' '))

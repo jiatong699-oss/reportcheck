@@ -12,6 +12,7 @@ import { TIMEOUT } from './lib/attempt';
 import type { Check } from './types';
 import { useAgent } from './agent';
 import { noiseIds } from './lib/noise';
+import { stepText } from './lib/steps';
 
 export type Turn = {
   q: string;
@@ -68,45 +69,6 @@ export function explainLocal(item: Item): string {
   return [item.headline, item.detail, item.formulaText].filter(Boolean).join(' ');
 }
 
-function stepText(t: T, model: Model, call: any, result: any): string {
-  const num = (id: string) => model.items.find((i) => i.id === id)?.reported ?? id;
-  if (call.action === 'overview')
-    return t(`Read all ${result?.count ?? model.items.length} checks`, `查看了全部 ${result?.count ?? model.items.length} 个核验项`);
-  if (call.action === 'evidence') return t(`Opened the evidence for ${num(call.claim_id)}`, `查看了 ${num(call.claim_id)} 的证据`);
-  if (call.action === 'related')
-    return t(`Looked at numbers related to ${num(call.claim_id)}`, `查看了和 ${num(call.claim_id)} 相关的数字`);
-  if (call.action === 'rows')
-    return result?.ok
-      ? t(`Read ${result.rows?.length ?? 0} data row(s)`, `读取了 ${result.rows?.length ?? 0} 行数据`)
-      : t('Looked up data rows', '查找了数据行');
-  if (call.action === 'find_value')
-    return t(
-      `Looked for cells equal to ${call.number}: ${result?.count ?? 0} found`,
-      `查找了等于 ${call.number} 的单元格：${result?.count ?? 0} 个`,
-    );
-  if (call.action === 'search_report') return t(`Searched the report for “${call.text}”`, `在报告中搜索了“${call.text}”`);
-  if (call.action === 'aggregate')
-    return result?.ok
-      ? t(
-          `Computed the ${call.operation} of ${call.column}: ${result.value}`,
-          `计算了 ${call.column} 的${({ sum: '合计', mean: '平均值', min: '最小值', max: '最大值', count: '行数' } as Record<string, string>)[call.operation] ?? call.operation}：${result.value}`,
-        )
-      : t(`Tried to compute over ${call.column}`, `尝试对 ${call.column} 计算`);
-  if (call.action === 'tables')
-    return t(`Listed the ${result?.tables?.length ?? 0} data tables`, `查看了 ${result?.tables?.length ?? 0} 张数据表`);
-  if (call.action === 'calculate')
-    return result?.ok
-      ? t(`Calculated from the tables: ${result.result}`, `用数据表算出：${result.result}`)
-      : t('Tried a calculation', '尝试了一次计算');
-  if (call.action === 'rows' && call.table)
-    return result?.ok
-      ? t(`Read ${result.rows?.length ?? 0} row(s) of ${call.table}`, `读取了「${call.table}」的 ${result.rows?.length ?? 0} 行`)
-      : t(`Looked up rows of ${call.table}`, `查找了「${call.table}」的数据行`);
-  if (call.action === 'calc') return result?.ok ? `${call.expression} = ${result.value}` : t('Tried a calculation', '尝试了一次计算');
-  if (call.action === 'other_checks')
-    return t(`Looked at ${result?.count ?? 0} other report(s) on this device`, `查看了本机的其他 ${result?.count ?? 0} 份报告`);
-  return t('Checked its answer', '核对了回答');
-}
 
 /** Rows a reply relied on, by table: 「Orders」 rows 3, 5 · 「Orders」第 3、5 行 */
 const rowsText = (rows: { table: string; row: number }[], zh: boolean) =>
@@ -295,7 +257,8 @@ export function useAsk(
     const idx = turns.length;
     push({ q, about: about?.reported, mode: 'model', status: 'running', trail: [], body: null, refs: [] });
     const put = (patch: Partial<Turn>) => store.set(id, (l) => l.map((m, i) => (i === idx ? { ...m, ...patch } : m)));
-    const trailOf = (h: { call: any; result: any }[]) => h.map((s) => stepText(t, model, s.call, s.result));
+    const num = (id: string) => model.items.find((i) => i.id === id)?.reported ?? id;
+    const trailOf = (h: { call: any; result: any }[]) => h.map((s) => stepText(t, num, model.items.length, s.call, s.result));
     const answers: unknown[] = [];
     let cost = 0;
     try {

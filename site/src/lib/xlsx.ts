@@ -3,7 +3,9 @@
 // YYYY-MM-DD, formula cells as their saved result). Plain module: site/scripts/import-test.mjs imports it directly.
 import { readEntry } from './zip.ts';
 
-export type Sheet = { name: string; rows: string[][] };
+/** rows: the values as stored, for calculating. shown: the same cells with the decimal places their number format
+ *  shows (0.00 → 2), the way a reader sees the sheet; used when the sheet is the report. */
+export type Sheet = { name: string; rows: string[][]; shown?: string[][] };
 
 const MAX_CELLS = 300_000;
 const P = '(?:[\\w.-]+:)?'; // optional namespace prefix, e.g. <x:c>
@@ -53,8 +55,25 @@ export function kindOfCode(code: string): Kind {
   return 'number';
 }
 
-/** Number format kind for each cell style index (the s attribute). */
-function styleKinds(xml: string): Kind[] {
+/** Decimal places a number format shows: 0.00 → 2, #,##0 → 0, 0.0% → 1; null for General, fractions and exponents. */
+export function decimalsOf(code: string): number | null {
+  const first = code
+    .split(';')[0]
+    .replace(/"[^"]*"/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/[\\_*]./g, '');
+  if (/general|e[+-]|\//i.test(first)) return null;
+  const m = /[0#?][0#?,]*(?:\.([0#?]*))?/.exec(first);
+  return m ? (m[1]?.length ?? 0) : null;
+}
+const BUILTIN_DECIMALS: Record<number, number> = { 1: 0, 2: 2, 3: 0, 4: 2, 5: 0, 6: 0, 7: 2, 8: 2, 9: 0, 10: 2 };
+for (const id of [37, 38, 41, 42]) BUILTIN_DECIMALS[id] = 0;
+for (const id of [39, 40, 43, 44]) BUILTIN_DECIMALS[id] = 2;
+
+export type Format = { kind: Kind; decimals: number | null };
+
+/** Number format for each cell style index (the s attribute). */
+function styleFormats(xml: string): Format[] {
   const custom = new Map<number, string>();
   for (const m of all(xml, new RegExp(`<${P}numFmt\\b[^>]*>`, 'g'))) {
     const id = Number(attr(m[0], 'numFmtId'));
@@ -64,14 +83,40 @@ function styleKinds(xml: string): Kind[] {
   const xfs = new RegExp(`<${P}cellXfs\\b[^>]*>([\\s\\S]*?)</${P}cellXfs>`).exec(xml)?.[1] ?? '';
   return all(xfs, new RegExp(`<${P}xf\\b[^>]*>`, 'g')).map((m) => {
     const id = Number(attr(m[0], 'numFmtId') ?? 0);
-    return custom.has(id) ? kindOfCode(custom.get(id)!) : (BUILTIN[id] ?? 'number');
+    const code = custom.get(id);
+    return code !== undefined
+      ? { kind: kindOfCode(code), decimals: decimalsOf(code) }
+      : { kind: BUILTIN[id] ?? 'number', decimals: BUILTIN_DECIMALS[id] ?? null };
   });
 }
 
-/** Up to 15 significant digits, as Excel shows and saves numbers; no exponent for ordinary sizes. */
+/** The number a cell means, without the noise of binary arithmetic: a formula that adds 7310.06 from parts saves
+ *  7310.059999999979, which reads 7310.06. The shortest form within a millionth of a millionth of the value is kept;
+ *  whole numbers and anything else keep up to 15 significant digits, as Excel saves them. */
 export function plain(n: number): string {
-  const r = Number(n.toPrecision(15));
+  let r = Number(n.toPrecision(15));
+  if (!Number.isInteger(r))
+    for (let p = 1; p < 15; p++) {
+      const c = Number(n.toPrecision(p));
+      if (Math.abs(c - n) <= Math.abs(n) * 1e-12) {
+        r = c;
+        break;
+      }
+    }
   return Object.is(r, -0) ? '0' : String(r);
+}
+
+/** The number with exactly `d` decimal places, rounded half away from zero as Excel shows it: 4816 → 4816.00. */
+export function fixed(n: number, d: number): string {
+  const s = plain(n);
+  if (/e/i.test(s)) return plain(Number(Number(s).toFixed(d)));
+  const neg = s.startsWith('-');
+  const [whole, frac = ''] = (neg ? s.slice(1) : s).split('.');
+  const scaled = BigInt(whole + frac.padEnd(d + 1, '0').slice(0, d + 1));
+  const q = scaled / 10n + (scaled % 10n >= 5n ? 1n : 0n);
+  const digits = q.toString().padStart(d + 1, '0');
+  const text = d ? `${digits.slice(0, -d)}.${digits.slice(-d)}` : digits;
+  return neg && q !== 0n ? '-' + text : text;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -87,12 +132,14 @@ function serialDate(serial: number, date1904: boolean, kind: Kind): string {
   return ms % 86400000 === 0 ? date : `${date} ${time}`;
 }
 
-export function formatNumber(v: string, kind: Kind, date1904: boolean): string {
+/** A stored number as text; with `decimals`, as many decimal places as the cell's format shows. */
+export function formatNumber(v: string, kind: Kind, date1904: boolean, decimals: number | null = null): string {
   const n = Number(v);
   if (!Number.isFinite(n) || v.trim() === '') return v;
-  if (kind === 'percent') return plain(n * 100) + '%';
+  const text = (x: number) => (decimals === null ? plain(x) : fixed(x, decimals));
+  if (kind === 'percent') return text(n * 100) + '%';
   if (kind === 'date' || kind === 'time') return serialDate(n, date1904, kind);
-  return plain(n);
+  return text(n);
 }
 
 function columnIndex(ref: string | undefined): number | null {
@@ -103,14 +150,16 @@ function columnIndex(ref: string | undefined): number | null {
   return n - 1;
 }
 
-function sheetRows(xml: string, shared: string[], kinds: Kind[], date1904: boolean, budget: { cells: number }): string[][] {
+function sheetRows(xml: string, shared: string[], formats: Format[], date1904: boolean, budget: { cells: number }) {
   const rows: string[][] = [];
+  const shown: string[][] = [];
   let next = 0;
   for (const row of all(xml, new RegExp(`<${P}row\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}row>)`, 'g'))) {
     const r = Number(attr(row[0], 'r'));
     const index = Number.isInteger(r) && r > 0 ? r - 1 : next;
     next = index + 1;
     const cells: string[] = [];
+    const seen: string[] = [];
     let col = 0;
     for (const c of all(row[2] ?? '', new RegExp(`<${P}c\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}c>)`, 'g'))) {
       if (++budget.cells > MAX_CELLS) throw new Error('xlsx_too_large');
@@ -121,25 +170,42 @@ function sheetRows(xml: string, shared: string[], kinds: Kind[], date1904: boole
       const type = attr(tag, 't') ?? 'n';
       const v = new RegExp(`<${P}v\\b[^>]*>([\\s\\S]*?)</${P}v>`).exec(inner)?.[1];
       let value = '';
+      let show: string | null = null;
       if (type === 'inlineStr') value = runs(new RegExp(`<${P}is\\b[^>]*>([\\s\\S]*?)</${P}is>`).exec(inner)?.[1] ?? '');
       else if (v === undefined) value = '';
       else if (type === 's') value = shared[Number(v)] ?? '';
       else if (type === 'b') value = v.trim() === '1' ? 'TRUE' : 'FALSE';
       else if (type === 'str' || type === 'e' || type === 'd') value = unescape(v);
-      else value = formatNumber(unescape(v), kinds[Number(attr(tag, 's') ?? 0)] ?? 'number', date1904);
+      else {
+        const f = formats[Number(attr(tag, 's') ?? 0)] ?? { kind: 'number', decimals: null };
+        value = formatNumber(unescape(v), f.kind, date1904);
+        show = formatNumber(unescape(v), f.kind, date1904, f.decimals);
+      }
       cells[at] = value;
+      seen[at] = show ?? value;
     }
     rows[index] = Array.from(cells, (x) => x ?? '');
+    shown[index] = Array.from(seen, (x) => x ?? '');
   }
-  return tidy(rows);
+  const [kept, keptShown] = tidyWith(rows, shown);
+  return { rows: kept, shown: keptShown };
 }
 
 /** Drops empty rows and columns of a sparse grid; keeps the rest in place. */
 export function tidy(rows: (string | undefined)[][]): string[][] {
-  const kept = Array.from(rows, (r) => Array.from(r ?? [], (x) => x ?? '')).filter((r) => r.some((x) => x.trim() !== ''));
-  const width = Math.max(0, ...kept.map((r) => r.length));
-  const used = Array.from({ length: width }, (_, i) => kept.some((r) => (r[i] ?? '').trim() !== ''));
-  return kept.map((r) => used.flatMap((u, i) => (u ? [r[i] ?? ''] : [])));
+  return tidyWith(rows, rows)[0];
+}
+
+/** tidy, applied to a second grid of the same shape too: the rows and columns `rows` keeps. */
+function tidyWith(rows: (string | undefined)[][], other: (string | undefined)[][]): [string[][], string[][]] {
+  const grid = (g: (string | undefined)[][]) => Array.from(g, (r) => Array.from(r ?? [], (x) => x ?? ''));
+  const a = grid(rows);
+  const b = grid(other);
+  const keep = a.flatMap((r, i) => (r.some((x) => x.trim() !== '') ? [i] : []));
+  const width = Math.max(0, ...keep.map((i) => a[i].length));
+  const used = Array.from({ length: width }, (_, c) => keep.some((i) => (a[i][c] ?? '').trim() !== ''));
+  const cut = (g: string[][]) => keep.map((i) => used.flatMap((u, c) => (u ? [g[i]?.[c] ?? ''] : [])));
+  return [cut(a), cut(b)];
 }
 
 /** The table without the title lines above it: rows from the first one that reads as column names (at least two
@@ -170,7 +236,7 @@ export async function xlsxSheets(file: ArrayBuffer | Uint8Array): Promise<Sheet[
   const sharedXml = await text('xl/sharedStrings.xml');
   const shared = sharedXml ? all(sharedXml, new RegExp(`<${P}si\\b[^>]*>([\\s\\S]*?)</${P}si>`, 'g')).map((m) => runs(m[1])) : [];
   const stylesXml = await text('xl/styles.xml');
-  const kinds = stylesXml ? styleKinds(stylesXml) : [];
+  const formats = stylesXml ? styleFormats(stylesXml) : [];
   const budget = { cells: 0 };
   const sheets: Sheet[] = [];
   for (const m of all(workbook, new RegExp(`<${P}sheet\\b[^>]*>`, 'g'))) {
@@ -180,7 +246,7 @@ export async function xlsxSheets(file: ArrayBuffer | Uint8Array): Promise<Sheet[
     const path = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
     const xml = await text(path);
     if (xml === null) throw new Error('xlsx_unreadable');
-    sheets.push({ name: unescape(attr(m[0], 'name') ?? ''), rows: sheetRows(xml, shared, kinds, date1904, budget) });
+    sheets.push({ name: unescape(attr(m[0], 'name') ?? ''), ...sheetRows(xml, shared, formats, date1904, budget) });
   }
   if (!sheets.length) throw new Error('xlsx_unreadable');
   return sheets;

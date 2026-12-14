@@ -127,6 +127,26 @@ def _blank(cell):
     return cell.strip().lower() in _BLANK
 
 
+# A decimal figure of the report other than a percentage: an exchange rate such as 7.12, or a unit.
+_FACTOR = re.compile(r'(?<![\d.,])\d+\.\d+(?![\d,]|\.\d|\s*%)')
+
+
+def scale_factor(text, value, reported):
+    """A decimal figure written in the report that turns the calculated value into the reported one, to within 0.1%:
+    the report converted it (another currency or unit), so the difference is not an error."""
+    if not value or not reported or value / reported <= 0:
+        return None
+    ratio = Fraction(value) / Fraction(reported)
+    for m in _FACTOR.finditer(text):
+        factor = Fraction(m.group())
+        if abs(factor - 1) <= Fraction(1, 100):
+            continue
+        for times, r in (('times', ratio), ('divided', 1 / ratio)):
+            if abs(r / factor - 1) <= Fraction(1, 1000):
+                return {'factor': m.group(), 'times': times}
+    return None
+
+
 def _cell_number(cell):
     """The number in a cell, or None when it holds something else."""
     try:
@@ -415,12 +435,18 @@ class BookEnv:
         out['reported'] = {'exact': exact(parsed['value']), 'unit': parsed['unit'] or '', 'literal': claim['literal']}
         # A decrease is usually written without its sign: "fell by 35".
         unsigned = outcome['book']['kind'] == 'change' and parsed['value'] >= 0 and claim.get('direction') == 'decrease'
+        compared = -value if unsigned else value
         try:
             passed, warnings, precision = compare(
-                -value if unsigned else value, parsed, {}, claim.get('comparator') or 'eq', claim.get('approximation') or 'none', None
+                compared, parsed, {}, claim.get('comparator') or 'eq', claim.get('approximation') or 'none', None
             )
         except CheckError as exc:
             return {**out, 'reason_code': exc.code}
+        scale = None if passed else scale_factor(self.report, compared, parsed['value'])
+        if scale:
+            out['book'] = {**out['book'], 'scale': scale}
+            out.update(precision=precision, warnings=warnings, reason_code='book_scale')
+            return out
         out.update(
             precision=precision,
             warnings=warnings,

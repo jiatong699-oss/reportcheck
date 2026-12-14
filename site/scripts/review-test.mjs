@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bucketOf, describe, groupRepeats, readingsOf } from '../src/lib/review.ts';
+import { stepText } from '../src/lib/steps.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const results = [];
@@ -87,6 +88,21 @@ check(
     ]),
   JSON.stringify(groups.map((g) => [g.lead.id, g.repeats.map((r) => r.id)])),
 );
+
+// The lines listing what Claude looked up: a lookup that failed never shows a count.
+const inChinese = (en, cn) => cn;
+const step = (call, result) => stepText(inChinese, (id) => (id === 'c3' ? '1,180' : id), 10, call, result);
+check(
+  'a listing of the data tables that worked counts them',
+  step({ action: 'tables' }, { ok: true, tables: [{ name: '发货明细' }, { name: '退款记录' }] }) === '查看了 2 张数据表',
+);
+check(
+  'a lookup that failed says it was tried',
+  step({ action: 'tables' }, { ok: false, error: 'reading_limit_reached_answer_now' }) === '尝试查看数据表' &&
+    step({ action: 'evidence', claim_id: 'c3' }, { ok: false, error: 'unknown_claim_id' }) === '尝试查看 1,180 的证据' &&
+    step({ action: 'find_value', number: '12.5' }, { ok: false, error: 'invalid_input' }) === '尝试查找等于 12.5 的单元格',
+);
+check('rows of a named table say which table', step({ action: 'rows', table: '发货明细' }, { ok: true, rows: [1, 2, 3] }) === '读取了「发货明细」的 3 行');
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REVIEW_TEST_OK' : 'REVIEW_TEST_FAIL', results.length);

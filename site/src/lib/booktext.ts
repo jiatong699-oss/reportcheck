@@ -85,5 +85,24 @@ export function bookReason(
       headline: L(lang, 'No calculation from the tables worked for this number.', '没能用工作簿里的表格算出这个数字。'),
       detail: null,
     };
+  if (code === 'book_scale' && work?.scale) {
+    const f = work.scale.factor;
+    const times = work.scale.times === 'times';
+    return {
+      short: L(lang, 'Another currency or unit', '币种或单位不同'),
+      headline: times
+        ? L(
+            lang,
+            `The tables give ${f} times the reported number, and the report states ${f}: it is converted, so there is no verdict.`,
+            `按数据算出的数是报告数字的 ${f} 倍，报告里正好写了 ${f}，是换算过的数字，所以不下结论。`,
+          )
+        : L(
+            lang,
+            `The reported number is ${f} times what the tables give, and the report states ${f}: it is converted, so there is no verdict.`,
+            `报告数字是按数据算出的数的 ${f} 倍，报告里正好写了 ${f}，是换算过的数字，所以不下结论。`,
+          ),
+      detail: null,
+    };
+  }
   return null;
 }

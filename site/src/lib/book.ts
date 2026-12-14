@@ -48,6 +48,14 @@ export function tablesOf(sheet: Sheet): BookTable[] {
     }
     rest = body.slice(end);
   }
+  // A sheet with no row of column names, such as one that only lists numbers: the rows that hold a number are kept,
+  // with columns named by position, so its numbers can still be found and added up.
+  const numbers = sheet.rows.filter((r) => filled(r).some(isNumber));
+  if (!out.length && numbers.length >= 2) {
+    const table = tidy(numbers.filter((r) => !isTotal(r)));
+    const headers = (table[0] ?? []).map((_, i) => `#${i + 1}`);
+    out.push({ name: sheet.name, headers, rows: table.map((r) => headers.map((_, i) => r[i] ?? '')) });
+  }
   return out;
 }
 
@@ -69,6 +77,26 @@ export const sheetText = (sheet: Sheet) =>
     )
     .filter(Boolean)
     .join('\n\n') + '\n';
+
+/** The sheet number that means "every table of the workbook" as the data. */
+export const WHOLE = -1;
+
+type FileLike = { name: string; size: number; lastModified: number };
+/** Whether two picked files are the same file. */
+export const sameFile = (a?: FileLike | null, b?: FileLike | null) =>
+  !!a && !!b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
+/** A workbook that is both the report (one of its sheets) and the data (its other tables): shown as one card. */
+export const oneWorkbook = (m: { csvSource?: { kind: string; sheet?: number }; reportSheet?: number }) =>
+  m.csvSource?.kind === 'xlsx' && m.csvSource.sheet === WHOLE && m.reportSheet !== undefined;
+
+/** The report sheet of a workbook used as both: the one asked for, the fullest sheet written to be read, or the first
+ *  sheet with anything on it. */
+export function reportSheetOf(sheets: Sheet[], wanted?: number): number {
+  if (wanted !== undefined && sheets[wanted]?.rows.length) return wanted;
+  const { report } = readBook(sheets);
+  return report ?? Math.max(0, sheets.findIndex((s) => s.rows.length > 0));
+}
 
 export type Book = { report: number | null; reports: number[]; tables: BookTable[] };
 

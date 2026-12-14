@@ -24,14 +24,17 @@ PENDING = 'book_pending'
 
 BOOK_SYSTEM = (
     'You work out how numbers in a report are calculated from the tables of a workbook. You get the report text with '
-    'every figure hidden: \u27e6c12\u27e7 is the number with id c12, \u27e6#\u27e7 is any other figure. You also get the '
-    'tables: their columns, which columns hold numbers, and values that occur in the text columns (other_values: there '
-    'are more than those listed). You do not need the figures: say which calculation gives each number, and the program '
-    'computes it and compares the result.\n'
+    'every figure hidden: \u27e6c12\u27e7 is the number with id c12, \u27e6f3\u27e7 is a figure with id f3 that a number '
+    'may be converted with, \u27e6#\u27e7 is any other figure. You also get the tables: their columns, which columns hold '
+    'numbers, and values that occur in the text columns (other_values: there are more than those listed). You do not need '
+    'the figures: say which calculation gives each number, and the program computes it and compares the result.\n'
     'For each id in numbers return, in this order: reading, what the number measures, in one short sentence in the '
     'language of the report; kind, amount, or change for an increase or decrease (then compute end minus start, or that '
     'divided by the start); add, one to four terms that are added, or subtracted when sign is minus; divide_by, terms '
-    'whose total the result is divided by, for a share, rate or average, otherwise empty.\n'
+    'whose total the result is divided by, for a share, rate or average, otherwise empty; convert, null unless the report '
+    'says the number is converted with a figure it states, such as an exchange rate or a unit, while the tables hold the '
+    'amount before conversion: then figure, the id of that figure (f3), and by, multiply or divide, how the calculated '
+    'result becomes the number.\n'
     'A term takes the rows of one table that pass all its filters and applies a function to one column: sum, max, min, '
     'distinct (how many different values) or count (how many rows; column is then empty). A filter keeps rows whose '
     'column equals one of values, or, for a date column, lies between from and to (YYYY-MM-DD, inclusive). A total over '
@@ -80,6 +83,17 @@ _TERM = {
     },
 }
 _TERMS = {'type': 'array', 'maxItems': MAX_TERMS, 'items': _TERM}
+_CONVERT = {
+    'anyOf': [
+        {'type': 'null'},
+        {
+            'type': 'object',
+            'additionalProperties': False,
+            'required': ['figure', 'by'],
+            'properties': {'figure': _ID, 'by': {'enum': ['multiply', 'divide']}},
+        },
+    ]
+}
 BOOK_SCHEMA = {
     'type': 'object',
     'additionalProperties': False,
@@ -93,13 +107,14 @@ BOOK_SCHEMA = {
                     {
                         'type': 'object',
                         'additionalProperties': False,
-                        'required': ['id', 'reading', 'kind', 'add', 'divide_by'],
+                        'required': ['id', 'reading', 'kind', 'add', 'divide_by', 'convert'],
                         'properties': {
                             'id': _ID,
                             'reading': _LINE,
                             'kind': {'enum': ['amount', 'change']},
                             'add': _TERMS,
                             'divide_by': _TERMS,
+                            'convert': _CONVERT,
                         },
                     },
                     {
@@ -145,6 +160,35 @@ def scale_factor(text, value, reported):
             if abs(r / factor - 1) <= Fraction(1, 1000):
                 return {'factor': m.group(), 'times': times}
     return None
+
+
+def _half_step(literal):
+    """Half of the last place a figure is written to: 5.6875 → 0.00005, 1,200 → 0.5."""
+    m = re.search(r'\d[\d,]*(?:\.(\d+))?', literal)
+    return Fraction(1, 2 * 10 ** len((m.group(1) if m else None) or ''))
+
+
+MAX_PAIR_ROWS = 5000
+MAX_PLACES = 6  # candidates listed for where a difference or a number may come from
+PAIR_COLUMN_ROWS = 200
+
+
+def _pairs(pool, want, step):
+    """Up to four pairs of (row, value) whose values add up to `want`, give or take `step`."""
+    if len(pool) > MAX_PAIR_ROWS:
+        return []
+    cells = sorted(pool, key=lambda c: c[1])
+    found, i, j = [], 0, len(cells) - 1
+    while i < j and len(found) < 4:
+        total = cells[i][1] + cells[j][1]
+        if abs(total - want) <= step:
+            found.append(sorted([cells[i], cells[j]]))
+            i += 1
+        elif total < want:
+            i += 1
+        else:
+            j -= 1
+    return found
 
 
 def _cell_number(cell):
@@ -216,6 +260,18 @@ class Table:
         if len(set(self.headers)) != len(self.headers) or any(len(r) != len(self.headers) for r in self.rows):
             raise CheckError('book_table_invalid')
         self.kinds = {h: self._kind(i) for i, h in enumerate(self.headers)}
+        self._numbers = {}
+
+    def numbers(self, column):
+        """(row index, value) of every cell of a number column that holds a number."""
+        if column not in self._numbers:
+            i = self.headers.index(column)
+            cells = [(k, _cell_number(r[i].strip())) for k, r in enumerate(self.rows) if not _blank(r[i])]
+            self._numbers[column] = [(k, v) for k, v in cells if v is not None]
+        return self._numbers[column]
+
+    def number_columns(self):
+        return [h for h in self.headers if self.kinds[h] == 'number']
 
     def _kind(self, i):
         cells = [r[i].strip() for r in self.rows if not _blank(r[i])]
@@ -252,9 +308,13 @@ class Table:
         return {'name': self.name, 'rows': len(self.rows), 'columns': columns}
 
 
-def hide_figures(text, claims, ids, spans):
+MAX_FACTOR = 1000  # a rate or unit factor; larger decimal figures are amounts, never offered for converting
+
+
+def hide_figures(text, claims, ids, spans, factors=None):
     """The report with every figure hidden. Claims are placed by UTF-16 offsets; spans are the dates, codes and list
-    numbers the page recognised, which stay readable."""
+    numbers the page recognised, which stay readable. With `factors` (a dict), decimal figures that are not asked about
+    and could be a rate get an id instead, f1, f2…, and their literal and value are put in the dict."""
     units = text.encode('utf-16-le')
     place = lambda o: len(units[: 2 * o].decode('utf-16-le'))  # noqa: E731
     wanted = set(ids)
@@ -277,7 +337,14 @@ def hide_figures(text, claims, ids, spans):
             continue
         name = _IN_NAME.search(text, max(at, m.start() - 24), m.start())
         if not (name and name[1] not in _CURRENCY) and not any(a <= m.start() and m.end() <= b for a, b in keep):
-            out += [text[at : m.start()], '⟦#⟧']
+            mark = '⟦#⟧'
+            if factors is not None and _FACTOR.fullmatch(m.group()) and _FACTOR.match(text, m.start()):
+                value = Fraction(m.group())
+                if 0 < value < MAX_FACTOR:
+                    fid = f'f{len(factors) + 1}'
+                    factors[fid] = (m.group(), value)
+                    mark = f'⟦{fid}⟧'
+            out += [text[at : m.start()], mark]
             at = m.end()
     return ''.join(out) + text[at:]
 
@@ -359,7 +426,8 @@ class BookEnv:
         self.blocked = [i for i in self.ids if self.claims[i].get('parse_reason')]
         self.ids = [i for i in self.ids if i not in self.blocked]
         self.report = text
-        self.hidden = hide_figures(text, result['claims'], self.ids, spans)
+        self.factors = {}
+        self.hidden = hide_figures(text, result['claims'], self.ids, spans, self.factors)
         self._fit()
 
     def _fit(self):
@@ -407,7 +475,96 @@ class BookEnv:
             value /= totals['divide_by']
         if parse_literal(claim['literal'])['unit'] in ('percent', 'pp') and not number['divide_by'] and not percent:
             raise CheckError('a_percentage_needs_divide_by')
-        return {'reading': number['reading'], 'kind': number['kind'], **terms}, guard(value)
+        work = {'reading': number['reading'], 'kind': number['kind'], **terms}
+        convert = number.get('convert')
+        if convert:
+            if convert['figure'] not in self.factors:
+                raise CheckError('unknown_figure:' + convert['figure'])
+            literal, factor = self.factors[convert['figure']]
+            value = value * factor if convert['by'] == 'multiply' else value / factor
+            work['convert'] = {'figure': literal, 'by': convert['by']}
+        return work, guard(value)
+
+    def compared(self, cid, book, value):
+        """The value as it is compared with the reported number, and the reported number parsed. A decrease is usually
+        written without its sign: "fell by 35"."""
+        claim = self.claims[cid]
+        parsed = parse_literal(claim['literal'])
+        unsigned = book['kind'] == 'change' and parsed['value'] >= 0 and claim.get('direction') == 'decrease'
+        return (-value if unsigned else value), parsed
+
+    def gap(self, cid, book, value):
+        """How far the reported number is from a calculation, and where in the workbook that difference may come from:
+        rows of the columns the calculation used that it left out or counted, then any cell of any table equal to the
+        difference, then two rows of one column that add up to it. Every candidate is a possibility, listed with its
+        table, row, column and value; none of them settles a number."""
+        compared, parsed = self.compared(cid, book, value)
+        reported = parsed['value']
+        flipped = compared * reported < 0
+        target = -reported if flipped else reported
+        out = {'difference': exact(guard(abs(reported) - abs(compared) if flipped else reported - compared)), 'opposite_sign': flipped}
+        if target == compared or book.get('divide_by') or book['kind'] == 'change' or parsed['unit'] in ('percent', 'pp'):
+            return {**out, 'found': []}
+        # The difference and the rounding of the reported number, in the units of the tables.
+        delta, step = target - compared, _half_step(self.claims[cid]['literal'])
+        convert = book.get('convert')
+        if convert:
+            factor = Fraction(convert['figure'])
+            delta, step = (delta / factor, step / factor) if convert['by'] == 'multiply' else (delta * factor, step * factor)
+        found, seen = [], set()
+
+        def add(side, table, column, combo):
+            key = frozenset((table.name, column, k) for k, _ in combo)
+            if key not in seen:
+                seen.add(key)
+                found.append(
+                    {'side': side, 'rows': [{'table': table.name, 'row': k, 'column': column, 'value': exact(v)} for k, v in combo]}
+                )
+
+        used = []
+        for term in book['add']:
+            table = self.tables.get(term['table'])
+            if term['function'] != 'sum' or table is None or term['column'] not in table.headers:
+                continue
+            used.append((table.name, term['column']))
+            sign = -1 if term['sign'] == 'minus' else 1
+            inside = set(term['rows'])
+            cells = table.numbers(term['column'])
+            for side, pool, want in (
+                ('missing', [c for c in cells if c[0] not in inside], delta * sign),
+                ('extra', [c for c in cells if c[0] in inside], -delta * sign),
+            ):
+                singles = [[c] for c in pool if abs(c[1] - want) <= step]
+                for combo in singles or _pairs(pool, want, step):
+                    add(side, table, term['column'], combo)
+        # Anywhere in the workbook: a cell equal to the difference (either sign), then two rows of one column.
+        everywhere = [(t, h) for t in self.tables.values() for h in t.number_columns()]
+        for t, h in everywhere:
+            for c in t.numbers(h):
+                if abs(abs(c[1]) - abs(delta)) <= step:
+                    add('cell', t, h, [c])
+        # Pairs only in short columns: in a long one, two rows add up to almost any small amount by chance.
+        if len(found) < MAX_PLACES:
+            for t, h in everywhere:
+                if (t.name, h) not in used and len(t.numbers(h)) <= PAIR_COLUMN_ROWS:
+                    for want in (abs(delta), -abs(delta)):
+                        for combo in _pairs(t.numbers(h), want, step):
+                            add('cells', t, h, combo)
+        return {**out, 'found': found[:MAX_PLACES], 'more': len(found) > MAX_PLACES}
+
+    def places(self, cid):
+        """Cells of any table that hold the reported number at its written precision: where it may come from."""
+        parsed = parse_literal(self.claims[cid]['literal'])
+        if parsed['unit'] in ('percent', 'pp'):
+            return []
+        step = _half_step(self.claims[cid]['literal'])
+        out = []
+        for t in self.tables.values():
+            for h in t.number_columns():
+                for k, v in t.numbers(h):
+                    if abs(v - parsed['value']) <= step and len(out) < MAX_PLACES:
+                        out.append({'table': t.name, 'row': k, 'column': h, 'value': exact(v)})
+        return out
 
     def finding(self, cid, outcome):
         """The result for one number, in the shape the engine gives its own."""
@@ -424,29 +581,42 @@ class BookEnv:
         }
         if 'blocked' in outcome:
             return {**out, 'reason_code': outcome['blocked']}
+        # A number left without a calculation still says where the workbook holds that value, if anywhere.
         if 'missing' in outcome:
-            return {**out, 'reason_code': 'book_missing', 'book': {'missing': outcome['missing']}}
+            return {**out, 'reason_code': 'book_missing', 'book': {'missing': outcome['missing'], 'places': self.places(cid)}}
         if 'error' in outcome:
-            return {**out, 'reason_code': 'book_failed'}
-        value, parsed = outcome['value'], parse_literal(claim['literal'])
+            return {**out, 'reason_code': 'book_failed', 'book': {'places': self.places(cid)}}
+        value = outcome['value']
         out['book'] = outcome['book']
+        compared, parsed = self.compared(cid, outcome['book'], value)
         ratio = parsed['unit'] in ('percent', 'pp')
         out['expected'] = {'exact': exact(value), 'unit': 'ratio' if ratio else '', 'quantity_kind': 'value'}
         out['reported'] = {'exact': exact(parsed['value']), 'unit': parsed['unit'] or '', 'literal': claim['literal']}
-        # A decrease is usually written without its sign: "fell by 35".
-        unsigned = outcome['book']['kind'] == 'change' and parsed['value'] >= 0 and claim.get('direction') == 'decrease'
-        compared = -value if unsigned else value
         try:
             passed, warnings, precision = compare(
                 compared, parsed, {}, claim.get('comparator') or 'eq', claim.get('approximation') or 'none', None
             )
         except CheckError as exc:
             return {**out, 'reason_code': exc.code}
-        scale = None if passed else scale_factor(self.report, compared, parsed['value'])
+        convert = out['book'].get('convert')
+        if convert and not passed and not ratio:
+            # A converted amount may differ by what rounding the stated rate to its written places can cause.
+            factor = Fraction(convert['figure'])
+            moved = abs(compared) * _half_step(convert['figure']) / factor + _half_step(claim['literal'])
+            off = abs(compared - parsed['value'])
+            if off <= moved:
+                passed, warnings = True, [*warnings, 'rate_rounding']
+            elif off <= abs(parsed['value']) / 1000:
+                out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
+                out.update(precision=precision, warnings=warnings, reason_code='book_rate_close')
+                return out
+        scale = None if passed or convert else scale_factor(self.report, compared, parsed['value'])
         if scale:
             out['book'] = {**out['book'], 'scale': scale}
             out.update(precision=precision, warnings=warnings, reason_code='book_scale')
             return out
+        if not passed:
+            out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
         out.update(
             precision=precision,
             warnings=warnings,
@@ -509,7 +679,11 @@ def run_book(env, call, max_calls=MAX_CALLS):
             if again[i].get('value') != outcomes[i]['value']:
                 findings[i] = {**findings[i], 'verdict': 'unresolved', 'reason_code': 'book_unclear', 'steps': []}
                 if 'book' in again[i]:
-                    findings[i]['book'] = {**findings[i]['book'], 'other': {**again[i]['book'], 'value': exact(again[i]['value'])}}
+                    other = {**again[i]['book'], 'value': exact(again[i]['value'])}
+                    findings[i]['book'] = {
+                        **findings[i]['book'],
+                        'other': {**other, 'gap': env.gap(i, again[i]['book'], again[i]['value'])},
+                    }
     return {'findings': findings, 'calls': calls, 'history': history}
 
 

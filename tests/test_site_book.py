@@ -81,7 +81,7 @@ class BookTests(TestCase):
     def reply(self, mapping, kind='amount'):
         return {
             'numbers': [
-                {'id': self.ids[lit], 'reading': f'what {lit} is', 'kind': kind, 'add': add, 'divide_by': by}
+                {'id': self.ids[lit], 'reading': f'what {lit} is', 'kind': kind, 'add': add, 'divide_by': by, 'convert': None}
                 for lit, (add, by) in mapping.items()
             ]
         }
@@ -140,6 +140,88 @@ class BookTests(TestCase):
         self.assertIsNone(rcbook.scale_factor('2 shops, 5% more', 200, 100))
         self.assertIsNone(rcbook.scale_factor('2.0 shops', -200, 100))
 
+    def converted(self, literal, by='divide', figure='f1'):
+        """A reply that takes the paid fees and converts them with a figure of the report."""
+        reply = self.reply({literal: RIGHT['$3,640.00']})
+        reply['numbers'][0]['convert'] = {'figure': figure, 'by': by}
+        return reply
+
+    def test_a_reading_can_convert_with_a_rate_the_report_states(self):
+        self.start('Paid repairs brought in 640.00 at the rate of 5.6875.\n')
+        sent = json.loads(json.loads(self.step(['640.00'], [])['request'])['messages'][0]['content'])
+        self.assertIn('⟦f1⟧', sent['report'])
+        self.assertNotIn('5.6875', sent['report'])
+        done = self.step(['640.00'], [self.converted('640.00')])
+        self.assertEqual((done['calls'], self.verdict(done, '640.00')), (1, ('match', 'consistent')))
+        finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['640.00'])
+        self.assertEqual(finding['book']['convert'], {'figure': '5.6875', 'by': 'divide'})
+        # A wrong converted number is found like any other, after a second reading.
+        self.start('Paid repairs brought in 650.00 at the rate of 5.6875.\n')
+        done = self.step(['650.00'], [self.converted('650.00')] * 2)
+        self.assertEqual(self.verdict(done, '650.00'), ('mismatch', 'value_differs'))
+        # A figure that is not in the report is sent back.
+        retry = self.step(['650.00'], [self.converted('650.00', figure='f9')])
+        self.assertIn('unknown_figure:f9', retry['request'])
+
+    def test_a_rate_written_to_fewer_places_allows_the_difference_it_causes(self):
+        # 3,640 ÷ 5.69 = 639.72; the rate could be anything from 5.685 to 5.695, so 640.00 is within reach.
+        self.start('Paid repairs brought in 640.00 at the rate of 5.69.\n')
+        done = self.step(['640.00'], [self.converted('640.00')])
+        finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['640.00'])
+        self.assertEqual((finding['verdict'], finding['warnings']), ('match', ['rate_rounding']))
+        # 0.30 off with a rate written to four places is beyond rounding but within 0.1%: no verdict, and why.
+        self.start('Paid repairs brought in 640.30 at the rate of 5.6875.\n')
+        done = self.step(['640.30'], [self.converted('640.30')])
+        self.assertEqual((done['calls'], self.verdict(done, '640.30')), (1, ('unresolved', 'book_rate_close')))
+
+    INCOME = [
+        {
+            'name': 'Income',
+            'headers': ['Kind', 'Amount'],
+            'rows': [['order', '100.00'], ['order', '250.00'], ['small', '7.25'], ['small', '3.10'], ['refund', '-40.00']],
+        }
+    ]
+    ORDERS = ([term('Income', 'sum', 'Amount', Kind='order')], [])
+    WITH_SMALL = ([term('Income', 'sum', 'Amount', Kind=['order', 'small'])], [])
+
+    def gap_of(self, literal, readings):
+        self.start(f'Order income was {literal}.\n')
+        done = self.step([literal], [self.reply({literal: r}) for r in readings], tables=self.INCOME)
+        finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids[literal])
+        return finding['verdict'], finding['book']
+
+    def test_a_difference_is_traced_to_the_rows_that_make_it_up(self):
+        # 357.25 against 350.00: the 7.25 row was left out. Two readings agree, so it stays a mismatch.
+        verdict, book = self.gap_of('357.25', [self.ORDERS, self.ORDERS])
+        self.assertEqual(verdict, 'mismatch')
+        self.assertEqual(book['gap']['difference'], {'numerator': '29', 'denominator': '4'})
+        self.assertEqual(
+            book['gap']['found'],
+            [
+                {
+                    'side': 'missing',
+                    'rows': [{'table': 'Income', 'row': 2, 'column': 'Amount', 'value': {'numerator': '29', 'denominator': '4'}}],
+                }
+            ],
+        )
+        # Two rows together, rows counted that should not be, and a sign written the other way.
+        _, book = self.gap_of('360.35', [self.ORDERS, self.ORDERS])
+        self.assertEqual([[r['row'] for r in f['rows']] for f in book['gap']['found']], [[2, 3]])
+        _, book = self.gap_of('250.00', [self.ORDERS, self.ORDERS])
+        self.assertEqual([(f['side'], [r['row'] for r in f['rows']]) for f in book['gap']['found']], [('extra', [0])])
+        _, book = self.gap_of('-357.25', [self.ORDERS, self.ORDERS])
+        self.assertEqual((book['gap']['opposite_sign'], [r['row'] for r in book['gap']['found'][0]['rows']]), (True, [2]))
+
+    def test_two_readings_that_differ_each_say_how_far_they_are(self):
+        # 353.10: the orders alone leave out the 3.10 row; orders and small items count the 7.25 row too many.
+        verdict, book = self.gap_of('353.10', [self.ORDERS, self.WITH_SMALL])
+        self.assertEqual(verdict, 'unresolved')
+        self.assertEqual([(f['side'], [r['row'] for r in f['rows']]) for f in book['gap']['found']], [('missing', [3])])
+        self.assertEqual(book['other']['gap']['difference'], {'numerator': '-29', 'denominator': '4'})
+        self.assertEqual([(f['side'], [r['row'] for r in f['rows']]) for f in book['other']['gap']['found']], [('extra', [2])])
+        # Rows that happen to make up the difference never turn a number into a match.
+        self.assertNotEqual(verdict, 'match')
+
     def test_one_wrong_reading_does_not_make_a_mismatch(self):
         self.start()
         wrong = self.reply({'24': ([term('Repairs', 'count', Outcome='refused')], [])})
@@ -178,7 +260,8 @@ class BookTests(TestCase):
         body = json.loads(self.step(RIGHT, [])['request'])
         branches = body['output_config']['format']['schema']['properties']['numbers']['items']['anyOf']
         self.assertEqual(
-            [list(b['properties']) for b in branches], [['id', 'reading', 'kind', 'add', 'divide_by'], ['id', 'reading', 'missing']]
+            [list(b['properties']) for b in branches],
+            [['id', 'reading', 'kind', 'add', 'divide_by', 'convert'], ['id', 'reading', 'missing']],
         )
 
     def test_rows_and_free_text_stay_on_the_page(self):
@@ -240,7 +323,7 @@ class BookTests(TestCase):
         finding = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])
         self.assertEqual(
             (finding['verdict'], finding['reason_code'], finding['book']),
-            ('unresolved', 'book_missing', {'missing': 'No table lists write-offs.'}),
+            ('unresolved', 'book_missing', {'missing': 'No table lists write-offs.', 'places': []}),
         )
 
     def test_totals_shares_and_averages_are_included(self):

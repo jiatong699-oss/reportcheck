@@ -172,7 +172,20 @@ class WorkbookQuestionTests(TestCase):
                 json.dumps([self.ids['$3,640.00']]),
                 '[]',
                 json.dumps(
-                    [{'numbers': [{'id': self.ids['$3,640.00'], 'reading': 'paid fees', 'kind': 'amount', 'add': add, 'divide_by': []}]}]
+                    [
+                        {
+                            'numbers': [
+                                {
+                                    'id': self.ids['$3,640.00'],
+                                    'reading': 'paid fees',
+                                    'kind': 'amount',
+                                    'add': add,
+                                    'divide_by': [],
+                                    'convert': None,
+                                }
+                            ]
+                        }
+                    ]
                 ),
             )
         )
@@ -248,3 +261,40 @@ class WorkbookQuestionTests(TestCase):
         big = turn(*[('rows', {'table': 'Repairs', 'filters': []}), ('tables', {}), ('overview', {})] * 6)
         out = self.ask([big] * (rcqa.MAX_TURNS - 1))
         self.assertLess(len(out['request']), 96000)
+
+
+class DifferenceQuestionTests(TestCase):
+    """A total that does not agree: the answer can say where the difference may come from, in any table, and cite it."""
+
+    INCOME = [
+        {'name': 'Income', 'headers': ['Kind', 'Amount'], 'rows': [['order', '100.00'], ['order', '250.00'], ['refund', '-40.00']]},
+        # A sheet of bare numbers, its columns named by position.
+        {'name': 'Small items', 'headers': ['#1', '#2'], 'rows': [['fix', '7.25'], ['', '3.10']]},
+    ]
+    REPORT = 'Order income was 357.25.\n'
+
+    def test_evidence_lists_the_cells_that_may_explain_a_difference(self):
+        result = json.loads(rcweb.book_start(self.REPORT.encode()))
+        cid = result['claims'][0]['claim_id']
+        orders = [
+            {'sign': 'plus', 'table': 'Income', 'function': 'sum', 'column': 'Amount', 'filters': [{'column': 'Kind', 'values': ['order']}]}
+        ]
+        reply = {'numbers': [{'id': cid, 'reading': 'order income', 'kind': 'amount', 'add': orders, 'divide_by': [], 'convert': None}]}
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(), json.dumps(result), json.dumps(self.INCOME), json.dumps([cid]), '[]', json.dumps([reply, reply])
+            )
+        )
+        result = out['ok']['result']
+        self.assertEqual(result['findings'][0]['verdict'], 'mismatch')
+        env = rcqa.BookAsk(result, self.INCOME, None, 'Where is the difference?', self.REPORT)
+        seen = env.evidence(cid)['difference']
+        self.assertEqual(seen['report_minus_reading'], '7.25')
+        self.assertEqual(
+            seen['may_come_from'], [{'kind': 'cell', 'cells': [{'table': 'Small items', 'row': 1, 'column': '#2', 'value': '7.25'}]}]
+        )
+        # The cell evidence showed can be cited in the answer.
+        answer = {'text': 'It may come from the 7.25 in Small items.', 'claims': [cid], 'rows': [{'table': 'Small items', 'row': 1}]}
+        reply_text, refused = env.final('answer', answer, env.seen)
+        self.assertIsNone(refused)
+        self.assertEqual(reply_text['rows'], [{'table': 'Small items', 'row': 1}])

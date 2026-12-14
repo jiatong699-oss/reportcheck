@@ -79,6 +79,25 @@ export type BookWork = {
   other?: BookWork & { value: Exact };
   /** A figure of the report (an exchange rate) that turns the calculated value into the reported one. */
   scale?: { factor: string; times: 'times' | 'divided' };
+  /** The reading converts its result with a figure the report states, such as an exchange rate. */
+  convert?: { figure: string; by: 'multiply' | 'divide' };
+  /** How far the reported number is from this reading, and where in the workbook the difference may come from. */
+  gap?: BookGap;
+  /** For a number without a calculation: cells of any table that hold its value. */
+  places?: BookCell[];
+};
+
+/** One cell of a data table; row counts from 0 within the table. */
+export type BookCell = { table: string; row: number; column: string; value: Exact };
+
+/** difference: the reported number minus the calculated one (by size when their signs differ). found: candidates for
+ *  where it comes from: rows the reading left out (missing) or counted (extra), a cell equal to it anywhere (cell), or
+ *  two rows of one column that add up to it (cells). Possibilities only. */
+export type BookGap = {
+  difference: Exact;
+  opposite_sign: boolean;
+  found: { side: 'missing' | 'extra' | 'cell' | 'cells'; rows: BookCell[] }[];
+  more?: boolean;
 };
 
 export type Uncovered = { id: string; text: string; reason: string; location: { start: number; end: number } };

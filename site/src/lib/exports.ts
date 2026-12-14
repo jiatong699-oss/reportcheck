@@ -3,7 +3,7 @@
 // comes from the engine result.
 import type { Lang } from '../i18n';
 import type { Summary } from '../types';
-import { termText } from './booktext';
+import { gapText, termText } from './booktext';
 import { type Block, type Doc, printDoc, wordFile } from './docwrite';
 import type { Model } from './model';
 import { type Cell, type OutSheet, saveFile, workbook } from './xlsxwrite';
@@ -89,7 +89,13 @@ export function checkDoc(model: Model, summary: Summary | null, lang: Lang): Doc
           i.computed ?? '',
           i.formulaText ?? '',
           source(model, i, lang),
-          [i.finding.book?.reading, i.verdict === 'unresolved' ? (i.detail ?? i.headline) : i.headline].filter(Boolean).join(' '),
+          [
+            i.finding.book?.reading,
+            i.verdict === 'unresolved' ? (i.detail ?? i.headline) : i.headline,
+            i.finding.book?.gap && i.finding.reason_code !== 'book_rate_close' ? gapText(i.finding.book.gap, lang) : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
           // A row of a table report is its cells joined by tabs.
           (i.claim.sentence ?? '').replace(/\t+/g, ' | '),
         ]),

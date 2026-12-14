@@ -1,6 +1,6 @@
 // Plain words for a calculation made from the tables of a workbook. Display only: the values and the verdict come
 // from site/engine-py/rcbook.py. Plain module: site/scripts/book-test.mjs imports it directly.
-import type { BookFilter, BookTerm, BookWork, Exact } from '../types';
+import type { BookCell, BookFilter, BookGap, BookTerm, BookWork, Exact } from '../types';
 import { formatExact } from './num.ts';
 
 type Lang = 'en' | 'zh';
@@ -39,17 +39,75 @@ export function termText(term: BookTerm, lang: Lang): string {
 
 const side = (terms: BookTerm[]) => terms.map((t, i) => (t.sign === 'minus' ? (i ? ' − ' : '−') : i ? ' + ' : '') + show(t.value)).join('');
 
-/** 120 + 30 + 5 = 155 · 80 ÷ 120 × 100% ≈ 66.6667% */
+/** 120 + 30 + 5 = 155 · 80 ÷ 120 × 100% ≈ 66.6667% · 3,640 ÷ 5.6875 = 640 */
 export function bookFormula(work: BookWork, value: Exact, ratio: boolean, lang: Lang): string {
   const add = work.add ?? [];
   const by = work.divide_by ?? [];
   const f = formatExact(value, { multiply: ratio ? 100 : 1 });
   const result = (f.exact ? '= ' : '≈ ') + f.text + (ratio ? '%' : '');
   const top = side(add);
+  const conv = work.convert ? ` ${work.convert.by === 'multiply' ? '×' : '÷'} ${work.convert.figure}` : '';
   if (by.length)
-    return `${add.length > 1 ? `(${top})` : top} ÷ ${by.length > 1 ? `(${side(by)})` : side(by)}${ratio ? ' × 100%' : ''} ${result}`;
+    return `${add.length > 1 || conv ? `(${top})` : top} ÷ ${by.length > 1 ? `(${side(by)})` : side(by)}${conv}${ratio ? ' × 100%' : ''} ${result}`;
+  if (conv) return `${add.length > 1 ? `(${top})` : top}${conv} ${result}`;
   return add.length === 1 && add[0].sign === 'plus' ? `${termText(add[0], lang)} ${result}` : `${top} ${result}`;
 }
+
+/** 「收入」第 3 行「金额」7.25: where a cell is, as the data page numbers rows. */
+export const cellText = (c: BookCell, lang: Lang) =>
+  L(lang, `“${c.table}” row ${c.row + 1}, ${c.column} ${show(c.value)}`, `「${c.table}」第 ${c.row + 1} 行「${c.column}」${show(c.value)}`);
+
+/** Cells that hold a number the check could not calculate: where it may come from. */
+export function placesText(places: BookCell[] | undefined, lang: Lang): string {
+  if (!places?.length) return '';
+  const list = places.map((c) => cellText(c, lang)).join(L(lang, '; ', '；'));
+  return L(lang, `This value appears in the tables at: ${list}.`, `这个数在表里出现在：${list}。`);
+}
+
+/** How far the reported number is from one reading, and where in the workbook the difference may come from. */
+export function gapText(gap: BookGap, lang: Lang): string {
+  const n = Number(gap.difference.numerator);
+  if (n === 0 && !gap.opposite_sign) return L(lang, 'This reading gives the reported number.', '这种算法正好得到报告的数字。');
+  const amount = show({ numerator: String(Math.abs(n)), denominator: gap.difference.denominator });
+  const sign = gap.opposite_sign ? L(lang, 'The signs are opposite. ', '正负号相反。') : '';
+  if (n === 0) return sign + L(lang, 'Apart from the sign, the amounts are the same.', '除了正负号，数值相同。');
+  const how = gap.opposite_sign ? L(lang, 'By size, the', '按绝对值，') : L(lang, 'The', '');
+  const head =
+    n > 0
+      ? L(lang, `${how} report is ${amount} more than this reading.`, `${how}报告比这种算法多 ${amount}。`)
+      : L(lang, `${how} report is ${amount} less than this reading.`, `${how}报告比这种算法少 ${amount}。`);
+  if (!gap.found.length)
+    return (
+      sign +
+      head +
+      L(lang, ' No cell, and no two rows of one column, in any table equal the difference.', '所有数据表里都没有等于这个差额的单元格，也没有两行加起来等于它。')
+    );
+  const parts = gap.found.map((f) => {
+    const cells = f.rows.map((c) => cellText(c, lang));
+    const what = cells.length > 1 ? L(lang, `${cells.join(' plus ')}`, `${cells.join('与')}之和`) : cells[0];
+    if (f.side === 'missing') return what + L(lang, ', which this reading leaves out', '（这种算法没算进去）');
+    if (f.side === 'extra') return what + L(lang, ', which this reading counts', '（这种算法算进去了）');
+    return what;
+  });
+  const more = gap.more ? L(lang, '; and other combinations', '；还有其他组合') : '';
+  return (
+    sign +
+    head +
+    (parts.length === 1
+      ? L(lang, ` The difference may come from ${parts[0]}.`, `差额可能来自${parts[0]}。`)
+      : L(lang, ` The difference may come from one of: ${parts.join('; ')}${more}.`, `差额可能来自以下几处之一：${parts.join('；')}${more}。`))
+  );
+}
+
+/** A converted number that agrees once the rounding of the stated rate is allowed for. */
+export const rateNote = (work: BookWork | undefined, lang: Lang) =>
+  work?.convert
+    ? L(
+        lang,
+        `Converted with the ${work.convert.figure} the report states; a rate written to that many places can account for the remaining difference.`,
+        `按报告写的 ${work.convert.figure} 换算；汇率只写到这几位小数，剩下的差异在它能造成的范围内。`,
+      )
+    : '';
 
 /** Why a number of a workbook check has no verdict: a title, and a sentence. */
 export function bookReason(
@@ -67,7 +125,7 @@ export function bookReason(
     return {
       short: L(lang, 'No calculation found', '没找到算法'),
       headline: L(lang, 'No way to calculate this number from the workbook was found.', '没找到用工作簿算出这个数字的方法。'),
-      detail: work?.missing || null,
+      detail: [work?.missing, placesText(work?.places, lang)].filter(Boolean).join(' ') || null,
     };
   if (code === 'book_unclear')
     return {
@@ -83,7 +141,17 @@ export function bookReason(
     return {
       short: L(lang, 'Not calculated', '没能算出'),
       headline: L(lang, 'No calculation from the tables worked for this number.', '没能用工作簿里的表格算出这个数字。'),
-      detail: null,
+      detail: placesText(work?.places, lang) || null,
+    };
+  if (code === 'book_rate_close' && work?.convert)
+    return {
+      short: L(lang, 'Converted, slightly off', '换算后略有差异'),
+      headline: L(
+        lang,
+        `Converted with the ${work.convert.figure} the report states, the tables come within 0.1% of the number, but further off than rounding the rate can explain, so there is no verdict.`,
+        `按报告写的 ${work.convert.figure} 换算后，和报告只差不到千分之一，但超出了汇率取整能造成的范围，所以不下结论。`,
+      ),
+      detail: work.gap ? gapText(work.gap, lang) : null,
     };
   if (code === 'book_scale' && work?.scale) {
     const f = work.scale.factor;

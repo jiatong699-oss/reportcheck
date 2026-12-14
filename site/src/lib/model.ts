@@ -5,7 +5,7 @@ import { buildView, humanColumn, type CheckView, type ClaimView } from './explai
 import { formatExact, formatRaw } from './num';
 import { conflicts } from './conflicts';
 import { noiseIds } from './noise';
-import { bookFormula, bookReason } from './booktext';
+import { bookFormula, bookReason, rateNote } from './booktext';
 
 export type Item = ClaimView & {
   short: string;
@@ -151,7 +151,13 @@ export function buildModel(check: Check, lang: Lang): Model {
       const note =
         v.verdict === 'unresolved'
           ? (v.detail ?? v.headline)
-          : [precisionNote(v, lang), v.finding.book && v.verdict === 'mismatch' ? v.detail : ''].filter(Boolean).join(' ');
+          : [
+              precisionNote(v, lang),
+              v.finding.warnings.includes('rate_rounding') ? rateNote(v.finding.book, lang) : '',
+              v.finding.book && v.verdict === 'mismatch' ? v.detail : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
       return { ...v, index, short: shortTitle(v, lang), note, formulaText, line, cellRefs };
     });
   const metrics = columns.filter((c) => c.role === 'metric');

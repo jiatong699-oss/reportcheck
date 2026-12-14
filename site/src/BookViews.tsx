@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useLang, useT } from './i18n';
 import type { BookTerm, BookWork, Exact } from './types';
 import type { Item, Model } from './lib/model';
-import { bookFormula, show, termText } from './lib/booktext';
+import { bookFormula, gapText, show, termText } from './lib/booktext';
 import { formatRaw } from './lib/num';
 import { tableDoc } from './lib/exports';
 import { ExportMenu } from './views/ExportMenu';
@@ -66,19 +66,28 @@ export function BookEvidence({ item, running, open }: { item: Item; running: boo
       {work?.add && (
         <div className="calculation">
           <div className="label">{t('Calculation', '计算过程')}</div>
-          {work.reading && <p className="book-reading">{work.reading}</p>}
-          {item.formulaText && work.add.length + (work.divide_by?.length ?? 0) > 1 && <div className="formula">{item.formulaText}</div>}
+          {work.reading && (
+            <p className="book-reading">
+              {work.other && t('One reading: ', '一种算法：')}
+              {work.reading}
+            </p>
+          )}
+          {item.formulaText && (work.add.length + (work.divide_by?.length ?? 0) > 1 || work.convert) && (
+            <div className="formula">{item.formulaText}</div>
+          )}
           <Terms work={work} open={open} />
+          {work.gap && item.finding.reason_code !== 'book_rate_close' && <p className="calc-note book-gap">{gapText(work.gap, lang)}</p>}
           {work.other && (
             <>
               <p className="book-reading">
-                {t('The other reading: ', '另一次判断：')}
+                {t('The other reading: ', '另一种算法：')}
                 {work.other.reading}
               </p>
               <div className="formula">
                 {bookFormula(work.other, work.other.value as Exact, item.finding.expected?.unit === 'ratio', lang)}
               </div>
               <Terms work={work.other} />
+              {work.other.gap && <p className="calc-note book-gap">{gapText(work.other.gap, lang)}</p>}
             </>
           )}
           {item.verdict !== 'unresolved' && <p className="calc-note">{item.note}</p>}

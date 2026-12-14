@@ -1,6 +1,6 @@
 // The report and data a person brings: reading the files, picking worksheets, and keeping examples apart from them.
 import { type BookTable, type Contract } from '../types';
-import { readBook, sheetText, tablesOf } from './book';
+import { readBook, reportSheetOf, sheetText, tablesOf, WHOLE } from './book';
 import { type ColRow } from './contract';
 import { decodeText, type Encoding } from './decode';
 import { detectSeparator, parseDelimited } from './delimited';
@@ -41,7 +41,7 @@ export type Materials = {
 };
 
 /** csvSource.sheet when every table of the workbook is the data. */
-export const WHOLE = -1;
+export { WHOLE };
 
 export const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -186,6 +186,19 @@ export const sheetReport = (fileName: string, sheets: Sheet[], sheet: number): P
   reportSource: undefined,
   reportSheet: sheet,
 });
+
+/** One workbook as both: a sheet of it is the report, its other tables the data. Used when the same file is picked
+ *  for both, or when the workbook's report sheet is changed. */
+export function bothFromOne(file: File | undefined, fileName: string, sheets: Sheet[], wanted?: number): Partial<Materials> {
+  const sheet = reportSheetOf(sheets, wanted);
+  return {
+    ...sheetMaterials(fileName, sheets, WHOLE, sheet),
+    ...sheetReport(fileName, sheets, sheet),
+    reportBook: undefined,
+    reportFile: undefined,
+    dataFile: file,
+  };
+}
 
 /** The person's files with a new data file: a workbook that holds its own report brings it along, unless a report was
  *  chosen already. */

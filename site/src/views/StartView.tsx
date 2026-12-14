@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
-import { readBook } from '../lib/book';
+import { oneWorkbook, readBook, sameFile } from '../lib/book';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
 import {
   bookReport,
+  bothFromOne,
   csvFrom,
   dataTables,
   enc,
@@ -38,6 +39,8 @@ export function StartView(p: Props) {
   const sample = SAMPLES.find((s) => s.id === mat.sampleId);
   const hasReport = mat.reportText.trim() !== '';
   const whole = mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheet === WHOLE ? mat.csvSource : null;
+  // A workbook that is both the report and the data shows as one card.
+  const one = whole && oneWorkbook(mat) ? whole : null;
   // Checked against tables, with no column settings: a whole workbook, or a table file checked against its data.
   const book = !!whole || !!mat.reportBook;
   const reportBook = mat.reportBook;
@@ -59,8 +62,19 @@ export function StartView(p: Props) {
       setReading(false);
     }
   };
-  const pickReport = (f: File) => load(() => readReportFile(f));
-  const pickCsv = (f: File) => load(async () => withData(ownFiles(mat), await readDataFile(f)));
+  // The same workbook picked for both: one of its sheets is the report, its other tables the data.
+  const pickReport = (f: File) =>
+    load(async () =>
+      sameFile(f, mat.dataFile) && mat.csvSource?.kind === 'xlsx'
+        ? bothFromOne(f, mat.csvSource.fileName, mat.csvSource.sheets)
+        : readReportFile(f),
+    );
+  const pickCsv = (f: File) =>
+    load(async () =>
+      sameFile(f, mat.reportFile) && mat.reportBook
+        ? bothFromOne(f, mat.reportBook.fileName, mat.reportBook.sheets, mat.reportBook.sheet)
+        : withData(ownFiles(mat), await readDataFile(f)),
+    );
   /** Read the same file again in another encoding, or another worksheet of the same workbook. */
   const reencode = (which: 'report' | 'csv', encoding: Encoding) =>
     load(async () => {
@@ -176,12 +190,73 @@ export function StartView(p: Props) {
           <span>{t('2 Evidence', '2 阅读证据')}</span>
         ) : (
           <>
-            <span>{t('2 Column meanings', '2 确认字段')}</span>
-            <span>{t('3 Evidence', '3 阅读证据')}</span>
+              <span>{t('2 Column meanings', '2 确认字段')}</span>
+              <span>{t('3 Evidence', '3 阅读证据')}</span>
           </>
         )}
       </div>
       <section className="panel input-panel">
+        <input
+          ref={reportInput}
+          type="file"
+          hidden
+          accept=".docx,.docm,.doc,.wps,.rtf,.odt,.pdf,.pptx,.htm,.html,.txt,.md,.markdown,.xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,text/*,application/pdf"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void pickReport(f);
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={csvInput}
+          type="file"
+          hidden
+          accept=".xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,.txt,.htm,.html,text/csv"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void pickCsv(f);
+            e.target.value = '';
+          }}
+        />
+        {one ? (
+          <div className="input-file">
+            <span className="file-kind">{csvKind}</span>
+            <div>
+              <h2>{one.fileName}</h2>
+              <p>
+                {t(
+                  `“${one.sheets[mat.reportSheet!]?.name}” is the report; the other ${tables.length} tables are its data: ${tables
+                    .slice(0, 4)
+                    .map((x) => x.name)
+                    .join(' / ')}`,
+                  `「${one.sheets[mat.reportSheet!]?.name}」是报告，其余 ${tables.length} 张表是数据：${tables
+                    .slice(0, 4)
+                    .map((x) => x.name)
+                    .join(' / ')}${tables.length > 4 ? ' 等' : ''}`,
+                )}
+              </p>
+              <label className="file-option">
+                {t('Report worksheet', '报告所在工作表')}
+                <select value={mat.reportSheet} disabled={reading} onChange={(e) => void pickReportSheet(Number(e.target.value))}>
+                  {one.sheets.map((s, i) => (
+                    <option key={i} value={i} disabled={!s.rows.length}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="file-actions">
+              <button className="text-button" onClick={() => csvInput.current?.click()}>
+                {t('Choose another workbook…', '换一个工作簿…')}
+              </button>
+              <button className="text-button" onClick={() => reportInput.current?.click()}>
+                {t('Report in another file…', '报告在另一个文件里…')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="input-file">
           <span className="file-kind">{!hasReport ? '—' : mat.reportSheet !== undefined ? csvKind : reportKind}</span>
           <div>
@@ -235,17 +310,6 @@ export function StartView(p: Props) {
               </button>
             )}
           </div>
-          <input
-            ref={reportInput}
-            type="file"
-            hidden
-            accept=".docx,.docm,.doc,.wps,.rtf,.odt,.pdf,.pptx,.htm,.html,.txt,.md,.markdown,.xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,text/*,application/pdf"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void pickReport(f);
-              e.target.value = '';
-            }}
-          />
         </div>
         <div className="input-file">
           <span className="file-kind">{hasData ? csvKind : '—'}</span>
@@ -298,18 +362,9 @@ export function StartView(p: Props) {
               </button>
             )}
           </div>
-          <input
-            ref={csvInput}
-            type="file"
-            hidden
-            accept=".xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,.txt,.htm,.html,text/csv"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void pickCsv(f);
-              e.target.value = '';
-            }}
-          />
         </div>
+          </>
+        )}
         <div className="input-note">
           <b>{sample ? t('Using an example', '当前为示例') : t('Using your files', '当前为你的文件')}</b>
           <p>

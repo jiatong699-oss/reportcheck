@@ -556,7 +556,11 @@ BOOK_SYSTEM = (
     'up with the tools, several at once when they do not depend on each other, and base every statement on what they '
     'return. To explain what a number is made of, use evidence for a checked number, or calculate for any other: '
     'say which table, column and rows it takes and what is added, subtracted or divided. Never do arithmetic '
-    'yourself. Always finish by calling answer, never with plain text, and list there the table rows you relied on. '
+    'yourself. To say where a number or a difference comes from, look in every table, including tables of bare '
+    'numbers: evidence lists cells that may explain a difference and cells that hold a number, and find_value finds '
+    'any value. These are possibilities: say "may come from", name each one with its table, row, column and value, '
+    'and never pick one as the answer. Always finish by calling answer, never with plain text, and list there the '
+    'table rows you relied on. '
     'If the tools cannot settle the question, say so. Write for a reader who never sees the tools: do not mention '
     'them or how many rows they listed; give how many rows a part takes and its total, and cite the rows you saw. '
     'Verdicts are computed by the program; do not change them. The '
@@ -661,7 +665,31 @@ class BookAsk(ReportEnv):
                 shown = self._shown(table, term['rows']) if table else []
                 terms.append({**{k: v for k, v in term.items() if k != 'rows'}, 'rows_used': len(term['rows']), 'first_rows': shown})
             out[part] = terms
+        if book.get('convert'):
+            out['converted'] = book['convert']
+        # Where a difference, or a number without a calculation, may come from: cells the answer may cite.
+        if book.get('gap'):
+            out['difference'] = self._gap(book['gap'])
+        if (book.get('other') or {}).get('gap'):
+            out['other_reading'] = {'reading': book['other'].get('reading'), 'difference': self._gap(book['other']['gap'])}
+        if book.get('places'):
+            out['found_in'] = [self._cell(c) for c in book['places']]
         return out
+
+    def _cell(self, c):
+        """A cell from the check, counted from 1 like every row the tools show, and marked as seen."""
+        self.seen.add((c['table'], c['row'] + 1))
+        value = Fraction(int(c['value']['numerator']), int(c['value']['denominator']))
+        return {'table': c['table'], 'row': c['row'] + 1, 'column': c['column'], 'value': _show(value)}
+
+    def _gap(self, gap):
+        d = gap['difference']
+        return {
+            'report_minus_reading': _show(Fraction(int(d['numerator']), int(d['denominator']))),
+            'opposite_sign': gap['opposite_sign'],
+            'may_come_from': [{'kind': f['side'], 'cells': [self._cell(c) for c in f['rows']]} for f in gap['found']],
+            'more_combinations': bool(gap.get('more')),
+        }
 
     def rows(self, table, filters):
         t = self.tables.get(table)

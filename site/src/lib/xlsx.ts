@@ -106,6 +106,10 @@ export function plain(n: number): string {
   return Object.is(r, -0) ? '0' : String(r);
 }
 
+/** Text with every long decimal written without binary noise: 7310.05999999998 → 7310.06. For text saved by an older
+ *  reader. */
+export const withoutNoise = (s: string) => s.replace(/-?\d+\.\d{10,}/g, (m) => plain(Number(m)));
+
 /** The number with exactly `d` decimal places, rounded half away from zero as Excel shows it: 4816 → 4816.00. */
 export function fixed(n: number, d: number): string {
   const s = plain(n);

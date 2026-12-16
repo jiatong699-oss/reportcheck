@@ -9,13 +9,14 @@ import { TIMEOUT } from './lib/attempt';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
 import { noiseIds, spansOf } from './lib/noise';
+import { BOOK_BATCH, BOOK_CAP } from './lib/book';
+import { withoutNoise } from './lib/xlsx';
 import records from './sample-agent-records.json';
 import { useLang } from './i18n';
 
-/** Raise this when the workbook check gets better: numbers an older version left open are checked again on opening. */
-const BOOK_VERSION = 4;
-// Version 4 reads signs right, so numbers an older version called mismatched are checked again too.
-const BOOK_OPEN = ['book_missing', 'book_failed', 'book_unclear', 'book_scale', 'value_differs'];
+/** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
+ *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
+const BOOK_VERSION = 5;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -208,37 +209,45 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     }
   };
 
-  /** The key numbers against every table of the workbook, in one go; the result is saved with the report. */
+  /** Every number of the summary sheets against every table of the workbook: the key numbers first, then the rest in
+   *  the order of the report, up to BOOK_CAP, ten to a request. The result is saved after each request. */
   const checkBook = async (check: Check, key: string) => {
-    const outdated = check.bookVersion !== BOOK_VERSION;
-    const unsettled = (code: string) => code === 'book_pending' || (outdated && BOOK_OPEN.includes(code));
-    const open = new Set(check.result.findings.filter((f) => unsettled(f.reason_code)).map((f) => f.claim_id));
-    const ids = (check.summary?.key ?? []).map((k) => k.id).filter((id) => open.has(id));
+    const open = new Set(check.result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
+    const noise = noiseIds(check.report, check.result);
+    const keyIds = (check.summary?.key ?? []).map((k) => k.id);
+    const order = [...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)];
+    const chosen = [...new Set(order)].filter((id) => !noise.has(id)).slice(0, BOOK_CAP);
+    const ids = chosen.filter((id) => open.has(id));
     if (!ids.length || busy.current) return;
     busy.current = true;
     setError(null);
     const ctl = new AbortController();
     abort.current = ctl;
     const spans = JSON.stringify(spansOf(check.report).map(({ start, end }) => ({ start, end })));
-    setProgress({ checkId: check.id, queue: ids, active: ids });
+    let current: Check = { ...check, bookIds: chosen };
     try {
-      const out = await converse(
-        (given) =>
-          callEngine('book_next', {
-            report: enc(check.report),
-            result: JSON.stringify(check.result),
-            tables: JSON.stringify(check.book),
-            ids: JSON.stringify(ids),
-            spans,
-            answers: JSON.stringify(given),
-          }),
-        (body) => callClaude(body, key, TIMEOUT.whole, ctl.signal),
-        answers,
-      );
-      if (out.error) throw new Error(out.error);
-      const saved: Check = { ...check, result: out.value.result as Result, bookVersion: BOOK_VERSION };
-      await saveCheck(saved);
-      onSaved(saved);
+      for (let at = 0; at < ids.length; at += BOOK_BATCH) {
+        const batch = ids.slice(at, at + BOOK_BATCH);
+        setProgress({ checkId: check.id, queue: ids.slice(at), active: batch });
+        const out = await converse(
+          (given) =>
+            callEngine('book_next', {
+              report: enc(current.report),
+              result: JSON.stringify(current.result),
+              tables: JSON.stringify(current.book),
+              ids: JSON.stringify(batch),
+              spans,
+              answers: JSON.stringify(given),
+            }),
+          (body) => callClaude(body, key, TIMEOUT.whole, ctl.signal),
+          answers,
+        );
+        if (out.error) throw new Error(out.error);
+        const last = at + BOOK_BATCH >= ids.length;
+        current = { ...current, result: out.value.result as Result, ...(last ? { bookVersion: BOOK_VERSION } : {}) };
+        await saveCheck(current);
+        onSaved(current);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -246,6 +255,35 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
       abort.current = null;
       busy.current = false;
     }
+  };
+
+  /** A saved workbook check made new for this version: numbers in its text and tables read again without the noise
+   *  of binary arithmetic, every number back to not yet checked, and the tables' total rows checked again. The summary
+   *  is kept when the text did not change. */
+  const renewed = async (check: Check): Promise<Check> => {
+    const clean = withoutNoise;
+    const report = clean(check.report);
+    const book = (check.book ?? []).map((t) => ({
+      ...t,
+      rows: t.rows.map((r) => r.map(clean)),
+      ...(t.totals ? { totals: t.totals.map((x) => ({ ...x, cells: x.cells.map(clean) })) } : {}),
+    }));
+    const result = (await callEngine('book_start', { report: enc(report) })) as Result & { error?: string };
+    if (result.error) return check;
+    const sub = await callEngine('book_subtotals', { tables: JSON.stringify(book) });
+    const fresh: Check = {
+      ...check,
+      report,
+      book,
+      result,
+      subtotals: sub.ok ?? check.subtotals,
+      summary: report === check.report ? check.summary : undefined,
+      bookVersion: undefined,
+      bookIds: undefined,
+    };
+    await saveCheck(fresh);
+    onSaved(fresh);
+    return fresh;
   };
 
   const run = (check: Check, claimIds: string[]) => {
@@ -264,6 +302,8 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
       if (!apiKey.trim() && !(await relayAvailable())) return;
       if (tried.current.has(mark)) return;
       tried.current.add(mark);
+      // A workbook check saved by another version is done again as a whole.
+      if (check.book && check.bookVersion !== undefined && check.bookVersion !== BOOK_VERSION) check = await renewed(check);
       // Summary first: it says which numbers matter, and only those are re-checked.
       const known = summary(check);
       const sum = known === null || known === 'failed' ? await summarize(check, apiKey.trim()) : known;

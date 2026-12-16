@@ -11,10 +11,18 @@ const TOTAL = /^(合计|总计|小计|共计|总和|(grand |sub)?totals?)\s*([(�
 /** A row of totals: its first filled cell says so. */
 export const isTotal = (r: string[]) => TOTAL.test(filled(r)[0]?.trim() ?? '');
 
-/** Whether a row reads as column names for a table `width` cells wide. */
+/** Whether a row reads as column names for a table `width` cells wide. One repeated name is allowed in a wide row
+ *  (two columns both called 金额), never in a narrow one. */
 const isHeader = (r: string[], width: number) => {
   const f = filled(r);
-  return f.length >= Math.max(2, Math.ceil(width / 2)) && f.every((x) => !isNumber(x)) && new Set(f).size === f.length;
+  const repeats = f.length - new Set(f).size;
+  return f.length >= Math.max(2, Math.ceil(width / 2)) && f.every((x) => !isNumber(x)) && (repeats === 0 || (repeats === 1 && f.length >= 3));
+};
+
+/** Column names made unique: a repeated name gets its position, 金额 and 金额 (4). Empty names become #n. */
+const uniqueNames = (row: string[]) => {
+  const names = row.map((h, i) => h.trim() || `#${i + 1}`);
+  return names.map((h, i) => (names.indexOf(h) === i ? h : `${h} (${i + 1})`));
 };
 
 /** Every table in a sheet. A table ends at a title or note line (one filled cell) that is followed by another header or
@@ -50,14 +58,31 @@ function headedTables(sheet: Sheet): BookTable[] {
         break;
       }
     }
-    const table = tidy([rest[at], ...body.slice(0, end).filter((r) => !isTotal(r))]);
+    // Total rows are not data (adding them would count every row twice), but each is kept with the rows it closes, so
+    // the program can check it: rows since the previous total row.
+    const kept: string[][] = [];
+    const totalRows: string[][] = [];
+    const spans: { from: number; to: number }[] = [];
+    let from = 0;
+    for (const r of body.slice(0, end)) {
+      if (isTotal(r)) {
+        totalRows.push(r);
+        spans.push({ from, to: kept.length });
+        from = kept.length;
+      } else kept.push(r);
+    }
+    const grid = tidy([rest[at], ...kept, ...totalRows]);
     // Data under a column without a name is kept under its position, so no cell is lost.
-    const headers = table[0].map((h, i) => h.trim() || `#${i + 1}`);
-    if (table.length >= 2 && new Set(headers).size === headers.length) {
+    const headers = uniqueNames(grid[0]);
+    const cells = (r: string[]) => headers.map((_, i) => r[i] ?? '');
+    if (kept.length >= 1) {
       out.push({
         name: out.length ? `${sheet.name} (${out.length + 1})` : sheet.name,
         headers,
-        rows: table.slice(1).map((r) => headers.map((_, i) => r[i] ?? '')),
+        rows: grid.slice(1, 1 + kept.length).map(cells),
+        ...(totalRows.length
+          ? { totals: grid.slice(1 + kept.length).map((r, k) => ({ label: filled(r)[0] ?? '', cells: cells(r), ...spans[k] })) }
+          : {}),
       });
     }
     rest = body.slice(end);
@@ -110,7 +135,7 @@ export function reportSheetOf(sheets: Sheet[], wanted?: number): number {
 }
 
 /** Why a sheet of the workbook gives no data table. */
-export type Skipped = { sheet: string; why: 'empty' | 'header_only' | 'reads_as_report' | 'no_table' };
+export type Skipped = { sheet: string; why: 'empty' | 'header_only' | 'reads_as_report' | 'no_table' | 'set_aside' };
 export type Book = { report: number | null; reports: number[]; tables: BookTable[]; skipped: Skipped[] };
 
 /** The report sheet (the fullest one written to be read, or the one asked for) and the tables of the data sheets. A
@@ -134,6 +159,60 @@ export function readBook(sheets: Sheet[], chosen?: number | null): Book {
   return { report, reports, tables, skipped };
 }
 
+/** What a sheet is in a full review: a summary whose numbers are checked, data they are checked against, or not used. */
+export type Role = 'summary' | 'data' | 'skip';
+/** The most numbers a full review checks with the model; the rest are listed as not checked. */
+export const BOOK_CAP = 40;
+/** Numbers per request, and dollars per request as measured on workbook checks. */
+export const BOOK_BATCH = 10;
+const PER_CALL = 0.07;
+
+/** The program's roles: sheets written to be read are summaries, sheets with a table are data, the rest unused. */
+export function defaultRoles(sheets: Sheet[], report?: number | null): Role[] {
+  const { report: r, reports } = readBook(sheets, report);
+  return sheets.map((s, i) => (i === r || reports.includes(i) ? 'summary' : tablesOf(s).length ? 'data' : 'skip'));
+}
+
+/** A workbook by roles: the text of its summary sheets as one report (each under its name when there are several),
+ *  the tables of its data sheets, and every sheet that gives neither, with the reason. A summary is never data. */
+export function byRoles(sheets: Sheet[], roles: Role[]) {
+  const summaries = sheets.flatMap((s, i) => (roles[i] === 'summary' && s.rows.length ? [i] : []));
+  const text = summaries.map((i) => (summaries.length > 1 ? `【${sheets[i].name}】\n\n` : '') + sheetText(sheets[i])).join('\n');
+  const tables: BookTable[] = [];
+  const skipped: Skipped[] = [];
+  sheets.forEach((s, i) => {
+    if (roles[i] === 'summary') return;
+    const found = roles[i] === 'data' ? tablesOf(s) : [];
+    if (found.length) return tables.push(...found);
+    const rows = s.rows.filter((r) => filled(r).length > 0);
+    skipped.push({
+      sheet: s.name,
+      why: !rows.length
+        ? 'empty'
+        : rows.length === 1 || rows.slice(1).every((r) => isTotal(r))
+          ? 'header_only'
+          : roles[i] === 'skip' && readsAsReport(s)
+            ? 'reads_as_report'
+            : roles[i] === 'skip' && tablesOf(s).length
+              ? 'set_aside'
+              : 'no_table',
+    });
+  });
+  return { text, tables, skipped, summaries };
+}
+
+/** How many numbers a full review checks and roughly what it costs: the numbers of the summary text that are not dates,
+ *  codes or list numbers (`spans`), up to BOOK_CAP, plus one summary request and a second reading for about a third. */
+export function reviewPlan(text: string, spans: { start: number; end: number }[], tables: BookTable[]) {
+  const figures = [...text.matchAll(/-?\d[\d,]*(?:\.\d+)?%?/g)].filter((m) => !spans.some((s) => s.start <= m.index! && m.index! < s.end));
+  const numbers = figures.length;
+  const checked = Math.min(numbers, BOOK_CAP);
+  const batches = Math.ceil(checked / BOOK_BATCH);
+  const calls = checked ? 1 + batches + Math.ceil(batches / 3) : 0;
+  const totals = tables.reduce((n, t) => n + (t.totals?.length ?? 0), 0);
+  return { numbers, checked, calls, dollars: Math.round(calls * PER_CALL * 100) / 100, totals };
+}
+
 /** The sheets left out of the data, in words: 「专票」（只有表头） */
 export function skippedText(skipped: Skipped[], lang: 'en' | 'zh'): string {
   const why = {
@@ -141,6 +220,7 @@ export function skippedText(skipped: Skipped[], lang: 'en' | 'zh'): string {
     header_only: ['column names only, no rows', '只有表头，没有数据行'],
     reads_as_report: ['written like a report, so not used as data', '像说明或汇总，不当作数据'],
     no_table: ['no row of column names or numbers found', '没找到列名或数字'],
+    set_aside: ['set aside', '已设为不用'],
   } as const;
   const list = skipped.map((s) => (lang === 'zh' ? `「${s.sheet}」（${why[s.why][1]}）` : `“${s.sheet}” (${why[s.why][0]})`));
   return lang === 'zh'

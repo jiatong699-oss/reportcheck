@@ -12,6 +12,7 @@ import { Conflicts } from './Conflicts';
 import { Evidence } from './Evidence';
 import { Paper, type PaperTools } from './Paper';
 import { ReportSummary } from './ReportSummary';
+import { Subtotals } from '../BookViews';
 import { labelOf, type WithModel } from './shared';
 
 export function ReviewView(p: WithModel) {
@@ -281,10 +282,15 @@ export function ReviewView(p: WithModel) {
       </div>
       <ReportSummary model={model} sum={sum} select={(id) => select(id)} />
       <Conflicts model={model} select={(id) => select(id)} />
+      {model.check.subtotals?.length ? <Subtotals checks={model.check.subtotals} /> : null}
       <div className="summary" aria-label={t('Check counts', '核验项统计')}>
         {(
           [
-            ['all', focused || model.check.book ? t('Key numbers', '重点数字') : t('Checks', '核验项'), visible.length],
+            [
+              'all',
+              model.check.bookIds ? t('Numbers checked', '核对的数字') : focused || model.check.book ? t('Key numbers', '重点数字') : t('Checks', '核验项'),
+              visible.length,
+            ],
             ['mismatch', labelOf(t, 'mismatch'), counts.mismatch],
             ['unresolved', labelOf(t, 'unresolved'), counts.unresolved],
             ['match', labelOf(t, 'match'), counts.match],

@@ -810,3 +810,32 @@ details.agent-box > summary::-webkit-details-marker {
   font-size: 12.5px;
   color: var(--muted);
 }
+
+/* The tables' own total rows, checked by the program */
+.ws-subtotals {
+  margin: 0 0 16px;
+  padding: 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.ws-subtotals summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ws-subtotals ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.ws-subtotals li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.ws-subtotals li.mismatch {
+  color: var(--bad, #b42318);
+}

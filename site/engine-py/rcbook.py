@@ -167,6 +167,13 @@ def scale_factor(text, value, reported):
     return None
 
 
+def _round_half_up(value, step):
+    """value rounded to a multiple of step, halves away from zero."""
+    q = abs(value) / step
+    n = int(q) + (1 if q - int(q) >= Fraction(1, 2) else 0)
+    return (n if value >= 0 else -n) * step
+
+
 def _half_step(literal):
     """Half of the last place a figure is written to: 5.6875 → 0.00005, 1,200 → 0.5."""
     m = re.search(r'\d[\d,]*(?:\.(\d+))?', literal)
@@ -624,25 +631,71 @@ class BookEnv:
                 out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
                 out.update(precision=precision, warnings=warnings, reason_code='book_rate_close')
                 return out
-        scale = None if passed or convert else scale_factor(self.report, compared, parsed['value'])
-        if scale:
-            out['book'] = {**out['book'], 'scale': scale}
-            out.update(precision=precision, warnings=warnings, reason_code='book_scale')
+        if passed:
+            out.update(precision=precision, warnings=warnings, verdict='match', reason_code='consistent')
             return out
-        reason = 'consistent' if passed else 'value_differs'
-        if not passed:
-            out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
+        # Before a mismatch: does a known difference of convention explain it? Each is named; none is a match.
+        kind, detail = self.convention(cid, out['book'], compared, parsed, convert)
+        if kind == 'sign':
             # The same amount with the other sign: a sign error, said as one, and still a mismatch.
-            try:
-                if (
-                    compared
-                    and compare(-compared, parsed, {}, claim.get('comparator') or 'eq', claim.get('approximation') or 'none', None)[0]
-                ):
-                    reason = 'sign_differs'
-            except CheckError:
-                pass
-        out.update(precision=precision, warnings=warnings, verdict='match' if passed else 'mismatch', reason_code=reason)
+            out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
+            out.update(precision=precision, warnings=warnings, verdict='mismatch', reason_code='sign_differs')
+            return out
+        if kind:
+            out['book'] = {**out['book'], kind: detail}
+            out.update(
+                precision=precision,
+                warnings=warnings,
+                reason_code={'scale': 'book_scale', 'unit': 'book_unit', 'rounding': 'book_rounding'}[kind],
+            )
+            return out
+        out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
+        out.update(precision=precision, warnings=warnings, verdict='mismatch', reason_code='value_differs')
         return out
+
+    def convention(self, cid, book, compared, parsed, convert):
+        """The first known difference of convention that makes the calculated value equal the reported one, tried in
+        this order: the other sign; a rate or factor the report states; a unit of 100, 1,000 or 10,000; each row rounded
+        to the places the report writes before adding. (None, None) when none does."""
+        claim = self.claims[cid]
+        same = lambda v: self._agrees(v, parsed, claim)  # noqa: E731
+        if compared and same(-compared):
+            return 'sign', None
+        if not convert:
+            scale = scale_factor(self.report, compared, parsed['value'])
+            if scale:
+                return 'scale', scale
+        for k in (100, 1000, 10000):
+            for times, v in (('times', compared * k), ('divided', Fraction(compared) / k)):
+                if compared and same(v):
+                    return 'unit', {'factor': k, 'times': times}
+        rounded = self._rounded_sum(book, claim['literal'])
+        if rounded is not None and rounded != compared and same(rounded):
+            return 'rounding', {'value': exact(rounded)}
+        return None, None
+
+    @staticmethod
+    def _agrees(value, parsed, claim):
+        try:
+            return compare(value, parsed, {}, claim.get('comparator') or 'eq', claim.get('approximation') or 'none', None)[0]
+        except CheckError:
+            return False
+
+    def _rounded_sum(self, book, literal):
+        """A plain sum with every row first rounded, half up, to the places the report writes; None for anything else."""
+        if book.get('divide_by') or book.get('convert') or book['kind'] != 'amount':
+            return None
+        places = len(re.search(r'\d[\d,]*(?:\.(\d+))?', literal).group(1) or '')
+        step = Fraction(1, 10**places)
+        total = Fraction(0)
+        for term in book['add']:
+            table = self.tables.get(term['table'])
+            if term['function'] != 'sum' or table is None or term['column'] not in table.headers:
+                return None
+            cells = dict(table.numbers(term['column']))
+            part = sum((_round_half_up(cells[k], step) for k in term['rows'] if k in cells), Fraction(0))
+            total += -part if term['sign'] == 'minus' else part
+        return total
 
 
 def plain(line):
@@ -704,6 +757,67 @@ def run_book(env, call, max_calls=MAX_CALLS):
                         'other': {**other, 'gap': env.gap(i, again[i]['book'], again[i]['value'])},
                     }
     return {'findings': findings, 'calls': calls, 'history': history}
+
+
+MAX_SUBTOTALS = 200
+
+
+def subtotal_checks(tables):
+    """Total and subtotal rows inside the data tables, checked by the program alone: each number in such a row against
+    the sum of its column over the rows it closes (since the previous total row, or for a grand total that follows
+    others, the whole table). No model, no search: a row that agrees with neither range is a mismatch."""
+    out = []
+    for raw in tables:
+        if not raw.get('totals'):
+            continue
+        table = Table(raw)
+        for total in raw['totals']:
+            for i, h in enumerate(table.headers):
+                cell = total['cells'][i].strip() if i < len(total['cells']) else ''
+                if table.kinds[h] != 'number' or _blank(cell) or len(out) >= MAX_SUBTOTALS:
+                    continue
+                try:
+                    parsed = parse_literal(cell)
+                except CheckError:
+                    continue
+                if parsed['unit'] in ('percent', 'pp'):
+                    continue
+                # Compared at the places the column's rows are written to, not the total cell's own: a total typed as
+                # 165 and shown as 165.00 does not agree with rows that add up to 164.50.
+                places = max([_places(r[i]) for r in table.rows if not _blank(r[i])] + [_places(cell)])
+                step = Fraction(1, 2 * 10**places)
+                ranges = [(total['from'], total['to'])] + ([(0, total['to'])] if total['from'] > 0 else [])
+                tried = []
+                for a, b in ranges:
+                    value = sum((v for k, v in table.numbers(h) if a <= k < b), Fraction(0))
+                    tried.append((abs(value - parsed['value']) < step, a, b, value))
+                # When neither range agrees, a grand total is shown against the whole table, a subtotal against its part.
+                grand = len(tried) > 1 and _GRAND.match(total['label'].strip())
+                ok, a, b, value = next((t for t in tried if t[0]), tried[-1] if grand else tried[0])
+                reason = 'consistent' if ok else 'sign_differs' if value and abs(-value - parsed['value']) < step else 'value_differs'
+                out.append(
+                    {
+                        'table': table.name,
+                        'label': total['label'],
+                        'column': h,
+                        'reported': cell,
+                        'computed': exact(guard(value)),
+                        'from': a,
+                        'to': b,
+                        'verdict': 'match' if ok else 'mismatch',
+                        'reason_code': reason,
+                    }
+                )
+    return out
+
+
+_GRAND = re.compile(r'(合计|总计|共计|总和|grand\s*total|total)\b', re.I)
+
+
+def _places(cell):
+    """Decimal places a cell is written to: 12.50 → 2, 1,200 → 0."""
+    m = re.search(r'\d[\d,]*(?:\.(\d+))?', cell)
+    return len(m.group(1) or '') if m else 0
 
 
 def merge(result, findings):

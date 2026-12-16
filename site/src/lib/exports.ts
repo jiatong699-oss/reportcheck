@@ -3,7 +3,7 @@
 // comes from the engine result.
 import type { Lang } from '../i18n';
 import type { Summary } from '../types';
-import { gapText, termText } from './booktext';
+import { gapText, show, termText } from './booktext';
 import { type Block, type Doc, printDoc, wordFile } from './docwrite';
 import type { Model } from './model';
 import { type Cell, type OutSheet, saveFile, workbook } from './xlsxwrite';
@@ -102,6 +102,16 @@ export function checkDoc(model: Model, summary: Summary | null, lang: Lang): Doc
       ],
     },
   );
+  if (c.subtotals?.length)
+    blocks.push(
+      { heading: L(lang, 'Total rows inside the tables', '表内合计行') },
+      {
+        table: [
+          [L(lang, 'Table', '表'), L(lang, 'Row', '合计行'), L(lang, 'Rows it closes', '覆盖的行'), L(lang, 'Column', '列'), L(lang, 'Written', '表里写的'), L(lang, 'Rows add up to', '各行之和'), L(lang, 'Verdict', '结论')],
+          ...c.subtotals.map((s) => [s.table, s.label, `${s.from + 1}–${s.to}`, s.column, s.reported, show(s.computed), verdict(s.verdict, lang)]),
+        ],
+      },
+    );
   return { title: `${c.title} - ${L(lang, 'check', '核验结果')}`, blocks };
 }
 

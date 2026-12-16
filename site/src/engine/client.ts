@@ -41,7 +41,8 @@ export type EngineOp =
   | 'ask_next'
   | 'summary_next'
   | 'book_start'
-  | 'book_next';
+  | 'book_next'
+  | 'book_subtotals';
 
 export function callEngine<T = any>(op: EngineOp, payload: Record<string, unknown> = {}, onProgress?: Pending['onProgress']): Promise<T> {
   const id = ++seq;

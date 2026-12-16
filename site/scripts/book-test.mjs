@@ -267,6 +267,17 @@ same(
   '表里没有这一项。 这个数在表里出现在：「收入」第 5 行「金额」86；「补差」第 1 行「金额」86。',
 );
 
+same(
+  'a unit of thousands is named, with the direction',
+  bookReason('book_unit', { unit: { factor: 1000, times: 'divided' } }, 'zh')?.headline,
+  '按数据算出的数除以 1,000 正好等于报告数字：报告可能是以千为单位写的，所以不下结论。',
+);
+same(
+  'rounding row by row is named, with the value it gives',
+  bookReason('book_rounding', { rounding: { value: n(3) } }, 'zh')?.short,
+  '舍入方式不同',
+);
+
 const ok = results.every(Boolean);
 console.log(ok ? 'BOOK_TEST_OK' : 'BOOK_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

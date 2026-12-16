@@ -286,6 +286,16 @@ def book_start(report_bytes):
         return _err(exc)
 
 
+def book_subtotals(tables_json):
+    """Total and subtotal rows of the data tables against the rows they close: no model call."""
+    try:
+        import rcbook
+
+        return json.dumps({'ok': rcbook.subtotal_checks(json.loads(tables_json))})
+    except CheckError as exc:
+        return _err(exc)
+
+
 def book_next(report_bytes, result_json, tables_json, ids_json, spans_json, answers_json):
     """The key numbers against every table of the workbook: the next request body, or the result when it is done."""
     try:

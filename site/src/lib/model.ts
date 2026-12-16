@@ -117,8 +117,10 @@ export function buildModel(check: Check, lang: Lang): Model {
   const metricCols = new Set(columns.filter((c) => c.role === 'metric').map((c) => table.headers.indexOf(c.name)));
   // Dates, codes and list numbers the rules could not place are not figures to check: no mark, no count, no re-check.
   const noise = noiseIds(check.report, check.result);
-  // Against a whole workbook only the key numbers are checked, so only they are shown.
-  const key = check.book && new Set(check.summary?.key.map((k) => k.id) ?? []);
+  // Against a whole workbook the numbers the review checks are shown: the key numbers and the rest up to its cap.
+  const reviewed = [...(check.summary?.key.map((k) => k.id) ?? []), ...(check.bookIds ?? [])];
+  // Before a summary or a review exists, every number is shown as not yet checked rather than none.
+  const key = check.book && reviewed.length ? new Set(reviewed) : null;
   const items: Item[] = view.claims
     .filter((v) => !noise.has(v.claim.claim_id) && (!key || key.has(v.claim.claim_id)))
     .map((v, index) => {

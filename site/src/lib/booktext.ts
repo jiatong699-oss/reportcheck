@@ -1,6 +1,6 @@
 // Plain words for a calculation made from the tables of a workbook. Display only: the values and the verdict come
 // from site/engine-py/rcbook.py. Plain module: site/scripts/book-test.mjs imports it directly.
-import type { BookCell, BookFilter, BookGap, BookTerm, BookWork, Exact } from '../types';
+import type { BookCell, BookFilter, BookGap, BookTerm, BookWork, Exact, SubtotalCheck } from '../types';
 import { formatExact } from './num.ts';
 
 type Lang = 'en' | 'zh';
@@ -109,6 +109,16 @@ export function gapText(gap: BookGap, lang: Lang): string {
   );
 }
 
+/** 「销售」小计（第 1–12 行）「金额」1,200.50：一致 / 上面各行加起来是 1,190.50 */
+export function subtotalText(c: SubtotalCheck, lang: Lang): string {
+  const rows = c.to === c.from + 1 ? `${c.to}` : `${c.from + 1}–${c.to}`;
+  const where = L(lang, `“${c.table}” ${c.label} (rows ${rows}), ${c.column} ${c.reported}`, `「${c.table}」${c.label}（第 ${rows} 行）「${c.column}」${c.reported}`);
+  if (c.verdict === 'match') return where + L(lang, ': adds up.', '：和上面各行之和一致。');
+  if (c.reason_code === 'sign_differs')
+    return where + L(lang, `: the rows add up to ${show(c.computed)}, the other sign.`, `：上面各行加起来是 ${show(c.computed)}，正负号相反。`);
+  return where + L(lang, `: the rows add up to ${show(c.computed)}.`, `：上面各行加起来是 ${show(c.computed)}。`);
+}
+
 /** A converted number that agrees once the rounding of the stated rate is allowed for. */
 export const rateNote = (work: BookWork | undefined, lang: Lang) =>
   work?.convert
@@ -182,5 +192,35 @@ export function bookReason(
       detail: null,
     };
   }
+  if (code === 'book_unit' && work?.unit) {
+    const k = work.unit.factor.toLocaleString('en-US');
+    const unit = work.unit.factor === 100 ? L(lang, 'percent', '百分数') : work.unit.factor === 1000 ? L(lang, 'thousands', '千') : L(lang, 'ten thousands', '万');
+    return {
+      short: L(lang, 'Another unit', '单位不同'),
+      headline:
+        work.unit.times === 'times'
+          ? L(
+              lang,
+              `The tables give the reported number divided by ${k}: the report seems to count in ${unit}, so there is no verdict.`,
+              `按数据算出的数乘以 ${k} 正好等于报告数字：两边的单位可能差了 ${k} 倍（${unit}），所以不下结论。`,
+            )
+          : L(
+              lang,
+              `The tables give ${k} times the reported number: the report seems to count in ${unit}, so there is no verdict.`,
+              `按数据算出的数除以 ${k} 正好等于报告数字：报告可能是以${unit}为单位写的，所以不下结论。`,
+            ),
+      detail: null,
+    };
+  }
+  if (code === 'book_rounding' && work?.rounding)
+    return {
+      short: L(lang, 'Rounded row by row', '舍入方式不同'),
+      headline: L(
+        lang,
+        `Rounding each row to the places the report writes and then adding gives ${show(work.rounding.value)}, the reported number; adding first and rounding once does not. The report seems to add the rounded rows, so there is no verdict.`,
+        `把每一行先按报告写的位数四舍五入再相加，正好得到报告数字 ${show(work.rounding.value)}；先相加再四舍五入则对不上。报告可能是把舍入后的各行加起来的，所以不下结论。`,
+      ),
+      detail: null,
+    };
   return null;
 }

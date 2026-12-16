@@ -81,6 +81,10 @@ export type BookWork = {
   scale?: { factor: string; times: 'times' | 'divided' };
   /** The reading converts its result with a figure the report states, such as an exchange rate. */
   convert?: { figure: string; by: 'multiply' | 'divide' };
+  /** A unit of 100, 1,000 or 10,000 between the calculated value and the reported one. */
+  unit?: { factor: number; times: 'times' | 'divided' };
+  /** Each row rounded to the report's places, then added: the value that equals the reported number. */
+  rounding?: { value: Exact };
   /** How far the reported number is from this reading, and where in the workbook the difference may come from. */
   gap?: BookGap;
   /** For a number without a calculation: cells of any table that hold its value. */
@@ -159,9 +163,28 @@ export type Check = {
   bookTable?: string;
   /** The version of the workbook check that produced the result. */
   bookVersion?: number;
+  /** The numbers checked against the workbook: every number of its summary sheets, up to BOOK_CAP. */
+  bookIds?: string[];
+  /** The total and subtotal rows of the data tables, checked by the program. */
+  subtotals?: SubtotalCheck[];
 };
 
-export type BookTable = { name: string; headers: string[]; rows: string[][] };
+/** totals: the table's own total and subtotal rows, each with the data rows it closes (from inclusive, to exclusive). */
+export type BookTable = { name: string; headers: string[]; rows: string[][]; totals?: BookTotal[] };
+export type BookTotal = { label: string; cells: string[]; from: number; to: number };
+
+/** A total or subtotal row of a data table against the rows it closes, checked by the program alone. */
+export type SubtotalCheck = {
+  table: string;
+  label: string;
+  column: string;
+  reported: string;
+  computed: Exact;
+  from: number;
+  to: number;
+  verdict: 'match' | 'mismatch';
+  reason_code: 'consistent' | 'value_differs' | 'sign_differs';
+};
 
 export type Summary = {
   headline: string;

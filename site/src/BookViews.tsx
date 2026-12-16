@@ -1,9 +1,9 @@
 // A report checked against a whole workbook: the calculation behind a number, and the tables it came from.
 import { useEffect, useState } from 'react';
 import { useLang, useT } from './i18n';
-import type { BookTerm, BookWork, Exact } from './types';
+import type { BookTerm, BookWork, Exact, SubtotalCheck } from './types';
 import type { Item, Model } from './lib/model';
-import { bookFormula, gapText, show, termText } from './lib/booktext';
+import { bookFormula, gapText, show, subtotalText, termText } from './lib/booktext';
 import { formatRaw } from './lib/num';
 import { tableDoc } from './lib/exports';
 import { ExportMenu } from './views/ExportMenu';
@@ -226,5 +226,29 @@ export function BookSource({
         )}
       </div>
     </section>
+  );
+}
+
+/** The tables' own total and subtotal rows against the rows they close, checked by the program alone. */
+export function Subtotals({ checks }: { checks: SubtotalCheck[] }) {
+  const t = useT();
+  const { lang } = useLang();
+  const wrong = checks.filter((c) => c.verdict === 'mismatch');
+  return (
+    <details className="ws-subtotals" open={wrong.length > 0}>
+      <summary>
+        {t(
+          `Total rows inside the tables: ${checks.length}, ${wrong.length} do not add up`,
+          `表内合计行：${checks.length} 个，${wrong.length} 个和上面各行之和不一致`,
+        )}
+      </summary>
+      <ul>
+        {[...wrong, ...checks.filter((c) => c.verdict === 'match')].map((c, i) => (
+          <li key={i} className={c.verdict}>
+            {subtotalText(c, lang)}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

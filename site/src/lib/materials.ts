@@ -1,6 +1,6 @@
 // The report and data a person brings: reading the files, picking worksheets, and keeping examples apart from them.
 import { type BookTable, type Contract } from '../types';
-import { readBook, reportSheetOf, sheetText, tablesOf, WHOLE } from './book';
+import { byRoles, defaultRoles, readBook, reportSheetOf, type Role, sheetText, tablesOf, WHOLE } from './book';
 import { type ColRow } from './contract';
 import { decodeText, type Encoding } from './decode';
 import { detectSeparator, parseDelimited } from './delimited';
@@ -30,8 +30,11 @@ export type Materials = {
   csvSource?: { kind: 'text'; bytes: Uint8Array; encoding: Encoding } | { kind: 'xlsx'; fileName: string; sheets: Sheet[]; sheet: number };
   /** The whole workbook as data: its tables. `csvSource.sheet` is then WHOLE. */
   tables?: BookTable[];
-  /** The worksheet the report was read from, when it is one of the workbook's. */
+  /** The worksheet the report was read from, when it is one of the workbook's (the first summary sheet). */
   reportSheet?: number;
+  /** A whole workbook reviewed: what each sheet is (summary to check, data, or not used). The program sets them; the
+   *  person may change them. */
+  roles?: Role[];
   /** A table to check that is a file of its own (a summary made from the data): its sheets and the one in use. It is
    *  checked against the data file the way a workbook's report sheet is checked against the other sheets. */
   reportBook?: { fileName: string; sheets: Sheet[]; sheet: number };
@@ -187,17 +190,31 @@ export const sheetReport = (fileName: string, sheets: Sheet[], sheet: number): P
   reportSheet: sheet,
 });
 
-/** One workbook as both: a sheet of it is the report, its other tables the data. Used when the same file is picked
- *  for both, or when the workbook's report sheet is changed. */
-export function bothFromOne(file: File | undefined, fileName: string, sheets: Sheet[], wanted?: number): Partial<Materials> {
-  const sheet = reportSheetOf(sheets, wanted);
+/** A whole workbook reviewed by roles: its summary sheets are the report, its data sheets the tables. */
+export function wholeBook(file: File | undefined, fileName: string, sheets: Sheet[], roles: Role[] = defaultRoles(sheets)): Partial<Materials> {
+  const b = byRoles(sheets, roles);
+  const first = b.summaries[0];
   return {
-    ...sheetMaterials(fileName, sheets, WHOLE, sheet),
-    ...sheetReport(fileName, sheets, sheet),
+    csvName: fileName,
+    csvText: '',
+    csvBytes: new Uint8Array(),
+    csvSource: { kind: 'xlsx', fileName, sheets, sheet: WHOLE },
+    tables: b.tables,
+    reportName: first === undefined ? '' : `${fileName} · ${b.summaries.map((i) => sheets[i].name).join(' + ')}`,
+    reportText: first === undefined ? '' : b.text,
+    reportSource: undefined,
+    reportSheet: first,
+    roles,
     reportBook: undefined,
     reportFile: undefined,
     dataFile: file,
   };
+}
+
+/** One workbook as both, when the same file is picked for the report and the data: the sheet given (or the program's
+ *  choice) is a summary, and every other sheet keeps the program's role. */
+export function bothFromOne(file: File | undefined, fileName: string, sheets: Sheet[], wanted?: number): Partial<Materials> {
+  return wholeBook(file, fileName, sheets, defaultRoles(sheets, reportSheetOf(sheets, wanted)));
 }
 
 /** The person's files with a new data file: a workbook that holds its own report brings it along, unless a report was
@@ -207,12 +224,12 @@ export function withData(mat: Materials, data: DataFile): Materials {
   const next: Materials = {
     ...mat,
     ...data,
-    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined }),
+    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined, roles: undefined }),
   };
   const src = data.csvSource;
   if (own || src?.kind !== 'xlsx' || src.sheet !== WHOLE) return next;
-  const { report } = readBook(src.sheets);
-  return report === null ? next : { ...next, ...sheetReport(src.fileName, src.sheets, report) };
+  const roles = defaultRoles(src.sheets);
+  return roles.includes('summary') ? { ...next, ...wholeBook(data.dataFile, src.fileName, src.sheets, roles) } : next;
 }
 
 export async function readDataFile(f: File): Promise<DataFile> {

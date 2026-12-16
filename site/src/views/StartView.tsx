@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
-import { oneWorkbook, readBook, sameFile, skippedText } from '../lib/book';
+import { byRoles, defaultRoles, oneWorkbook, readBook, reviewPlan, type Role, sameFile, skippedText, BOOK_CAP } from '../lib/book';
+import { spansOf } from '../lib/noise';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
@@ -20,6 +21,7 @@ import {
   sheetMaterials,
   sheetReport,
   swapped,
+  wholeBook,
   tableText,
   WHOLE,
   withData,
@@ -42,7 +44,8 @@ export function StartView(p: Props) {
   // A workbook that is both the report and the data shows as one card.
   const one = whole && oneWorkbook(mat) ? whole : null;
   // Sheets of the workbook that give no data table, with the reason, so none goes missing without a word.
-  const skipped = whole ? readBook(whole.sheets, mat.reportSheet).skipped : [];
+  const roles = whole ? (mat.roles ?? defaultRoles(whole.sheets, mat.reportSheet)) : [];
+  const skipped = whole ? byRoles(whole.sheets, roles).skipped : [];
   // Checked against tables, with no column settings: a whole workbook, or a table file checked against its data.
   const book = !!whole || !!mat.reportBook;
   const reportBook = mat.reportBook;
@@ -50,6 +53,8 @@ export function StartView(p: Props) {
   const hasData = book ? tables.length > 0 : mat.csvText.trim() !== '';
   const lines = hasData && !whole ? mat.csvText.split(/\r?\n/).filter(Boolean).length - 1 : 0;
   const cols = hasData && !whole ? parseCsv(mat.csvText).headers : [];
+  // What a full review will check and roughly cost.
+  const plan = one && hasReport ? reviewPlan(mat.reportText, spansOf(mat.reportText), tables) : null;
 
   const [reading, setReading] = useState(false);
   const fresh = { sampleId: undefined, base: undefined, rows: undefined };
@@ -97,7 +102,15 @@ export function StartView(p: Props) {
     load(async () => {
       const src = mat.csvSource;
       if (src?.kind !== 'xlsx') throw new Error('xlsx_unreadable');
-      return { ...sheetReport(src.fileName, src.sheets, sheet), ...(whole ? { tables: readBook(src.sheets, sheet).tables } : {}) };
+      return whole
+        ? wholeBook(mat.dataFile, src.fileName, src.sheets, defaultRoles(src.sheets, sheet))
+        : { ...sheetReport(src.fileName, src.sheets, sheet), ...(whole ? { tables: readBook(src.sheets, sheet).tables } : {}) };
+    });
+  /** A sheet's role changed by the person: the report and the data are read again from the roles. */
+  const pickRole = (sheet: number, role: Role) =>
+    load(async () => {
+      if (!whole) throw new Error('xlsx_unreadable');
+      return wholeBook(mat.dataFile, whole.fileName, whole.sheets, roles.map((r, i) => (i === sheet ? role : r)));
     });
   const pickTableSheet = (sheet: number) => load(async () => (reportBook ? bookReport(reportBook.fileName, reportBook.sheets, sheet) : {}));
   const swap = () =>
@@ -132,6 +145,8 @@ export function StartView(p: Props) {
       setBusy(false);
       return setErr(errorText(result.error, lang));
     }
+    // The tables' own total rows, checked by the program with no model call.
+    const sub = await callEngine('book_subtotals', { tables: JSON.stringify(tables) });
     setBusy(false);
     const id = newId();
     const title = reportBook
@@ -153,6 +168,7 @@ export function StartView(p: Props) {
       result,
       valueMatches: {},
       book: tables,
+      subtotals: sub.ok ?? [],
     };
     await saveCheck(c);
     p.addCheck(c);
@@ -227,27 +243,31 @@ export function StartView(p: Props) {
               <h2>{one.fileName}</h2>
               <p>
                 {t(
-                  `“${one.sheets[mat.reportSheet!]?.name}” is the report; ${tables.length} tables are its data: ${tables
-                    .slice(0, 6)
-                    .map((x) => x.name)
-                    .join(' / ')}`,
-                  `「${one.sheets[mat.reportSheet!]?.name}」是报告，${tables.length} 张表作为数据：${tables
-                    .slice(0, 6)
-                    .map((x) => x.name)
-                    .join(' / ')}${tables.length > 6 ? ' 等' : ''}`,
+                  'The whole workbook is checked: every number of the summary sheets against the data sheets, and each table’s own total rows.',
+                  '全面复盘：汇总表里的每个数字都和数据表核对，各数据表里的合计、小计行也会核对。',
                 )}
               </p>
+              <ul className="sheet-roles">
+                {one.sheets.map((s, i) => (
+                  <li key={i}>
+                    <span>{s.name}</span>
+                    <select value={roles[i]} disabled={reading || !s.rows.length} onChange={(e) => void pickRole(i, e.target.value as Role)}>
+                      <option value="summary">{t('Summary: check its numbers', '汇总：核对它的数字')}</option>
+                      <option value="data">{t('Data', '数据')}</option>
+                      <option value="skip">{t('Not used', '不用')}</option>
+                    </select>
+                  </li>
+                ))}
+              </ul>
               {skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
-              <label className="file-option">
-                {t('Report worksheet', '报告所在工作表')}
-                <select value={mat.reportSheet} disabled={reading} onChange={(e) => void pickReportSheet(Number(e.target.value))}>
-                  {one.sheets.map((s, i) => (
-                    <option key={i} value={i} disabled={!s.rows.length}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {plan && (
+                <p>
+                  {t(
+                    `Checks ${plan.checked} numbers${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the first ${BOOK_CAP})` : ''} and ${plan.totals} total rows (by the program, no model). About ${plan.calls} model requests, about $${plan.dollars.toFixed(2)}.`,
+                    `将核对 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，核对前 ${BOOK_CAP} 个）` : ''}，以及 ${plan.totals} 个合计行（由程序计算，不调用模型）。预计约 ${plan.calls} 次模型请求，约 ${plan.dollars.toFixed(2)} 美元。`,
+                  )}
+                </p>
+              )}
             </div>
             <div className="file-actions">
               <button className="text-button" onClick={() => csvInput.current?.click()}>

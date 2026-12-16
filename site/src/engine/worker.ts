@@ -16,7 +16,8 @@ type Msg = {
     | 'ask_next'
     | 'summary_next'
     | 'book_start'
-    | 'book_next';
+    | 'book_next'
+    | 'book_subtotals';
   csv?: Uint8Array;
   report?: Uint8Array;
   contract?: string;
@@ -88,6 +89,7 @@ ctx.onmessage = async (e: MessageEvent<Msg>) => {
     else if (op === 'book_start') out = rcweb.book_start(e.data.report);
     else if (op === 'book_next')
       out = rcweb.book_next(e.data.report, e.data.result, e.data.tables, e.data.ids, e.data.spans, e.data.answers);
+    else if (op === 'book_subtotals') out = rcweb.book_subtotals(e.data.tables);
     else out = rcweb.value_matches(e.data.csv, e.data.contract, e.data.result);
     ctx.postMessage({ id, result: JSON.parse(out) });
   } catch (err) {

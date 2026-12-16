@@ -37,7 +37,17 @@ export function termText(term: BookTerm, lang: Lang): string {
   return L(lang, `${what} (${rows})`, `${what}（${rows}）`);
 }
 
-const side = (terms: BookTerm[]) => terms.map((t, i) => (t.sign === 'minus' ? (i ? ' − ' : '−') : i ? ' + ' : '') + show(t.value)).join('');
+const negative = (e: Exact) => e.numerator.startsWith('-');
+const size = (e: Exact): Exact => ({ ...e, numerator: e.numerator.replace(/^-/, '') });
+
+/** Terms by what each adds: a minus term of a negative amount adds, so −50 − (−30) reads −50 + 30. */
+const side = (terms: BookTerm[]) =>
+  terms
+    .map((t, i) => {
+      const down = (t.sign === 'minus') !== negative(t.value);
+      return (down ? (i ? ' − ' : '−') : i ? ' + ' : '') + show(size(t.value));
+    })
+    .join('');
 
 /** 120 + 30 + 5 = 155 · 80 ÷ 120 × 100% ≈ 66.6667% · 3,640 ÷ 5.6875 = 640 */
 export function bookFormula(work: BookWork, value: Exact, ratio: boolean, lang: Lang): string {

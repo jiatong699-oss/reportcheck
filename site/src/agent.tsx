@@ -13,8 +13,9 @@ import records from './sample-agent-records.json';
 import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: numbers an older version left open are checked again on opening. */
-const BOOK_VERSION = 3;
-const BOOK_OPEN = ['book_missing', 'book_failed', 'book_unclear', 'book_scale'];
+const BOOK_VERSION = 4;
+// Version 4 reads signs right, so numbers an older version called mismatched are checked again too.
+const BOOK_OPEN = ['book_missing', 'book_failed', 'book_unclear', 'book_scale', 'value_differs'];
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */

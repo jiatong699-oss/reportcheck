@@ -20,6 +20,20 @@ const isHeader = (r: string[], width: number) => {
 /** Every table in a sheet. A table ends at a title or note line (one filled cell) that is followed by another header or
  *  by nothing but notes. */
 export function tablesOf(sheet: Sheet): BookTable[] {
+  const out = headedTables(sheet);
+  // A sheet with no row of column names, such as one that only lists numbers: the rows that hold a number are kept,
+  // with columns named by position, so its numbers can still be found and added up.
+  const numbers = sheet.rows.filter((r) => filled(r).some(isNumber));
+  if (!out.length && numbers.length >= 2) {
+    const table = tidy(numbers.filter((r) => !isTotal(r)));
+    const headers = (table[0] ?? []).map((_, i) => `#${i + 1}`);
+    out.push({ name: sheet.name, headers, rows: table.map((r) => headers.map((_, i) => r[i] ?? '')) });
+  }
+  return out;
+}
+
+/** The tables of a sheet that start at a row of column names. */
+function headedTables(sheet: Sheet): BookTable[] {
   const out: BookTable[] = [];
   let rest = sheet.rows;
   while (rest.length >= 2) {
@@ -48,23 +62,20 @@ export function tablesOf(sheet: Sheet): BookTable[] {
     }
     rest = body.slice(end);
   }
-  // A sheet with no row of column names, such as one that only lists numbers: the rows that hold a number are kept,
-  // with columns named by position, so its numbers can still be found and added up.
-  const numbers = sheet.rows.filter((r) => filled(r).some(isNumber));
-  if (!out.length && numbers.length >= 2) {
-    const table = tidy(numbers.filter((r) => !isTotal(r)));
-    const headers = (table[0] ?? []).map((_, i) => `#${i + 1}`);
-    out.push({ name: sheet.name, headers, rows: table.map((r) => headers.map((_, i) => r[i] ?? '')) });
-  }
   return out;
 }
 
-/** A sheet written to be read: sections with their own title lines between rows, not one table. */
+/** A sheet written to be read: sections with their own title lines between rows, not one table. A detail table with
+ *  note lines between its rows is not one: it has a single row of three or more column names, and its notes are few
+ *  next to its rows. */
 export function readsAsReport(sheet: Sheet): boolean {
   const single = sheet.rows.map((r) => filled(r).length === 1);
   const first = single.indexOf(false);
   const last = single.lastIndexOf(false);
-  return single.filter((x, i) => x && i > first && i < last).length >= 2;
+  const sections = single.filter((x, i) => x && i > first && i < last).length;
+  if (sections < 2 || sections * 4 < single.filter((x) => !x).length) return false;
+  const headed = headedTables(sheet);
+  return !(headed.length === 1 && headed[0].headers.length >= 3);
 }
 
 /** The sheet as report text: one paragraph per row, cells separated by tabs, numbers as the sheet shows them. */
@@ -98,14 +109,41 @@ export function reportSheetOf(sheets: Sheet[], wanted?: number): number {
   return report ?? Math.max(0, sheets.findIndex((s) => s.rows.length > 0));
 }
 
-export type Book = { report: number | null; reports: number[]; tables: BookTable[] };
+/** Why a sheet of the workbook gives no data table. */
+export type Skipped = { sheet: string; why: 'empty' | 'header_only' | 'reads_as_report' | 'no_table' };
+export type Book = { report: number | null; reports: number[]; tables: BookTable[]; skipped: Skipped[] };
 
 /** The report sheet (the fullest one written to be read, or the one asked for) and the tables of the data sheets. A
- *  sheet that reads as a report is never data: its numbers are statements, not the source. */
+ *  sheet that reads as a report is never data: its numbers are statements, not the source. Every other sheet that
+ *  gives no table is listed with the reason. */
 export function readBook(sheets: Sheet[], chosen?: number | null): Book {
   const reports = sheets.flatMap((s, i) => (readsAsReport(s) ? [i] : []));
   const fullest = [...reports].sort((a, b) => sheetText(sheets[b]).length - sheetText(sheets[a]).length)[0] ?? null;
   const report = chosen === undefined ? fullest : chosen;
-  const tables = sheets.flatMap((s, i) => (i === report || reports.includes(i) ? [] : tablesOf(s)));
-  return { report, reports, tables };
+  const tables: BookTable[] = [];
+  const skipped: Skipped[] = [];
+  sheets.forEach((s, i) => {
+    if (i === report) return;
+    const why = (w: Skipped['why']) => skipped.push({ sheet: s.name, why: w });
+    if (reports.includes(i)) return why('reads_as_report');
+    const found = tablesOf(s);
+    if (found.length) return tables.push(...found);
+    const rows = s.rows.filter((r) => filled(r).length > 0);
+    why(!rows.length ? 'empty' : rows.length === 1 || rows.slice(1).every((r) => isTotal(r)) ? 'header_only' : 'no_table');
+  });
+  return { report, reports, tables, skipped };
+}
+
+/** The sheets left out of the data, in words: 「专票」（只有表头） */
+export function skippedText(skipped: Skipped[], lang: 'en' | 'zh'): string {
+  const why = {
+    empty: ['empty', '空表'],
+    header_only: ['column names only, no rows', '只有表头，没有数据行'],
+    reads_as_report: ['written like a report, so not used as data', '像说明或汇总，不当作数据'],
+    no_table: ['no row of column names or numbers found', '没找到列名或数字'],
+  } as const;
+  const list = skipped.map((s) => (lang === 'zh' ? `「${s.sheet}」（${why[s.why][1]}）` : `“${s.sheet}” (${why[s.why][0]})`));
+  return lang === 'zh'
+    ? `另有 ${skipped.length} 张工作表没有当作数据：${list.join('、')}。`
+    : `${skipped.length} more sheet(s) are not used as data: ${list.join(', ')}.`;
 }

@@ -40,6 +40,11 @@ BOOK_SYSTEM = (
     'column equals one of values, or, for a date column, lies between from and to (YYYY-MM-DD, inclusive). A total over '
     'a whole table needs no filters. Copy table, column and value names exactly. Total rows are already left out of the '
     'tables, and the tables cover the period of the report unless their dates say otherwise.\n'
+    'Signs: a number column\'s sign says whether its amounts are stored as negative numbers, positive, or mixed. A term '
+    'keeps the sign of its cells, so adding a negative column with plus already gives a negative total. A minus before '
+    'a hidden figure (-⟦c3⟧) means the report writes it as a negative number. Use sign minus only to take one '
+    'amount away from another: a column that is already negative is added with plus, even when the report calls it a '
+    'cost, a fee or a refund.\n'
     'Choose by meaning: the section title, the row label and the column header around a number say what it counts. The '
     'same amount can often be calculated from several tables. That is not a reason to stop: use the table whose columns '
     'say it most directly, and a detail table when two say it equally well. Combine tables when the wording covers '
@@ -290,6 +295,11 @@ class Table:
             if kind == 'empty':
                 continue
             column = {'name': h, 'type': kind}
+            if kind == 'number':
+                # Whether the amounts are stored as negative numbers (refunds, fees), positive, or both: a sign, no figure.
+                values = [v for _, v in self.numbers(h) if v]
+                if values:
+                    column['sign'] = 'negative' if all(v < 0 for v in values) else 'positive' if all(v > 0 for v in values) else 'mixed'
             if kind == 'date':
                 days = sorted(r[i].strip()[:10] for r in self.rows if not _blank(r[i]))
                 column['from'], column['to'] = days[0], days[-1]
@@ -465,6 +475,10 @@ class BookEnv:
             totals[part] = Fraction(0)
             for term in number[part]:
                 done, value, is_percent = take(self.tables, term)
+                # Taking away an amount that is already negative turns it positive: a refund or fee stored as a
+                # negative number is added, not subtracted. A change (end minus a negative start) is not affected.
+                if number['kind'] == 'amount' and part == 'add' and term['sign'] == 'minus' and value < 0:
+                    raise CheckError('subtracts_a_negative_amount:' + term['column'])
                 percent = percent or is_percent
                 terms[part].append(done)
                 totals[part] += -value if term['sign'] == 'minus' else value
@@ -615,14 +629,19 @@ class BookEnv:
             out['book'] = {**out['book'], 'scale': scale}
             out.update(precision=precision, warnings=warnings, reason_code='book_scale')
             return out
+        reason = 'consistent' if passed else 'value_differs'
         if not passed:
             out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
-        out.update(
-            precision=precision,
-            warnings=warnings,
-            verdict='match' if passed else 'mismatch',
-            reason_code='consistent' if passed else 'value_differs',
-        )
+            # The same amount with the other sign: a sign error, said as one, and still a mismatch.
+            try:
+                if (
+                    compared
+                    and compare(-compared, parsed, {}, claim.get('comparator') or 'eq', claim.get('approximation') or 'none', None)[0]
+                ):
+                    reason = 'sign_differs'
+            except CheckError:
+                pass
+        out.update(precision=precision, warnings=warnings, verdict='match' if passed else 'mismatch', reason_code=reason)
         return out
 
 

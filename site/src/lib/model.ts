@@ -63,6 +63,7 @@ function shortTitle(v: ClaimView, lang: Lang): string {
   if (v.verdict === 'mismatch') {
     if (v.finding.reason_code === 'direction_differs') return L(lang, 'Direction mismatch', '方向不一致');
     if (v.finding.reason_code === 'unit_incompatible') return L(lang, 'Unit mismatch', '单位不一致');
+    if (v.finding.reason_code === 'sign_differs') return L(lang, 'Sign differs', '符号不同');
     return lang === 'zh' ? `${kind}不一致` : `${kind} mismatch`;
   }
   const code = v.finding.reason_code;

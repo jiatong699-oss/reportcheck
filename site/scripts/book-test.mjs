@@ -1,7 +1,7 @@
 // Checks how a whole workbook is read (site/src/lib/book.ts): the report sheet, the tables without titles, totals and
 // notes, and a second table further down a sheet; and how a calculation is written out (booktext.ts). No network.
 //   node --experimental-strip-types --no-warnings site/scripts/book-test.mjs
-import { isTotal, oneWorkbook, readBook, readsAsReport, reportSheetOf, sameFile, sheetText, tablesOf, WHOLE } from '../src/lib/book.ts';
+import { isTotal, oneWorkbook, readBook, readsAsReport, reportSheetOf, sameFile, sheetText, skippedText, tablesOf, WHOLE } from '../src/lib/book.ts';
 import { bookFormula, bookReason, gapText, termText } from '../src/lib/booktext.ts';
 
 const results = [];
@@ -120,6 +120,36 @@ same(
 );
 same('no report sheet', readBook([repairs, stock]).report, null);
 
+// A detail table with a note or two between its rows is data, not a report; sheets left out say why.
+const detail = {
+  name: '退款明细',
+  rows: [
+    ['单号', '类型', '金额'],
+    ...Array.from({ length: 10 }, (_, i) => [`R-${i}`, '退款', `-${i + 1}.50`]),
+    ['以下为补录'],
+    ['R-90', '退款', '-3.00'],
+    ['备注：已核对'],
+    ['R-91', '退款', '-2.00'],
+  ],
+};
+check('a detail table with notes between rows is not a report', !readsAsReport(detail) && readsAsReport(overview));
+const book2 = readBook([overview, detail, { name: '无票', rows: [['单号', '金额']] }, { name: '空', rows: [] }, { ...overview, name: '年度说明' }], 0);
+same('the detail table is data', book2.tables.map((t) => [t.name, t.rows.length]), [['退款明细', 14]]);
+same(
+  'every sheet left out says why',
+  book2.skipped,
+  [
+    { sheet: '无票', why: 'header_only' },
+    { sheet: '空', why: 'empty' },
+    { sheet: '年度说明', why: 'reads_as_report' },
+  ],
+);
+same(
+  'and in words',
+  skippedText(book2.skipped, 'zh'),
+  '另有 3 张工作表没有当作数据：「无票」（只有表头，没有数据行）、「空」（空表）、「年度说明」（像说明或汇总，不当作数据）。',
+);
+
 // One workbook as both the report and the data: which sheet is the report, and when the page shows one card.
 same('the report sheet of a workbook used as both', [reportSheetOf(sheets), reportSheetOf(sheets, 2), reportSheetOf([repairs, stock])], [1, 2, 0]);
 same('the report sheet is never also data', readBook(sheets, 1).tables.map((x) => x.name).includes('年度总览'), false);
@@ -193,6 +223,11 @@ same(
   'and a converted total of several tables',
   bookFormula({ add: [term(100), term(250)], divide_by: [], convert: { figure: '7.12', by: 'multiply' } }, n(2492), false, 'en'),
   '(100 + 250) × 7.12 = 2,492',
+);
+same(
+  'a minus term of a negative amount reads as what it adds, without a double minus',
+  bookFormula({ add: [term(-50), term(-30, { sign: 'minus' }), term(20, { sign: 'minus' })], divide_by: [] }, n(-40), false, 'zh'),
+  '−50 + 30 − 20 = −40',
 );
 const cell = (r, num, den = 1, table = '收入') => ({ table, row: r, column: '金额', value: n(num, den) });
 same(

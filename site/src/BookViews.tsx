@@ -22,7 +22,7 @@ function Terms({ work, open }: { work: BookWork; open?: (locate: string) => void
         <li key={part + i}>
           <b>
             {part === 'divide_by' ? '÷ ' : term.sign === 'minus' ? '− ' : ''}
-            {show(term.value)}
+            {term.sign === 'minus' && term.value.numerator.startsWith('-') ? `(${show(term.value)})` : show(term.value)}
           </b>
           <span>{termText(term, lang)}</span>
           {open ? (

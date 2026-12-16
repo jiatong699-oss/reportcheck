@@ -269,6 +269,12 @@ export function buildView(check: Check, lang: Lang): CheckView {
           `The unit in the report doesn't fit this column (${metric?.unit ?? '?'}).`,
           `报告里的单位和这一列（${metric?.unit ?? '?'}）不一致。`,
         );
+      } else if (f.reason_code === 'sign_differs') {
+        headline = L(
+          lang,
+          `The sign differs: the report says ${claim.literal}, the data gives ${computed}. The amounts are the same.`,
+          `正负号不同：报告写的是 ${claim.literal}，数据算出来是 ${computed}，数值本身相同。`,
+        );
       } else {
         headline = L(
           lang,

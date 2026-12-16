@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
-import { oneWorkbook, readBook, sameFile } from '../lib/book';
+import { oneWorkbook, readBook, sameFile, skippedText } from '../lib/book';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
@@ -41,6 +41,8 @@ export function StartView(p: Props) {
   const whole = mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheet === WHOLE ? mat.csvSource : null;
   // A workbook that is both the report and the data shows as one card.
   const one = whole && oneWorkbook(mat) ? whole : null;
+  // Sheets of the workbook that give no data table, with the reason, so none goes missing without a word.
+  const skipped = whole ? readBook(whole.sheets, mat.reportSheet).skipped : [];
   // Checked against tables, with no column settings: a whole workbook, or a table file checked against its data.
   const book = !!whole || !!mat.reportBook;
   const reportBook = mat.reportBook;
@@ -225,16 +227,17 @@ export function StartView(p: Props) {
               <h2>{one.fileName}</h2>
               <p>
                 {t(
-                  `“${one.sheets[mat.reportSheet!]?.name}” is the report; the other ${tables.length} tables are its data: ${tables
-                    .slice(0, 4)
+                  `“${one.sheets[mat.reportSheet!]?.name}” is the report; ${tables.length} tables are its data: ${tables
+                    .slice(0, 6)
                     .map((x) => x.name)
                     .join(' / ')}`,
-                  `「${one.sheets[mat.reportSheet!]?.name}」是报告，其余 ${tables.length} 张表是数据：${tables
-                    .slice(0, 4)
+                  `「${one.sheets[mat.reportSheet!]?.name}」是报告，${tables.length} 张表作为数据：${tables
+                    .slice(0, 6)
                     .map((x) => x.name)
-                    .join(' / ')}${tables.length > 4 ? ' 等' : ''}`,
+                    .join(' / ')}${tables.length > 6 ? ' 等' : ''}`,
                 )}
               </p>
+              {skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
               <label className="file-option">
                 {t('Report worksheet', '报告所在工作表')}
                 <select value={mat.reportSheet} disabled={reading} onChange={(e) => void pickReportSheet(Number(e.target.value))}>
@@ -337,6 +340,7 @@ export function StartView(p: Props) {
                       '数据 · 报告引用的表格：Excel、OpenDocument 表格或 CSV',
                     )}
             </p>
+            {whole && skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
             {mat.csvSource?.kind === 'text' && mat.csvSource.encoding !== 'utf-8' && encodingPicker('csv', mat.csvSource.encoding)}
             {mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheets.length > 1 && (
               <label className="file-option">

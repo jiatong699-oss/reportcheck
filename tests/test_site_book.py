@@ -222,6 +222,54 @@ class BookTests(TestCase):
         # Rows that happen to make up the difference never turn a number into a match.
         self.assertNotEqual(verdict, 'match')
 
+    # Refunds and fees stored as negative amounts, as platform statements keep them.
+    LEDGER = [
+        {
+            'name': 'Ledger',
+            'headers': ['Kind', 'Amount', 'Storage', 'Rent'],
+            'rows': [['order', '120.00', '0', '0'], ['refund', '-17.50', '0', '0'], ['order', '80.00', '-6.40', '-30.00']],
+        }
+    ]
+    REFUND = term('Ledger', 'sum', 'Amount', Kind='refund')
+    FEES = [term('Ledger', 'sum', 'Storage'), term('Ledger', 'sum', 'Rent')]
+
+    def ledger(self, report, literal, readings):
+        self.start(report)
+        return self.step([literal], [self.reply({literal: r}) for r in readings], tables=self.LEDGER)
+
+    def test_the_model_is_told_which_columns_hold_negative_amounts(self):
+        self.start('Refunds were -17.50.\n')
+        sent = json.loads(json.loads(self.step(['-17.50'], [], tables=self.LEDGER)['request'])['messages'][0]['content'])
+        signs = {c['name']: c.get('sign') for c in sent['tables'][0]['columns']}
+        self.assertEqual(signs, {'Kind': None, 'Amount': 'mixed', 'Storage': 'negative', 'Rent': 'negative'})
+        self.assertIn('-⟦', sent['report'])
+
+    def test_negative_amounts_written_as_negative_agree(self):
+        done = self.ledger('Refunds were -17.50. Fees were -36.40.\n', '-17.50', [([self.REFUND], [])])
+        self.assertEqual(self.verdict(done, '-17.50'), ('match', 'consistent'))
+        done = self.ledger('Fees were -36.40.\n', '-36.40', [(self.FEES, [])])
+        self.assertEqual(self.verdict(done, '-36.40'), ('match', 'consistent'))
+
+    def test_taking_away_a_negative_amount_is_sent_back(self):
+        # "Fees" read as minus storage minus rent: both are already negative, so it would come out +36.40.
+        doubled = ([{**t, 'sign': 'minus'} for t in self.FEES], [])
+        retry = self.ledger('Fees were -36.40.\n', '-36.40', [doubled])
+        self.assertIn('subtracts_a_negative_amount:Storage', retry['request'])
+        done = self.ledger('Fees were -36.40.\n', '-36.40', [doubled, (self.FEES, [])])
+        self.assertEqual((done['calls'], self.verdict(done, '-36.40')), (2, ('match', 'consistent')))
+        # A change may take away a negative start: from -17.50 to 0 is a rise of 17.50.
+        self.start('Refunds rose by 17.50.\n')
+        rise = ([term('Ledger', 'sum', 'Rent', Kind='refund'), {**self.REFUND, 'sign': 'minus'}], [])
+        done = self.step(['17.50'], [self.reply({'17.50': rise}, kind='change')], tables=self.LEDGER)
+        self.assertEqual((done['calls'], self.verdict(done, '17.50')), (1, ('match', 'consistent')))
+
+    def test_a_number_written_with_the_wrong_sign_is_a_sign_mismatch(self):
+        # The data holds -17.50; a report that writes 17.50 is still wrong, and the page says it is the sign.
+        done = self.ledger('Refunds were 17.50.\n', '17.50', [([self.REFUND], [])] * 2)
+        self.assertEqual(self.verdict(done, '17.50'), ('mismatch', 'sign_differs'))
+        done = self.ledger('Refunds were 19.50.\n', '19.50', [([self.REFUND], [])] * 2)
+        self.assertEqual(self.verdict(done, '19.50'), ('mismatch', 'value_differs'))
+
     def test_one_wrong_reading_does_not_make_a_mismatch(self):
         self.start()
         wrong = self.reply({'24': ([term('Repairs', 'count', Outcome='refused')], [])})

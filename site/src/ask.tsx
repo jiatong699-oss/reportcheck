@@ -302,7 +302,8 @@ export function useAsk(
           put({
             status: 'done',
             trail,
-            body: a.text,
+            // An answer that found the tables disagree with a verdict is shown as it is, and those numbers are checked again.
+            body: a.kind === 'recheck' && c.book ? a.text + t(' These numbers are being checked again.', '这几个数字正在重新核对。') : a.text,
             refs: model.items.filter((i) => a.claims.includes(i.id)),
             meta,
             cited: a.rows?.length

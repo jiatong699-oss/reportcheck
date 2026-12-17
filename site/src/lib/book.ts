@@ -90,10 +90,21 @@ function headedTables(sheet: Sheet): BookTable[] {
   return out;
 }
 
+const SUMMARY = /汇总|总览|概览|summary|overview/i;
+const DETAIL = /明细|清单|流水|detail|ledger|transactions/i;
+/** The most rows with numbers a summary made of formulas has; a longer sheet is detail that looks values up. */
+const SHORT = 40;
+
 /** A sheet written to be read: sections with their own title lines between rows, not one table. A detail table with
  *  note lines between its rows is not one: it has a single row of three or more column names, and its notes are few
- *  next to its rows. */
+ *  next to its rows. A neat table is one too when its name says it sums up the others (汇总, summary), or when its
+ *  numbers are formulas that read other sheets, in a sheet too short to be detail. */
 export function readsAsReport(sheet: Sheet): boolean {
+  if (SUMMARY.test(sheet.name) && !DETAIL.test(sheet.name)) return true;
+  const numbers = sheet.rows.reduce((n, r) => n + r.filter((x) => x.trim() !== '' && isNumber(x)).length, 0);
+  const withNumbers = sheet.rows.filter((r) => r.some((x) => x.trim() !== '' && isNumber(x))).length;
+  const linked = sheet.linked ?? 0;
+  if (linked >= 2 && linked * 3 >= numbers && withNumbers <= SHORT) return true;
   const single = sheet.rows.map((r) => filled(r).length === 1);
   const first = single.indexOf(false);
   const last = single.lastIndexOf(false);
@@ -163,9 +174,8 @@ export function readBook(sheets: Sheet[], chosen?: number | null): Book {
 export type Role = 'summary' | 'data' | 'skip';
 /** The most numbers a full review checks with the model; the rest are listed as not checked. */
 export const BOOK_CAP = 40;
-/** Numbers per request, and dollars per request as measured on workbook checks. */
+/** Numbers per request. */
 export const BOOK_BATCH = 10;
-const PER_CALL = 0.07;
 
 /** The program's roles: sheets written to be read are summaries, sheets with a table are data, the rest unused. */
 export function defaultRoles(sheets: Sheet[], report?: number | null): Role[] {
@@ -201,8 +211,9 @@ export function byRoles(sheets: Sheet[], roles: Role[]) {
   return { text, tables, skipped, summaries };
 }
 
-/** How many numbers a full review checks and roughly what it costs: the numbers of the summary text that are not dates,
- *  codes or list numbers (`spans`), up to BOOK_CAP, plus one summary request and a second reading for about a third. */
+/** How many numbers a full review checks and about how many model requests that takes: the numbers of the summary
+ *  text that are not dates, codes, list numbers, rates or notes (`spans`), up to BOOK_CAP, plus one summary request and
+ *  a second reading for about a third. */
 export function reviewPlan(text: string, spans: { start: number; end: number }[], tables: BookTable[]) {
   const figures = [...text.matchAll(/-?\d[\d,]*(?:\.\d+)?%?/g)].filter((m) => !spans.some((s) => s.start <= m.index! && m.index! < s.end));
   const numbers = figures.length;
@@ -210,7 +221,7 @@ export function reviewPlan(text: string, spans: { start: number; end: number }[]
   const batches = Math.ceil(checked / BOOK_BATCH);
   const calls = checked ? 1 + batches + Math.ceil(batches / 3) : 0;
   const totals = tables.reduce((n, t) => n + (t.totals?.length ?? 0), 0);
-  return { numbers, checked, calls, dollars: Math.round(calls * PER_CALL * 100) / 100, totals };
+  return { numbers, checked, calls, totals };
 }
 
 /** The sheets left out of the data, in words: 「专票」（只有表头） */

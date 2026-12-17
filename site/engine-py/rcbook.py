@@ -34,7 +34,8 @@ BOOK_SYSTEM = (
     'whose total the result is divided by, for a share, rate or average, otherwise empty; convert, null unless the report '
     'says the number is converted with a figure it states, such as an exchange rate or a unit, while the tables hold the '
     'amount before conversion: then figure, the id of that figure (f3), and by, multiply or divide, how the calculated '
-    'result becomes the number.\n'
+    'result becomes the number. A column that is already converted may hold another measure, such as a net amount: '
+    'use it only when its header says what the number measures; otherwise calculate before conversion and convert.\n'
     'A term takes the rows of one table that pass all its filters and applies a function to one column: sum, max, min, '
     'distinct (how many different values) or count (how many rows; column is then empty). A filter keeps rows whose '
     'column equals one of values, or, for a date column, lies between from and to (YYYY-MM-DD, inclusive). A total over '
@@ -436,6 +437,10 @@ class BookEnv:
         if not self.tables:
             raise CheckError('book_no_tables')
         self.claims = {c['claim_id']: c for c in result['claims']}
+        # Findings of earlier requests, and the line of the report each number is on (a row of a sheet is one line).
+        self.prior = {f['claim_id']: f for f in result['findings']}
+        units = text.encode('utf-16-le')
+        self.line = {i: units[: 2 * c['location']['start']].decode('utf-16-le', 'ignore').count('\n') for i, c in self.claims.items()}
         self.ids = [i for i in dict.fromkeys(ids) if i in self.claims][:MAX_NUMBERS]
         if not self.ids:
             raise CheckError('book_no_numbers')
@@ -523,20 +528,26 @@ class BookEnv:
         reported = parsed['value']
         flipped = compared * reported < 0
         target = -reported if flipped else reported
-        out = {'difference': exact(guard(abs(reported) - abs(compared) if flipped else reported - compared)), 'opposite_sign': flipped}
+        difference = abs(reported) - abs(compared) if flipped else reported - compared
+        # A difference within the rounding of the reported number is none: nothing in the workbook explains it.
+        if abs(difference) <= _half_step(self.claims[cid]['literal']):
+            difference, target = Fraction(0), compared
+        out = {'difference': exact(guard(difference)), 'opposite_sign': flipped}
         if target == compared or book.get('divide_by') or book['kind'] == 'change' or parsed['unit'] in ('percent', 'pp'):
             return {**out, 'found': []}
         # The difference and the rounding of the reported number, in the units of the tables.
         delta, step = target - compared, _half_step(self.claims[cid]['literal'])
+        # First the report's own numbers: a difference equal to another line of the report says the most.
+        found, seen = self.report_places(cid, delta, step), set()
         convert = book.get('convert')
         if convert:
             factor = Fraction(convert['figure'])
             delta, step = (delta / factor, step / factor) if convert['by'] == 'multiply' else (delta * factor, step * factor)
-        found, seen = [], set()
 
         def add(side, table, column, combo):
             key = frozenset((table.name, column, k) for k, _ in combo)
-            if key not in seen:
+            # An empty amount explains nothing, however small the difference.
+            if key not in seen and all(v for _, v in combo):
                 seen.add(key)
                 found.append(
                     {'side': side, 'rows': [{'table': table.name, 'row': k, 'column': column, 'value': exact(v)} for k, v in combo]}
@@ -674,6 +685,72 @@ class BookEnv:
             return 'rounding', {'value': exact(rounded)}
         return None, None
 
+    def by_row(self, findings):
+        """Numbers the report gives on the same row as another number in another currency or unit: the other number's
+        calculation, when it agrees with the tables, times or divided by a rate the report states. A model may read
+        such a number from a column the tables already hold converted, which measures something else (a net amount);
+        this is tried for every number of this request and earlier ones that does not agree. The calculation is the
+        other number's, and the rate is the report's: the program only converts. Returns the findings that agree."""
+        if not self.factors:
+            return {}
+        known = {**self.prior, **findings}
+        open_ = [i for i, f in known.items() if f.get('verdict') != 'match' and f.get('reason_code') != PENDING and i in self.claims]
+        out = {}
+        for cid in open_:
+            claim = self.claims[cid]
+            try:
+                parsed = parse_literal(claim['literal'])
+            except CheckError:
+                continue
+            if parsed['unit'] in ('percent', 'pp') or claim.get('parse_reason'):
+                continue
+            for other, f in known.items():
+                book = f.get('book') or {}
+                if other == cid or self.line.get(other) != self.line.get(cid) or f.get('verdict') != 'match':
+                    continue
+                if book.get('kind') != 'amount' or book.get('divide_by') or not book.get('add') or book.get('convert'):
+                    continue
+                base = Fraction(int(f['expected']['exact']['numerator']), int(f['expected']['exact']['denominator']))
+                fid = next(
+                    (
+                        (fid, by)
+                        for fid, (_, factor) in self.factors.items()
+                        for by, v in (('multiply', base * factor), ('divide', base / factor))
+                        if abs(v - parsed['value']) <= abs(v) * _half_step(self.factors[fid][0]) / factor + _half_step(claim['literal'])
+                    ),
+                    None,
+                )
+                if not fid:
+                    continue
+                literal, factor = self.factors[fid[0]]
+                value = base * factor if fid[1] == 'multiply' else base / factor
+                reading = ((known[cid].get('book') or {}).get('reading')) or book['reading']
+                work = {**book, 'reading': reading, 'convert': {'figure': literal, 'by': fid[1]}, 'from_row': self.claims[other]['literal']}
+                done = self.finding(cid, {'book': work, 'value': guard(value)})
+                if done['verdict'] == 'match':
+                    out[cid] = {**done, 'warnings': [*done['warnings'], 'row_converted']}
+                    break
+        return out
+
+    def report_places(self, cid, delta, step):
+        """Other numbers of the report equal to a difference, at their written precision: the reading may have used an
+        amount that already has that item taken out, or added in. An explanation only."""
+        out = []
+        for other, c in self.claims.items():
+            # A number on the same row is the same item (in another currency, or a note), not another item.
+            if other == cid or self.line.get(other) == self.line.get(cid):
+                continue
+            try:
+                parsed = parse_literal(c['literal'])
+            except CheckError:
+                continue
+            if parsed['unit'] in ('percent', 'pp') or not parsed['value']:
+                continue
+            if abs(abs(parsed['value']) - abs(delta)) <= step + _half_step(c['literal']):
+                label = (c.get('sentence') or '').split('\t')[0].strip()[:40]
+                out.append({'side': 'report', 'rows': [], 'claim': {'id': other, 'literal': c['literal'], 'label': label}})
+        return out
+
     @staticmethod
     def _agrees(value, parsed, claim):
         try:
@@ -743,6 +820,9 @@ def run_book(env, call, max_calls=MAX_CALLS):
         ]
         outcomes.update(ask(wrong, history)[1])
     findings = {**blocked, **{i: env.finding(i, outcomes[i]) for i in env.ids}}
+    # A number the same row gives in another currency, before it is called a mismatch or asked about again; numbers of
+    # earlier requests too, whose other number is only checked now.
+    findings.update(env.by_row(findings))
     differ = [i for i in env.ids if findings[i]['verdict'] == 'mismatch']
     if differ:
         # A fresh reading that is told nothing about the first one, or that the numbers do not agree.

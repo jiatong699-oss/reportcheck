@@ -1,11 +1,12 @@
 // Every way a real user's workbook went wrong in the browser code, kept as a case that must keep passing; the deploy
 // script and CI run it with the other checks. tests/test_regressions.py holds the cases in the engine. Made-up data.
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
-import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
-import { bookFormula, subtotalText } from '../src/lib/booktext.ts';
+import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
+import { bookFormula, gapText, subtotalText } from '../src/lib/booktext.ts';
+import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
 import { withoutNoise, xlsxSheets } from '../src/lib/xlsx.ts';
-import { workbook } from '../src/lib/xlsxwrite.ts';
+import { workbook, xml, zip } from '../src/lib/xlsxwrite.ts';
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -64,7 +65,7 @@ same(
 const two = byRoles([summary, detail, { ...summary, name: '年度说明' }], ['summary', 'data', 'summary']);
 check('review: several summary sheets are one report, each under its name', two.text.startsWith('【汇总表】') && two.text.includes('【年度说明】'));
 const plan = reviewPlan(Array.from({ length: 60 }, (_, i) => `项目${'甲乙丙'[i % 3]}\t${i + 1}.50`).join('\n'), [], []);
-same('review: the numbers checked are capped and the cost estimated', [plan.numbers, plan.checked, plan.calls > 0, plan.dollars > 0], [60, BOOK_CAP, true, true]);
+same('review: the numbers checked are capped, with no price shown', [plan.numbers, plan.checked, plan.calls > 0, 'dollars' in plan], [60, BOOK_CAP, true, false]);
 const withTotals = tablesOf({ name: '销售', rows: [['品名', '数量', '金额'], ['甲', '1', '10.00'], ['乙', '2', '5.50'], ['小计', '3', '15.50'], ['丙', '1', '4.00'], ['合计', '4', '19.50']] });
 same(
   'review: total rows are kept with the rows they close, never as data',
@@ -75,6 +76,67 @@ same(
   'review: a total row that does not add up says so',
   subtotalText({ table: '销售', label: '小计', column: '金额', reported: '16.00', computed: n(31, 2), from: 0, to: 2, verdict: 'mismatch', reason_code: 'value_differs' }, 'zh'),
   '「销售」小计（第 1–2 行）「金额」16.00：上面各行加起来是 15.5。',
+);
+
+// ---- round 4: a neat summary in two currencies, its numbers formulas that read the other sheets
+const ns = 'http://schemas.openxmlformats.org';
+/** An .xlsx whose cells may be formulas with their saved result ({ f, v }), as Excel writes them. */
+function withFormulas(sheets) {
+  const ref = (x, y) => String.fromCharCode(65 + x) + (y + 1);
+  const cell = (c, x, y) =>
+    c === '' ? '' : typeof c === 'object' ? `<c r="${ref(x, y)}"><f>${xml(c.f)}</f><v>${c.v}</v></c>` : typeof c === 'number' ? `<c r="${ref(x, y)}"><v>${c}</v></c>` : `<c r="${ref(x, y)}" t="inlineStr"><is><t>${xml(c)}</t></is></c>`;
+  const files = [
+    ['xl/workbook.xml', `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<Relationships xmlns="${ns}/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, `<worksheet xmlns="${ns}/spreadsheetml/2006/main"><sheetData>${s.rows.map((r, y) => `<row r="${y + 1}">${r.map((c, x) => cell(c, x, y)).join('')}</row>`).join('')}</sheetData></worksheet>`]),
+  ];
+  return zip(files.map(([name, text]) => ({ name, data: new TextEncoder().encode(text) })));
+}
+const detail4 = { name: '明细', rows: [['日期', '类型', '销售CAD', '平台费CAD'], ['2026-11-01', '订单', 500, -70], ['2026-11-02', '订单', 471.97, -72.83]] };
+const neat = {
+  name: '十一月',
+  rows: [
+    ['汇率：1 加元 = 4.9 人民币'],
+    ['项目', 'CAD', '人民币', '说明'],
+    ['订单销售收入', { f: 'SUM(明细!C2:C3)', v: 971.97 }, { f: 'ROUND(B3*4.9,2)', v: 4762.65 }, ''],
+    ['平台费用', { f: 'SUM(明细!D2:D3)', v: -142.83 }, { f: 'ROUND(B4*4.9,2)', v: -699.87 }, '多写了 10 的备注'],
+  ],
+};
+const [neatSheet, detailSheet] = await xlsxSheets(withFormulas([neat, detail4]));
+check('r4: a neat table whose numbers read other sheets is a summary', readsAsReport(neatSheet) && !readsAsReport(detailSheet), JSON.stringify(neatSheet.linked));
+const named = { name: '汇总', rows: [['项目', 'CAD', '人民币'], ['销售', '971.97', '4762.65'], ['费用', '-142.83', '-699.87']] };
+check('r4: a neat table named as a summary is one; a detail table is not', readsAsReport(named) && !readsAsReport({ ...named, name: '汇总（明细）' }));
+same('r4: the summary goes into the review on its own', defaultRoles([neatSheet, detailSheet]), ['summary', 'data']);
+// A detail sheet that looks its prices up in another sheet, row by row, stays data.
+const lookups = { name: '订单', rows: [['单号', '单价'], ...Array.from({ length: 45 }, (_, i) => [`D-${i}`, { f: `VLOOKUP(A${i + 2},价目!A:B,2,0)`, v: 3 + i }])] };
+const [lookupSheet] = await xlsxSheets(withFormulas([lookups]));
+check('r4: a long sheet of lookups is data', !readsAsReport(lookupSheet));
+
+// The stated rate and a note at the end of a row are not numbers to check; the rate is still hidden from the model.
+const text4 = sheetText(neatSheet);
+const kindOf = (lit, from = 0) => {
+  const at = text4.indexOf(lit, from);
+  return noiseOf(text4, at, at + lit.length);
+};
+same(
+  'r4: a stated rate and a row note are left out of the check, the amounts are not',
+  [kindOf('1'), kindOf('4.9 人民币'), kindOf('10 '), kindOf('971.97'), kindOf('-699.87')],
+  ['rate', 'rate', 'note', null, null],
+);
+check(
+  'r4: the rate and the note are hidden from the model like any figure, so the rate can be used to convert',
+  !JSON.parse(readableSpans(text4)).some((s) => /4\.9|10/.test(text4.slice(s.start, s.end))),
+);
+
+// "2056677/500 = 4113.354" in the steps of an answer; and an answer sent back said as checked.
+same('r4: a fraction in the steps is a decimal', stepText((en, zh) => zh, (id) => id, 3, { action: 'calc', expression: '2056677/500' }, { ok: true, value: '4113.354' }), '算出 4113.354');
+same('r4: an answer sent back is said as rewritten', stepText((en, zh) => zh, (id) => id, 3, { action: 'answer' }, { ok: false, error: 'cited_rows_not_seen' }), '重写了回答');
+
+// A difference equal to another line of the report says so.
+same(
+  'r4: a difference equal to a line of the report',
+  gapText({ difference: n(69987, 100), opposite_sign: false, found: [{ side: 'report', rows: [], claim: { id: 'c6', literal: '-699.87', label: '平台费用' } }] }, 'zh'),
+  '报告比这种算法多 699.87。差额可能来自报告里「平台费用」的 -699.87（这种算法用的数可能已经扣除了这一项）。',
 );
 
 const ok = results.every(Boolean);

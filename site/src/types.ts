@@ -89,18 +89,21 @@ export type BookWork = {
   gap?: BookGap;
   /** For a number without a calculation: cells of any table that hold its value. */
   places?: BookCell[];
+  /** The number on the same row of the report whose calculation this converts with the stated rate. */
+  from_row?: string;
 };
 
 /** One cell of a data table; row counts from 0 within the table. */
 export type BookCell = { table: string; row: number; column: string; value: Exact };
 
 /** difference: the reported number minus the calculated one (by size when their signs differ). found: candidates for
- *  where it comes from: rows the reading left out (missing) or counted (extra), a cell equal to it anywhere (cell), or
- *  two rows of one column that add up to it (cells). Possibilities only. */
+ *  where it comes from: another number of the report equal to it (report), rows the reading left out (missing) or
+ *  counted (extra), a cell equal to it anywhere (cell), or two rows of one column that add up to it (cells).
+ *  Possibilities only. */
 export type BookGap = {
   difference: Exact;
   opposite_sign: boolean;
-  found: { side: 'missing' | 'extra' | 'cell' | 'cells'; rows: BookCell[] }[];
+  found: { side: 'report' | 'missing' | 'extra' | 'cell' | 'cells'; rows: BookCell[]; claim?: { id: string; literal: string; label: string } }[];
   more?: boolean;
 };
 

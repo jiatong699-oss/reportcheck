@@ -5,7 +5,7 @@ import { buildView, humanColumn, type CheckView, type ClaimView } from './explai
 import { formatExact, formatRaw } from './num';
 import { conflicts } from './conflicts';
 import { noiseIds } from './noise';
-import { bookFormula, bookReason, rateNote } from './booktext';
+import { bookFormula, bookReason, rateNote, rowNote } from './booktext';
 
 export type Item = ClaimView & {
   short: string;
@@ -80,7 +80,7 @@ function shortTitle(v: ClaimView, lang: Lang): string {
           : L(lang, 'Unclear meaning', '含义不明确');
   }
   if (code === 'pp_or_relative_ambiguous') return L(lang, 'Percent or percentage points?', '百分比含义不明确');
-  if (code.startsWith('unsupported') || v.claim.parse_reason) return L(lang, 'Needs review', '需要核对');
+  if (code.startsWith('unsupported') || v.claim.parse_reason) return L(lang, 'Not a kind the program checks', '不在核验范围内');
   return L(lang, 'Needs review', '待确认');
 }
 
@@ -156,6 +156,7 @@ export function buildModel(check: Check, lang: Lang): Model {
           ? (v.detail ?? v.headline)
           : [
               precisionNote(v, lang),
+              v.finding.warnings.includes('row_converted') ? rowNote(v.finding.book, lang) : '',
               v.finding.warnings.includes('rate_rounding') ? rateNote(v.finding.book, lang) : '',
               v.finding.book && v.verdict === 'mismatch' ? v.detail : '',
             ]

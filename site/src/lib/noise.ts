@@ -3,9 +3,23 @@
 // three numbers); the site leaves them out of the marks, the counts and the re-check. Only numbers the rules left
 // unresolved are dropped, so nothing the engine matched or found wrong is hidden. Display only: the engine result
 // is unchanged. Plain module: site/scripts/noise-test.mjs imports it directly.
+//
+// Two more kinds come from tables written as reports: a stated exchange rate ("1 加元 = 4.9 人民币", "汇率 4.9"),
+// which converts other numbers rather than being one to check, and numbers inside a note at the end of a row
+// ("发票收入  282.85  1385.97  故意多写 10"). A rate stays available to the workbook check as a figure to convert with.
 
-export type Noise = 'date' | 'code' | 'list';
+export type Noise = 'date' | 'code' | 'list' | 'rate' | 'note';
+/** Kinds that only leave a number out; the workbook check still hides them like any figure (a rate can then be used). */
+export const HIDDEN: Noise[] = ['rate', 'note'];
 type Span = { start: number; end: number; kind: Noise };
+
+/** The spans the workbook check leaves readable for the model: dates, codes and list numbers, as JSON for book_next. */
+export const readableSpans = (text: string) =>
+  JSON.stringify(
+    spansOf(text)
+      .filter((s) => !HIDDEN.includes(s.kind))
+      .map(({ start, end }) => ({ start, end })),
+  );
 
 const MONTHS =
   'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
@@ -32,7 +46,30 @@ const PATTERNS: [RegExp, Noise][] = [
   // List numbering at the start of a line: 1. 1、 (1) （一）; 第 3 条
   [/^[ \t>#*|-]*(?:[(（]\s*\d{1,3}\s*[)）]|\d{1,3}\s*[、.．)）](?!\d))/gm, 'list'],
   [/第\s*\d{1,3}\s*[条项章节部分页点款]/g, 'list'],
+  // 1 加元 = 4.9 人民币 · 1 USD = 7.12 CNY · 100 日元 = 4.8 元
+  [/(?<![\d.,])(?:1|10|100|1000)\s*[^\d\s=＝:：,，;；。]{1,8}\s*[=＝]\s*\d+(?:\.\d+)?(?![\d%])(?:\s*[^\d\s=＝:：,，;；。、()（）]{1,6})?/g, 'rate'],
+  // 汇率 4.9 · 汇率：7.12 · exchange rate 1.08
+  [/(?:汇率|兑换率|折算率|exchange rate|fx rate)\s*(?:为|是|按|[:：=＝])?\s*\d+(?:\.\d+)?(?![\d%])(?:\s*[^\d\s=＝:：,，;；。、()（）]{1,6})?/gi, 'rate'],
 ];
+
+const CELL_NUMBER = /^[-+−(]?[$€£¥]?\s?[\d,]*\.?\d+%?\)?$/;
+const CJK = /[一-鿿]/g;
+
+/** A note at the end of a table row: a line of three or more cells, numbers between the first and the last, and a last
+ *  cell of words. */
+function notes(text: string): Span[] {
+  const out: Span[] = [];
+  let at = 0;
+  for (const line of text.split('\n')) {
+    const cells = line.split('\t');
+    const last = cells[cells.length - 1];
+    const words = (last.replace(/[\d.,%]/g, '').match(CJK)?.length ?? 0) >= 3 || /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(last);
+    if (cells.length >= 3 && words && /\d/.test(last) && cells.slice(1, -1).every((c) => CELL_NUMBER.test(c.trim())))
+      out.push({ start: at + line.length - last.length, end: at + line.length, kind: 'note' });
+    at += line.length + 1;
+  }
+  return out;
+}
 
 const LABEL = /(?:#|No\.?|编号|单号|订单号|运单号|追踪号|ID|SKU|ASIN|FNSKU|UPC|EAN)\s*[:：]?\s*$/i;
 
@@ -49,6 +86,7 @@ export function spansOf(text: string): Span[] {
       if (m[0].length === 0) re.lastIndex++;
     }
   }
+  spans.push(...notes(text));
   cache = { text, spans };
   return spans;
 }

@@ -4,7 +4,10 @@ tests; site/scripts/regression-test.mjs holds the cases that live in the browser
 
 Round 2: an amount converted at the rate the summary states; a difference that sits in a sheet of bare numbers.
 Round 3: refunds and fees stored as negative numbers, read as minus a negative column; a cost written with the wrong
-sign. Since: a unit of thousands, rounding row by row, and total rows inside a table, checked by the program alone."""
+sign. Since: a unit of thousands, rounding row by row, and total rows inside a table, checked by the program alone.
+Round 4: a summary in two currencies, whose cells "-142.83 -699.87" were read as a range and whose sales in yuan were
+read from a converted column that holds the net amount; a difference equal to another line of the report; questions
+whose honest answer disagreed with a wrong verdict."""
 
 import json
 import sys
@@ -16,6 +19,7 @@ for path in (ROOT / 'tools', ROOT / 'site' / 'engine-py'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 import rcbook  # noqa: E402
+import rcqa  # noqa: E402
 import rcweb  # noqa: E402
 
 
@@ -149,3 +153,115 @@ class Regressions(TestCase):
         self.assertEqual(
             [(c['verdict'], c['from'], c['to']) for c in rcbook.subtotal_checks([after])], [('match', 0, 2), ('mismatch', 0, 3)]
         )
+
+
+# ---- round 4: a summary sheet in two currencies, made up
+
+SUMMARY4 = (
+    '汇率：1 加元 = 4.9 人民币\n\n项目\tCAD\t人民币\n\n订单销售收入\t971.97\t4762.65\n\n'
+    '平台费用\t-142.83\t-699.87\t费用记为负数\n\n退款\t60.16\t294.78\n\n发票收入\t282.85\t1385.97\t多写了 10 的备注\n'
+)
+DETAIL4 = {
+    'name': '明细',
+    'headers': ['类型', '销售CAD', '平台费CAD', '退款CAD', '折合人民币'],
+    # 折合人民币 is (sales + fee) × 4.9: a net amount in yuan, not the sales.
+    'rows': [['订单', '500.00', '-70.00', '0', '2107.000'], ['退款', '471.97', '-72.83', '-60.16', '1955.786']],
+}
+INVOICES4 = {'name': '发票收入', 'headers': ['发票号', '金额'], 'rows': [['P-01', '88.20'], ['P-02', '101.35'], ['P-03', '83.30']]}
+
+
+class Round4(TestCase):
+    def start(self):
+        result = json.loads(rcweb.book_start(SUMMARY4.encode()))
+        return result, {c['literal']: c['claim_id'] for c in result['claims']}
+
+    def run_book(self, result, ids, replies):
+        out = json.loads(
+            rcweb.book_next(
+                SUMMARY4.encode(), json.dumps(result), json.dumps([DETAIL4, INVOICES4]), json.dumps(ids), '[]', json.dumps(replies)
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return out['ok']['result'], {f['claim_id']: f for f in out['ok']['result']['findings']}
+
+    @staticmethod
+    def reading(cid, add, convert=None):
+        return {'id': cid, 'reading': 'it', 'kind': 'amount', 'add': add, 'divide_by': [], 'convert': convert}
+
+    def test_r4_cells_of_a_row_are_not_a_range(self):
+        result, ids = self.start()
+        self.assertIsNone(next(c for c in result['claims'] if c['literal'] == '-142.83')['parse_reason'])
+        # A note in the next cell ("多写了") is not "more than" this number.
+        rmb = next(c for c in result['claims'] if c['literal'] == '1385.97')
+        self.assertEqual((rmb['parse_reason'], rmb['comparator']), (None, 'eq'))
+        # A range or a qualifier inside one cell is still one.
+        prose = json.loads(rcweb.book_start('收入为2.6%至3.1%。\t说明\n\n收入 120 多\t元\n'.encode()))
+        self.assertEqual([c['parse_reason'] for c in prose['claims']], ['unsupported_range_scope'] * 2 + ['unsupported_qualifier'])
+
+    def test_r4_yuan_read_from_a_converted_net_column(self):
+        result, ids = self.start()
+        cad, rmb = ids['971.97'], ids['4762.65']
+        wrong = self.reading(rmb, [term('明细', '折合人民币')])
+        # Asked alone, twice the same wrong reading: a mismatch, and the difference is the fees line of the report.
+        _, found = self.run_book(result, [rmb], [{'numbers': [wrong]}, {'numbers': [wrong]}])
+        f = found[rmb]
+        self.assertEqual((f['verdict'], f['reason_code']), ('mismatch', 'value_differs'))
+        self.assertEqual(
+            f['book']['gap']['found'][0],
+            {'side': 'report', 'rows': [], 'claim': {'id': ids['-699.87'], 'literal': '-699.87', 'label': '平台费用'}},
+        )
+        # Once the sales in dollars on the same row agree, the yuan are those times the stated rate: it agrees.
+        later, found = self.run_book(json.loads(json.dumps(_)), [cad], [{'numbers': [self.reading(cad, [term('明细', '销售CAD')])]}])
+        f = found[rmb]
+        self.assertEqual(
+            (f['verdict'], f['book']['from_row'], f['book']['convert']), ('match', '971.97', {'figure': '4.9', 'by': 'multiply'})
+        )
+        self.assertIn('row_converted', f['warnings'])
+        # In one request the same: no second reading is asked for.
+        _, found = self.run_book(result, [cad, rmb], [{'numbers': [self.reading(cad, [term('明细', '销售CAD')]), wrong]}])
+        self.assertEqual(found[rmb]['verdict'], 'match')
+
+    def test_r4_a_row_conversion_never_clears_a_real_error(self):
+        result, ids = self.start()
+        cad, rmb = ids['282.85'], ids['1385.97']
+        invoices = [term('发票收入', '金额')]
+        replies = [{'numbers': [self.reading(cad, invoices), self.reading(rmb, invoices, {'figure': 'f1', 'by': 'multiply'})]}] * 2
+        _, found = self.run_book(result, [cad, rmb], replies)
+        self.assertEqual([found[i]['verdict'] for i in (cad, rmb)], ['mismatch', 'mismatch'])
+        # Neither the yuan of the same row nor the 10 of its note is offered as where the difference comes from.
+        self.assertEqual([x for x in found[cad]['book']['gap']['found'] if x['side'] == 'report'], [])
+
+    def test_r4_a_sign_error_within_rounding_lists_no_cells(self):
+        result, ids = self.start()
+        rmb = ids['294.78']
+        refunds = self.reading(rmb, [term('明细', '退款CAD')], {'figure': 'f1', 'by': 'multiply'})
+        _, found = self.run_book(result, [rmb], [{'numbers': [refunds]}] * 2)
+        f = found[rmb]
+        self.assertEqual((f['verdict'], f['reason_code']), ('mismatch', 'sign_differs'))
+        self.assertEqual((f['book']['gap']['difference'], f['book']['gap']['found']), ({'numerator': '0', 'denominator': '1'}, []))
+
+    def test_r4_questions_see_decimals_cite_used_rows_and_can_ask_for_a_recheck(self):
+        long = {'name': 'Long', 'headers': ['Amount'], 'rows': [[f'{k}.25'] for k in range(1, 26)]}
+        report = 'Total 335.25.\n'
+        result = json.loads(rcweb.book_start(report.encode()))
+        cid = result['claims'][0]['claim_id']
+        reply = {
+            'numbers': [{'id': cid, 'reading': 'all', 'kind': 'amount', 'add': [term('Long', 'Amount')], 'divide_by': [], 'convert': None}]
+        }
+        done = json.loads(
+            rcweb.book_next(report.encode(), json.dumps(result), json.dumps([long]), json.dumps([cid]), '[]', json.dumps([reply] * 2))
+        )
+        result = done['ok']['result']
+        env = rcqa.BookAsk(result, [long], None, 'why', report)
+        evidence = env.evidence(cid)
+        self.assertEqual(
+            (evidence['computed'], evidence['add'][0]['value'], len(evidence['add'][0]['first_rows'])), ('331.25', '331.25', 20)
+        )
+        # Row 25 was used by the calculation, though not among the rows shown: it may be cited.
+        reply, refused = env.final('answer', {'text': 'x', 'claims': [cid], 'rows': [{'table': 'Long', 'row': 25}]}, set(env.seen))
+        self.assertIsNone(refused)
+        # An answer that finds the verdict wrong is kept, and the number is checked again; a number not checked is not.
+        reply, refused = env.final('recheck', {'text': 'The rows add up to 331.25.', 'claims': [cid]}, set(env.seen))
+        self.assertEqual((reply['kind'], reply['claims']), ('recheck', [cid]))
+        pending = rcqa.BookAsk(json.loads(rcweb.book_start(report.encode())), [long], None, 'why', report)
+        self.assertEqual(pending.final('recheck', {'text': 'x', 'claims': [cid]}, set())[1]['error'], 'recheck_needs_checked_numbers')

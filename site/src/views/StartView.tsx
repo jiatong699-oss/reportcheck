@@ -263,8 +263,8 @@ export function StartView(p: Props) {
               {plan && (
                 <p>
                   {t(
-                    `Checks ${plan.checked} numbers${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the first ${BOOK_CAP})` : ''} and ${plan.totals} total rows (by the program, no model). About ${plan.calls} model requests, about $${plan.dollars.toFixed(2)}.`,
-                    `将核对 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，核对前 ${BOOK_CAP} 个）` : ''}，以及 ${plan.totals} 个合计行（由程序计算，不调用模型）。预计约 ${plan.calls} 次模型请求，约 ${plan.dollars.toFixed(2)} 美元。`,
+                    `Checks ${plan.checked} numbers${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the first ${BOOK_CAP})` : ''} and ${plan.totals} total rows (by the program alone). About ${plan.calls} model requests.`,
+                    `将核对 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，核对前 ${BOOK_CAP} 个）` : ''}，以及 ${plan.totals} 个合计行（由程序直接计算）。预计约 ${plan.calls} 次模型请求。`,
                   )}
                 </p>
               )}

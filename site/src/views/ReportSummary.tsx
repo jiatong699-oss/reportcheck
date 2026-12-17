@@ -57,7 +57,8 @@ export function ReportSummary({
     if (i.verdict !== 'unresolved') return <span className={'tag ' + i.verdict}>{labelOf(t, i.verdict)}</span>;
     if (running?.queue.includes(i.id) || (!eps[i.id] && recheckable(i) && running))
       return <span className="tag">{t('Checking…', '核对中…')}</span>;
-    return <span className="tag unresolved">{t('Not checked', '未能核验')}</span>;
+    // The same word as the count above the list; why it has no verdict is the line under the number.
+    return <span className="tag unresolved">{labelOf(t, 'unresolved')}</span>;
   };
   return (
     <section className="ws-card ws-summary">
@@ -101,7 +102,7 @@ export function ReportSummary({
                   {status(item!)}
                 </span>
                 {why && <small>{why}</small>}
-                {item!.verdict === 'unresolved' && (eps[id] || (item!.finding.book ?? item!.finding.reason_code === 'book_failed')) && (
+                {item!.verdict === 'unresolved' && !running?.queue.includes(id) && (eps[id] || model.check.book || item!.claim.parse_reason) && (
                   <small className="ws-key-why">{item!.short}</small>
                 )}
                 {failed[id] && <small className="ws-key-why">{claudeError(failed[id], lang)}</small>}

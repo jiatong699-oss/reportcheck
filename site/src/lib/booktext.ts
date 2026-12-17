@@ -93,6 +93,12 @@ export function gapText(gap: BookGap, lang: Lang): string {
       L(lang, ' No cell, and no two rows of one column, in any table equal the difference.', '所有数据表里都没有等于这个差额的单元格，也没有两行加起来等于它。')
     );
   const parts = gap.found.map((f) => {
+    if (f.side === 'report' && f.claim) {
+      const line = f.claim.label ? L(lang, `“${f.claim.label}” `, `「${f.claim.label}」`) : '';
+      return n > 0
+        ? L(lang, `${line}${f.claim.literal} in the report, which this reading may already have taken out`, `报告里${line}的 ${f.claim.literal}（这种算法用的数可能已经扣除了这一项）`)
+        : L(lang, `${line}${f.claim.literal} in the report, which this reading may also include`, `报告里${line}的 ${f.claim.literal}（这种算法用的数可能另外包含了这一项）`);
+    }
     const cells = f.rows.map((c) => cellText(c, lang));
     const what = cells.length > 1 ? L(lang, `${cells.join(' plus ')}`, `${cells.join('与')}之和`) : cells[0];
     if (f.side === 'missing') return what + L(lang, ', which this reading leaves out', '（这种算法没算进去）');
@@ -126,6 +132,16 @@ export const rateNote = (work: BookWork | undefined, lang: Lang) =>
         lang,
         `Converted with the ${work.convert.figure} the report states; a rate written to that many places can account for the remaining difference.`,
         `按报告写的 ${work.convert.figure} 换算；汇率只写到这几位小数，剩下的差异在它能造成的范围内。`,
+      )
+    : '';
+
+/** A number that agrees as the same row's other number converted with the rate the report states. */
+export const rowNote = (work: BookWork | undefined, lang: Lang) =>
+  work?.from_row && work.convert
+    ? L(
+        lang,
+        `Calculated as the ${work.from_row} on the same row of the report, which agrees with the tables, ${work.convert.by === 'multiply' ? 'times' : 'divided by'} the ${work.convert.figure} the report states.`,
+        `按报告同一行的 ${work.from_row}（与数据一致）${work.convert.by === 'multiply' ? '乘以' : '除以'}报告写的 ${work.convert.figure} 计算。`,
       )
     : '';
 

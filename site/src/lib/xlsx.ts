@@ -4,8 +4,9 @@
 import { readEntry } from './zip.ts';
 
 /** rows: the values as stored, for calculating. shown: the same cells with the decimal places their number format
- *  shows (0.00 → 2), the way a reader sees the sheet; used when the sheet is the report. */
-export type Sheet = { name: string; rows: string[][]; shown?: string[][] };
+ *  shows (0.00 → 2), the way a reader sees the sheet; used when the sheet is the report. linked: how many of its number
+ *  cells are formulas that read another sheet, as a summary's are. */
+export type Sheet = { name: string; rows: string[][]; shown?: string[][]; linked?: number };
 
 const MAX_CELLS = 300_000;
 const P = '(?:[\\w.-]+:)?'; // optional namespace prefix, e.g. <x:c>
@@ -157,6 +158,9 @@ function columnIndex(ref: string | undefined): number | null {
 function sheetRows(xml: string, shared: string[], formats: Format[], date1904: boolean, budget: { cells: number }) {
   const rows: string[][] = [];
   const shown: string[][] = [];
+  // Formulas shared down a column are written once, on their first cell, and referred to by number on the others.
+  const formulas = new Map<string, string>();
+  let linked = 0;
   let next = 0;
   for (const row of all(xml, new RegExp(`<${P}row\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}row>)`, 'g'))) {
     const r = Number(attr(row[0], 'r'));
@@ -184,6 +188,13 @@ function sheetRows(xml: string, shared: string[], formats: Format[], date1904: b
         const f = formats[Number(attr(tag, 's') ?? 0)] ?? { kind: 'number', decimals: null };
         value = formatNumber(unescape(v), f.kind, date1904);
         show = formatNumber(unescape(v), f.kind, date1904, f.decimals);
+        const formula = new RegExp(`<${P}f\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}f>)`).exec(inner);
+        if (formula) {
+          const si = attr(formula[0], 'si');
+          const text = formula[2] ? unescape(formula[2]) : si !== undefined ? (formulas.get(si) ?? '') : '';
+          if (si !== undefined && formula[2]) formulas.set(si, text);
+          if (text.includes('!')) linked++;
+        }
       }
       cells[at] = value;
       seen[at] = show ?? value;
@@ -192,7 +203,7 @@ function sheetRows(xml: string, shared: string[], formats: Format[], date1904: b
     shown[index] = Array.from(seen, (x) => x ?? '');
   }
   const [kept, keptShown] = tidyWith(rows, shown);
-  return { rows: kept, shown: keptShown };
+  return { rows: kept, shown: keptShown, ...(linked ? { linked } : {}) };
 }
 
 /** Drops empty rows and columns of a sparse grid; keeps the rest in place. */

@@ -8,7 +8,7 @@ import { callClaude, claudeError, costOf, relayAvailable } from './lib/claude';
 import { TIMEOUT } from './lib/attempt';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
-import { noiseIds, spansOf } from './lib/noise';
+import { noiseIds, readableSpans } from './lib/noise';
 import { BOOK_BATCH, BOOK_CAP } from './lib/book';
 import { withoutNoise } from './lib/xlsx';
 import records from './sample-agent-records.json';
@@ -16,7 +16,7 @@ import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 5;
+const BOOK_VERSION = 6;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -211,20 +211,21 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
 
   /** Every number of the summary sheets against every table of the workbook: the key numbers first, then the rest in
    *  the order of the report, up to BOOK_CAP, ten to a request. The result is saved after each request. */
-  const checkBook = async (check: Check, key: string) => {
+  const checkBook = async (check: Check, key: string, only?: string[]) => {
     const open = new Set(check.result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
     const noise = noiseIds(check.report, check.result);
     const keyIds = (check.summary?.key ?? []).map((k) => k.id);
     const order = [...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)];
     const chosen = [...new Set(order)].filter((id) => !noise.has(id)).slice(0, BOOK_CAP);
-    const ids = chosen.filter((id) => open.has(id));
+    const ids = (only ?? chosen).filter((id) => open.has(id));
     if (!ids.length || busy.current) return;
     busy.current = true;
     setError(null);
     const ctl = new AbortController();
     abort.current = ctl;
-    const spans = JSON.stringify(spansOf(check.report).map(({ start, end }) => ({ start, end })));
-    let current: Check = { ...check, bookIds: chosen };
+    // Dates, codes and list numbers stay readable for the model; a stated rate or a note is hidden like any figure.
+    const spans = readableSpans(check.report);
+    let current: Check = { ...check, bookIds: [...new Set([...chosen, ...(only ?? [])])] };
     try {
       for (let at = 0; at < ids.length; at += BOOK_BATCH) {
         const batch = ids.slice(at, at + BOOK_BATCH);
@@ -286,8 +287,24 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     return fresh;
   };
 
+  /** Numbers of a workbook check done again, from a fresh reading: when an answer found the tables disagree with them. */
+  const recheckBook = async (check: Check, ids: string[]) => {
+    if (!apiKey.trim() && !(await relayAvailable())) return;
+    const again = new Set(ids);
+    const findings = check.result.findings.map((f) =>
+      again.has(f.claim_id)
+        ? { ...f, verdict: 'unresolved' as const, reason_code: 'book_pending', steps: [], warnings: [], book: undefined, expected: undefined }
+        : f,
+    );
+    await checkBook({ ...check, result: { ...check.result, findings } }, apiKey.trim(), ids);
+  };
+
   const run = (check: Check, claimIds: string[]) => {
-    if (progress || check.book) return;
+    if (progress) return;
+    if (check.book) {
+      void recheckBook(check, claimIds);
+      return;
+    }
     if (apiKey.trim()) {
       void execute(check, claimIds, apiKey.trim());
       return;

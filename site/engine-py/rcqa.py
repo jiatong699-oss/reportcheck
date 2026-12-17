@@ -189,6 +189,11 @@ def tool_definitions(tools=TOOLS):
 OTHER_CHECKS = 20
 
 
+def _exact(e):
+    """An exact value from a check ({numerator, denominator}) as a decimal, the way a reader writes it."""
+    return _show(Fraction(int(e['numerator']), int(e['denominator']))) if e else None
+
+
 def _show(value):
     """A Fraction as the shortest exact decimal, or rounded to six places with a mark when it does not end."""
 
@@ -315,7 +320,10 @@ class ReportEnv:
         book = self.findings[claim_id].get('book')
         if book:
             # Checked against the tables of a workbook: the calculation itself, without its list of rows.
-            terms = lambda part: [{**{k: v for k, v in t.items() if k != 'rows'}, 'rows': len(t['rows'])} for t in book.get(part, [])]  # noqa: E731
+            terms = lambda part: [  # noqa: E731
+                {**{k: (_exact(v) if k == 'value' else v) for k, v in t.items() if k != 'rows'}, 'rows': len(t['rows'])}
+                for t in book.get(part, [])
+            ]
             f = self.findings[claim_id]
             return {
                 'ok': True,
@@ -326,7 +334,7 @@ class ReportEnv:
                 'reading': book.get('reading') or book.get('missing'),
                 'added': terms('add'),
                 'divided_by': terms('divide_by'),
-                'computed': f.get('expected'),
+                'computed': _exact((f.get('expected') or {}).get('exact')),
             }
         return {'ok': True, 'claim_id': claim_id, **self._claim_env(claim_id).evidence()}
 
@@ -563,8 +571,10 @@ BOOK_SYSTEM = (
     'table rows you relied on. '
     'If the tools cannot settle the question, say so. Write for a reader who never sees the tools: do not mention '
     'them or how many rows they listed; give how many rows a part takes and its total, and cite the rows you saw. '
-    'Verdicts are computed by the program; do not change them, and never contradict them: what you say about a number '
-    'must fit its verdict and reason. Reasons: sign_differs, the amounts are equal and only the sign differs, which '
+    'Verdicts are computed by the program; do not change them. In answer, what you say about a number must fit its '
+    'verdict and reason. If what the tools show disagrees with a verdict, do not hide it and do not argue for the '
+    'verdict: finish with recheck instead, say plainly what the tables show, and the page checks those numbers again. '
+    'Reasons: sign_differs, the amounts are equal and only the sign differs, which '
     'still counts as not agreeing; book_scale, book_unit, book_rounding and book_rate_close, a stated rate, a unit, '
     'rounding row by row, or rounding of a rate explains the difference, so there is no verdict; value_differs, the '
     'amounts differ. Never say a number agrees, or that its amount is right, when its verdict is mismatch, unless the '
@@ -602,6 +612,11 @@ BOOK_TOOLS = {
     'answer': (
         'The final reply. claims: the claim_ids it talks about. rows: the table rows it relies on; only rows a tool has shown.',
         _object(text=_text(1500), claims=_CLAIMS, rows=_ROWS),
+    ),
+    'recheck': (
+        'The final reply when what the tables show disagrees with the verdict of checked numbers: what they show; the '
+        'page checks those numbers again and shows the outcome. claims: their claim_ids.',
+        _object(text=_text(1500), claims=_CLAIMS),
     ),
 }
 
@@ -661,17 +676,22 @@ class BookAsk(ReportEnv):
             'verdict': f['verdict'],
             'reason': f.get('reason_code'),
             'reading': book.get('reading') or book.get('missing'),
-            'computed': (f.get('expected') or {}).get('exact'),
+            'computed': _exact((f.get('expected') or {}).get('exact')),
         }
         for part in ('add', 'divide_by'):
             terms = []
             for term in book.get(part, []):
                 table = self.tables.get(term['table'])
                 shown = self._shown(table, term['rows']) if table else []
-                terms.append({**{k: v for k, v in term.items() if k != 'rows'}, 'rows_used': len(term['rows']), 'first_rows': shown})
+                # Every row the calculation used may be cited, not only the first ones shown.
+                self.seen.update((term['table'], k + 1) for k in term['rows'])
+                kept = {k: (_exact(v) if k == 'value' else v) for k, v in term.items() if k != 'rows'}
+                terms.append({**kept, 'rows_used': len(term['rows']), 'first_rows': shown})
             out[part] = terms
         if book.get('convert'):
             out['converted'] = book['convert']
+        if book.get('from_row'):
+            out['converted_from_same_row'] = book['from_row']
         # Where a difference, or a number without a calculation, may come from: cells the answer may cite.
         if book.get('gap'):
             out['difference'] = self._gap(book['gap'])
@@ -692,7 +712,12 @@ class BookAsk(ReportEnv):
         return {
             'report_minus_reading': _show(Fraction(int(d['numerator']), int(d['denominator']))),
             'opposite_sign': gap['opposite_sign'],
-            'may_come_from': [{'kind': f['side'], 'cells': [self._cell(c) for c in f['rows']]} for f in gap['found']],
+            'may_come_from': [
+                {'kind': 'report_number', 'number': f['claim']['literal'], 'line': f['claim']['label']}
+                if f['side'] == 'report'
+                else {'kind': f['side'], 'cells': [self._cell(c) for c in f['rows']]}
+                for f in gap['found']
+            ],
             'more_combinations': bool(gap.get('more')),
         }
 
@@ -719,6 +744,7 @@ class BookAsk(ReportEnv):
                     return {'ok': False, 'error': exc.code, 'term': term}
                 totals[part] += -value if term['sign'] == 'minus' else value
                 table = self.tables[term['table']]
+                self.seen.update((table.name, k + 1) for k in done['rows'])
                 out[part].append(
                     {
                         **{k: v for k, v in done.items() if k not in ('rows', 'value')},
@@ -754,6 +780,11 @@ class BookAsk(ReportEnv):
 
     def final(self, name, given, seen):
         claims = [c for c in given['claims'] if c in self.claims]
+        if name == 'recheck':
+            claims = [c for c in claims if self.findings[c].get('reason_code') != rcbook.PENDING]
+            if not claims:
+                return None, {'ok': False, 'error': 'recheck_needs_checked_numbers'}
+            return {'kind': 'recheck', 'text': given['text'], 'claims': claims, 'lines': [], 'rows': []}, None
         rows = sorted({(r['table'], r['row']) for r in given['rows']})
         unseen = [{'table': t, 'row': r} for t, r in rows if (t, r) not in seen]
         if unseen:

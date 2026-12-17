@@ -1,6 +1,7 @@
 """Browser bridge for ReportCheck. Calls the unmodified library; adds no verification logic."""
 
 import json
+import re
 from reportcheck import __version__, POLICY
 from reportcheck.common import CheckError, canonical
 from reportcheck.parser import dataset, report
@@ -251,6 +252,31 @@ def summary_next(report_bytes, result_json, ids_json, answers_json, tables_json=
 _NO_DATA = 'reportcheck-item,reportcheck-value\nreportcheck-none,1\n'.encode()
 
 
+_RANGE_BEFORE = re.compile(r'\d\s*(?:至|到|－|—|–|~|～)\s*$')
+
+
+def _own_cell(text, claims):
+    """A row of a sheet is one line with its cells separated by tabs. The rules read past a tab as if it were a space:
+    "-142.83, tab, -699.87" as a range, and "1385.97, tab, 多写了 10" as "more than 1385.97". What the next cell says is
+    not about this number, so a range or a qualifier found only there is taken back."""
+    from reportcheck.extractor_zh import QUAL_AFTER, QUAL_BEFORE
+
+    units = text.encode('utf-16-le')
+    for c in claims:
+        after = units[2 * c['location']['end'] :][:80].decode('utf-16-le', 'ignore')
+        if not re.match(r' *\t', after):
+            continue
+        cell = re.split(r'[\t\n]', units[: 2 * c['location']['start']].decode('utf-16-le', 'ignore'))[-1]
+        if c.get('parse_reason') == 'unsupported_range_scope' and not _RANGE_BEFORE.search(cell):
+            c['parse_reason'] = None
+        rest = after.lstrip()
+        if c.get('lang') == 'zh' and any(rest.startswith(w) for w, _ in QUAL_AFTER):
+            if not any(cell.rstrip().endswith(w) for w, _ in QUAL_BEFORE):
+                c.update(comparator='eq', approximation='none')
+                if c.get('parse_reason') == 'unsupported_qualifier':
+                    c['parse_reason'] = None
+
+
 def book_start(report_bytes):
     """The numbers in a report that is checked against a whole workbook; nothing is decided about them yet."""
     try:
@@ -265,6 +291,7 @@ def book_start(report_bytes):
                 column.update(unit='count', input_scale='1', semantic_type='count')
         text = report(bytes(report_bytes))
         result = with_totals(check(data, text, confirm(contract, data)), text)
+        _own_cell(text, result['claims'])
         result['findings'] = [
             {
                 **f,

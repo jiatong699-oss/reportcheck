@@ -41,8 +41,16 @@ export function stepText(t: T, num: (id: string) => string, count: number, call:
   if (call.action === 'tables') return t(`Listed the ${result?.tables?.length ?? 0} data tables`, `查看了 ${result?.tables?.length ?? 0} 张数据表`);
   if (call.action === 'calculate')
     return result?.ok ? t(`Calculated from the tables: ${result.result}`, `用数据表算出：${result.result}`) : t('Tried a calculation', '尝试了一次计算');
-  if (call.action === 'calc') return result?.ok ? `${call.expression} = ${result.value}` : t('Tried a calculation', '尝试了一次计算');
+  // A bare fraction is only a value turned into a decimal: the decimal is what a reader needs.
+  if (call.action === 'calc')
+    return result?.ok
+      ? /^\s*-?\d+\s*\/\s*\d+\s*$/.test(call.expression)
+        ? t(`Worked out ${result.value}`, `算出 ${result.value}`)
+        : `${call.expression} = ${result.value}`
+      : t('Tried a calculation', '尝试了一次计算');
   if (call.action === 'other_checks')
     return t(`Looked at ${result?.count ?? 0} other report(s) on this device`, `查看了本机的其他 ${result?.count ?? 0} 份报告`);
+  // A final reply the program sent back (it cited rows no lookup had shown): rewritten, not checked.
+  if (result?.ok === false && (call.action === 'answer' || call.action === 'recheck')) return t('Rewrote its answer', '重写了回答');
   return t('Checked its answer', '核对了回答');
 }

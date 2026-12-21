@@ -7,6 +7,7 @@ const cases = [
   // [name, status, error body, via relay, expected code, expected detail]
   ['relay daily cap', 429, { type: 'relay_limit' }, true, 'relay_limit'],
   ['relay without key configured', 503, { type: 'relay_off' }, true, 'relay_unavailable'],
+  ['relay paused after the site account hit its usage limit', 503, { type: 'relay_off' }, true, 'relay_unavailable'],
   ['relay refuses the shape', 403, { type: 'not_allowed' }, true, 'relay_refused'],
   ['relay refuses a large body', 413, { type: 'too_large' }, true, 'relay_refused'],
   ['site key expired', 401, { type: 'authentication_error', message: 'invalid x-api-key' }, true, 'relay_unavailable'],

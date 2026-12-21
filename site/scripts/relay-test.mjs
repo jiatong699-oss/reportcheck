@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import worker, { DAILY_USD, PER_VISITOR, shapeProblem } from '../worker/index.js';
+import worker, { DAILY_USD, PER_VISITOR_USD, shapeProblem } from '../worker/index.js';
 
 function sampleFile() {
   if (process.argv[2]) return process.argv[2];
@@ -92,9 +92,54 @@ check(
   'daily cap stops before calling upstream',
   limited.status === 429 && (await limited.json()).error.type === 'relay_limit' && upstreamCalls === before,
 );
+const isOn = async (e, up) => (await worker.relay(new Request('https://x/api/claude'), e, ctx, up).then((r) => r.json())).enabled;
+// A visitor's day is counted in dollars charged: each fake reply costs 3000 × $4/M + 500 × $20/M = $0.022.
+const COST = 3000 * 4e-6 + 500 * 20e-6;
 const busy = { ANTHROPIC_API_KEY: 'k', RC_RELAY: kv() };
-for (let i = 0; i < PER_VISITOR; i++) await post(sample, busy, '9.9.9.9');
-check('per-visitor count', (await post(sample, busy, '9.9.9.9')).status === 429 && (await post(sample, busy, '8.8.8.8')).status === 200);
+let served = 0;
+while (served < 1000 && (await post(sample, busy, '9.9.9.9')).status === 200) served++;
+check('per-visitor spend', served === Math.ceil(PER_VISITOR_USD / COST) && (await post(sample, busy, '8.8.8.8')).status === 200);
+check('a visitor can run several long reviews', PER_VISITOR_USD >= 2.5 && PER_VISITOR_USD < DAILY_USD);
+const together = { ANTHROPIC_API_KEY: 'k', RC_RELAY: kv() };
+// Slow replies, so the three are in flight together.
+const slow = async (url, init) => (await new Promise((r) => setTimeout(r, 20)), upstream(url, init));
+await Promise.all(
+  [1, 2, 3].map(() =>
+    worker.relay(new Request('https://x/api/claude', { method: 'POST', body: JSON.stringify(sample), headers: { 'cf-connecting-ip': '7.7.7.7' } }), together, ctx, slow),
+  ),
+);
+check(
+  'requests at the same time are all counted',
+  [...together.RC_RELAY.m.entries()].filter(([k]) => k.startsWith('spend:') || k.startsWith('v$:')).every(([, v]) => Math.abs(Number(v) - 3 * COST) < 1e-9),
+);
+
+// A request that fails upstream costs the visitor nothing; an account at its usage limit turns the relay off for a
+// while, for GET too (the model list it checks the key with is free and still answers).
+const failing = (status, error) => async (url) =>
+  String(url).includes('/v1/models') ? new Response('{}', { status: 200 }) : new Response(JSON.stringify({ type: 'error', error }), { status });
+const unlucky = { ANTHROPIC_API_KEY: 'k5', RC_RELAY: kv() };
+const postWith = (env, up, ip) =>
+  worker.relay(new Request('https://x/api/claude', { method: 'POST', body: JSON.stringify(sample), headers: { 'cf-connecting-ip': ip } }), env, ctx, up);
+for (let i = 0; i < 200; i++) await postWith(unlucky, failing(529, { type: 'overloaded_error', message: 'Overloaded' }), '4.4.4.4');
+check('failed requests cost the visitor nothing', (await post(sample, unlucky, '4.4.4.4')).status === 200 && ![...unlucky.RC_RELAY.m.keys()].some((k) => k.startsWith('v$:') && Number(unlucky.RC_RELAY.m.get(k)) > COST + 1e-9));
+const spentOut = { ANTHROPIC_API_KEY: 'k6', RC_RELAY: kv() };
+let asked = 0;
+const atLimit = async (url, init) => (asked++, failing(400, { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' })(url, init));
+check('enabled before the limit is found', (await isOn(spentOut, atLimit)) === true);
+const hit = await postWith(spentOut, atLimit, '3.3.3.3');
+check('the usage limit is passed on', hit.status === 400 && /usage limits/.test((await hit.json()).error.message));
+check('GET reports the relay off after the usage limit', (await isOn(spentOut, upstream)) === false);
+const askedBefore = asked;
+const after = await postWith(spentOut, atLimit, '3.3.3.3');
+check('later requests are refused without asking Anthropic', after.status === 503 && (await after.json()).error.type === 'relay_off' && asked === askedBefore);
+const broke = { ANTHROPIC_API_KEY: 'k7', RC_RELAY: kv() };
+await postWith(broke, failing(400, { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' }), '2.2.2.2');
+check('no credit turns the relay off too', (await isOn(broke, upstream)) === false);
+const shaped = { ANTHROPIC_API_KEY: 'k8', RC_RELAY: kv() };
+await postWith(shaped, failing(400, { type: 'invalid_request_error', message: 'messages.0.content: text must be non-empty' }), '2.2.2.2');
+check('another 400 leaves the relay on', (await isOn(shaped, upstream)) === true);
+spentOut.ANTHROPIC_API_KEY = 'raised';
+check('a new key is tried at once', (await isOn(spentOut, upstream)) === true && (await post(sample, spentOut, '3.3.3.3')).status === 200);
 check('spend is recorded', Number([...env.RC_RELAY.m.entries()].find(([k]) => k.startsWith('spend:'))?.[1]) > 0);
 
 // The key check: GET reports the relay off when Anthropic rejects the key, remembers the answer per key,

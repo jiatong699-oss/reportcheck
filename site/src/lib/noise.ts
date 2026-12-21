@@ -49,6 +49,9 @@ const PATTERNS: [RegExp, Noise][] = [
   // List numbering at the start of a line: 1. 1、 (1) （一）; 第 3 条
   [/^[ \t>#*|-]*(?:[(（]\s*\d{1,3}\s*[)）]|\d{1,3}\s*[、.．)）](?!\d))/gm, 'list'],
   [/第\s*\d{1,3}\s*[条项章节部分页点款]/g, 'list'],
+  // Footnote markers [23], and the number of a table or figure: 表1, 图 2, 附表3
+  [/\[\d{1,3}\]/g, 'list'],
+  [/(?:附表|表|图)\s*\d{1,3}(?![\d.])/g, 'list'],
   // 1 加元 = 4.9 人民币 · 1 USD = 7.12 CNY · 100 日元 = 4.8 元
   [/(?<![\d.,])(?:1|10|100|1000)\s*[^\d\s=＝:：,，;；。]{1,8}\s*[=＝]\s*\d+(?:\.\d+)?(?![\d%])(?:\s*[^\d\s=＝:：,，;；。、()（）]{1,6})?/g, 'rate'],
   // 汇率 4.9 · 汇率：7.12 · exchange rate 1.08

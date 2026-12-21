@@ -19,7 +19,7 @@ import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 8;
+const BOOK_VERSION = 9;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -182,7 +182,9 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     setSums((m) => ({ ...m, [check.id]: 'running' }));
     try {
       const noise = quietIds(check);
-      const ids = check.result.claims.map((c) => c.claim_id).filter((id) => !noise.has(id));
+      // A number that needs outside data is never a key number of a report checked against itself.
+      const outside = new Set(check.result.findings.filter((f) => f.reason_code === 'book_external').map((f) => f.claim_id));
+      const ids = check.result.claims.map((c) => c.claim_id).filter((id) => !noise.has(id) && !outside.has(id));
       const out = await converse(
         (given) =>
           callEngine('summary_next', {

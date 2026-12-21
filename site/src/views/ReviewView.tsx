@@ -245,6 +245,16 @@ export function ReviewView(p: WithModel) {
     );
   };
 
+  // A report checked against itself: how many of its numbers it can settle, and how many need last year's data.
+  const outside = model.check.own ? items.filter((i) => i.finding.reason_code === 'book_external').length : 0;
+  const ownCounts = !model.check.own
+    ? ''
+    : outside * 2 >= items.length && items.length
+      ? t(
+          ` Most numbers of this report compare with last year and need last year's data (${outside}); ${items.length - outside} can be checked from the report itself.`,
+          `这份报告的数字大多是和上年的比较，需要上年数据（${outside} 个）；本次能用报告自己核对的是 ${items.length - outside} 个。`,
+        )
+      : t(` ${outside} of its ${items.length} numbers need outside data.`, `其中 ${outside} 个数需要外部数据。`);
   // Data with no report: what it is, its own total rows, and questions. Nothing else was checked.
   const alone = model.check.alone;
   if (alone) {
@@ -342,7 +352,7 @@ export function ReviewView(p: WithModel) {
               ? t(
                   'There is no data file, so the report is checked against itself: its parts against its totals, its shares, and the tables it contains. A number that needs outside data says so.',
                   '没有数据表，所以用报告自己的数和它自带的表格核对报告内部是否自洽：分项和总数、占比、同一个数前后是否一致。需要外部数据才能核的数会写明原因。',
-                )
+                ) + ownCounts
               : t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}
           </p>
         </div>

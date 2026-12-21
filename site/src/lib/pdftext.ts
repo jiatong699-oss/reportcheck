@@ -10,6 +10,11 @@ const CJK = /[⺀-鿿豈-﫿＀-￯　-〿]/;
 const PAGE_NUMBER =
   /^\s*(?:[-–—]?\s*\d{1,4}\s*[-–—]?|第\s*\d+\s*页(?:\s*[/／,，]?\s*共\s*\d+\s*页)?|\d+\s*[/／]\s*\d+|page\s+\d+(?:\s+of\s+\d+)?)\s*$/i;
 
+// What a browser prints at the top and the bottom of each page of a web page: the date and time with the title, and
+// the address with the page number.
+const PRINTED_HEADER = /^\d{4}[/-]\d{1,2}[/-]\d{1,2}\s+\d{1,2}:\d{2}(?::\d{2})?\s/;
+const PRINTED_FOOTER = /^(?:https?|file):\/\/\S+\s+\d+\s*\/\s*\d+$/;
+
 type Line = { text: string; y: number; h: number };
 
 function lines(items: PdfItem[]): Line[] {
@@ -58,8 +63,8 @@ export function pdfPagesToText(pages: PdfItem[][]): string {
   const paragraphs: string[] = [];
   for (const items of pages) {
     const ls = lines(items);
-    while (ls.length && PAGE_NUMBER.test(ls[0].text)) ls.shift();
-    while (ls.length && PAGE_NUMBER.test(ls[ls.length - 1].text)) ls.pop();
+    while (ls.length && (PAGE_NUMBER.test(ls[0].text) || PRINTED_HEADER.test(ls[0].text))) ls.shift();
+    while (ls.length && (PAGE_NUMBER.test(ls[ls.length - 1].text) || PRINTED_FOOTER.test(ls[ls.length - 1].text))) ls.pop();
     // A paragraph ends where the gap to the next line is clearly larger than this page's usual line spacing or
     // than two font sizes, where the font size changes (headings), or where the text jumps back up (columns).
     const gaps = ls

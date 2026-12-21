@@ -94,7 +94,9 @@ class SummaryEnv:
 
     def _fit(self):
         """Report text and number list cut so the request stays under the relay's size limit."""
-        chars, sentence, count = 30000, 160, 400
+        # The numbers a summary may pick from, each with the start of its sentence: at most 150 of them, so a long
+        # report's list does not crowd out its text (or cost more than the summary is worth).
+        chars, sentence, count = 30000, 100, 150
         while True:
             numbers = [
                 {

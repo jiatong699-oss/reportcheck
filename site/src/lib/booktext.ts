@@ -171,7 +171,12 @@ export function bookReason(
         'The report’s own numbers cannot give this one: checking it needs data from outside the report.',
         '只用报告里的数算不出这个数，需要报告以外的数据才能核对。',
       ),
-      detail: work?.missing || null,
+      detail:
+        work?.missing === 'compared_with_last_year'
+          ? L(lang, 'It compares with last year, and last year’s value is not in the report.', '这是和上年的比较，报告里没有上年的数。')
+          : work?.missing === 'needs_two_rates'
+            ? L(lang, 'A change in percentage points needs both rates; the report gives only the change.', '百分点的变化要用两期的比率相减，报告里只写了变化。')
+            : work?.missing || null,
     };
   if (code === 'book_crashed')
     return {

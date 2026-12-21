@@ -4,7 +4,7 @@ import { useLang, useT } from '../i18n';
 import { byRoles, defaultRoles, oneWorkbook, reviewPlan, sameFile, skippedText, BOOK_CAP } from '../lib/book';
 import { noiseIds } from '../lib/noise';
 import { keepRows, plainSummary, tablesText } from '../lib/corpus';
-import { ownTable, reportTables, tableIds } from '../lib/owntables';
+import { comparedIds, ownTable, reportTables, tableIds } from '../lib/owntables';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
@@ -69,6 +69,8 @@ export function StartView(p: Props) {
   const ownMode = hasReport && !hasData && !mat.reportBook && !one;
   const own = useMemo(() => (ownMode ? reportTables(mat.reportText) : null), [ownMode, mat.reportText]);
   const [count, setCount] = useState<number | null>(null);
+  // Of a report on its own: how many numbers compare with last year (they need outside data and are not asked about).
+  const [compared, setCompared] = useState(0);
   useEffect(() => {
     setCount(null);
     if (!(one || ownMode) || !hasReport) return;
@@ -77,8 +79,11 @@ export function StartView(p: Props) {
       if (!live || r.error) return;
       const noise = noiseIds(mat.reportText, r);
       const data = own ? tableIds(r.claims, own.spans) : new Set<string>();
+      const last = own ? comparedIds(mat.reportText, r.claims) : new Set<string>();
       type C = { parse_reason?: string | null; claim_id: string };
-      setCount(r.claims.filter((c: C) => !c.parse_reason && !noise.has(c.claim_id) && !data.has(c.claim_id)).length);
+      const open = r.claims.filter((c: C) => !c.parse_reason && !noise.has(c.claim_id) && !data.has(c.claim_id));
+      setCount(open.filter((c: C) => !last.has(c.claim_id)).length);
+      setCompared(open.filter((c: C) => last.has(c.claim_id)).length);
     });
     return () => {
       live = false;
@@ -241,6 +246,8 @@ export function StartView(p: Props) {
     }
     const sub = await callEngine('book_subtotals', { tables: JSON.stringify(own.tables) });
     setBusy(false);
+    const noise = noiseIds(mat.reportText, result);
+    const last = comparedIds(mat.reportText, result.claims.filter((x: { claim_id: string }) => !noise.has(x.claim_id)));
     const c: Check = {
       id: newId(),
       kind: 'local',
@@ -252,9 +259,17 @@ export function StartView(p: Props) {
       report: mat.reportText,
       csv: '',
       contract: { columns: [], status: 'confirmed' },
-      result,
+      // Numbers compared with last year need last year's value: said so now, never asked about.
+      result: {
+        ...result,
+        findings: result.findings.map((f: Check['result']['findings'][number]) =>
+          last.has(f.claim_id)
+            ? { ...f, verdict: 'unresolved', reason_code: 'book_external', steps: [], warnings: [], book: { missing: 'compared_with_last_year', places: [] } }
+            : f,
+        ),
+      },
       valueMatches: {},
-      book: [...own.tables, ownTable(result.claims, noiseIds(mat.reportText, result), own.spans)],
+      book: [...own.tables, ownTable(result.claims, noise, own.spans)],
       subtotals: sub.ok ?? [],
       own: { spans: own.spans },
     };
@@ -379,8 +394,8 @@ export function StartView(p: Props) {
                 ? plan
                   ? plan.checked
                     ? t(
-                        `Checks ${plan.checked} numbers of the report${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the key numbers first)` : ''}. There is no data file, so the report is checked against itself: parts against totals, shares, the same number written twice${own?.tables.length ? `, and the ${own.tables.length} tables in it` : ''}. A number that needs outside data says so. About ${plan.calls} model requests.`,
-                        `将核对报告里的 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，先核重点数字）` : ''}。没有数据表，先检查报告内部是否自洽：分项和总数、占比、前后同一个数${own?.tables.length ? `，以及报告自带的 ${own.tables.length} 张表` : ''}；需要外部数据才能核的数会写明原因。预计约 ${plan.calls} 次模型请求。`,
+                        `${compared > plan.numbers ? `Most numbers of this report compare with last year and need last year's data; they are not checked (${compared}). ` : ''}Checks ${plan.checked} numbers of the report${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the key numbers first)` : ''}. There is no data file, so the report is checked against itself: parts against totals, shares, the same number written twice${own?.tables.length ? `, and the ${own.tables.length} tables in it` : ''}. A number that needs outside data says so. About ${plan.calls} model requests.`,
+                        `${compared > plan.numbers ? `这份报告的数字大多是和上年的比较（增速、增减），需要上年数据，不核对（${compared} 个）。` : ''}将核对报告里的 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，先核重点数字）` : ''}。没有数据表，先检查报告内部是否自洽：分项和总数、占比、前后同一个数${own?.tables.length ? `，以及报告自带的 ${own.tables.length} 张表` : ''}；需要外部数据才能核的数会写明原因。预计约 ${plan.calls} 次模型请求。`,
                       )
                     : t('The report has no numbers to check; it is summarised and can be asked about.', '报告里没有要核对的数字；会写出摘要，也可以就它提问。')
                   : t('Counting the numbers of the report…', '正在数报告里要核对的数字……')

@@ -10,7 +10,8 @@ read from a converted column that holds the net amount; a difference equal to an
 whose honest answer disagreed with a wrong verdict.
 Round 5: one failure of the program on one number stopped a whole review; it now stays with that number.
 Round 6: one data file and no report: its total rows, a summary and questions, with no number of the stand-in text checked.
-Round 7: a report and no data (a statistical bulletin): checked against its own numbers and the tables written in it."""
+Round 7: a report and no data (a statistical bulletin): checked against its own numbers and the tables written in it.
+Round 8: a written 0.00 that stopped a review; equal numbers of different items; percentage points read as three terms."""
 
 import json
 import sys
@@ -464,3 +465,83 @@ class Round7(TestCase):
         self.assertIn('note', sent)
         self.assertIn(f'⟦{self.ids["400.0 亿元"]}⟧', sent['report'])
         self.assertNotIn('1799.9', sent['report'])
+
+
+# A made-up bulletin with a written zero, small numbers that mean different things, and percentage points.
+BULLETIN8 = (
+    '退款合计 0.00 元。\n\n全年收入 500.00 元。\n\n全年有 3 个台风登陆。\n\n全年新建 3 个园区。\n\n'
+    '全年国内生产总值 500.0 亿元。\n\n上年城镇化率为 66.1%。\n\n年末城镇化率为 67.0%，比上年提高 0.9 个百分点。\n\n'
+    '其中，全年国内生产总值 500.0 亿元。\n'
+)
+LEDGER8 = {'name': '收入', 'headers': ['日期', '金额'], 'rows': [['2026-01-02', '300.00'], ['2026-01-09', '180.00']]}
+
+
+class Round8(TestCase):
+    """A real bulletin checked against itself, and the ledger review that stopped with engine_failed: a written 0.00
+    made the check of any number that did not agree divide by zero; small numbers matched other numbers that only
+    happened to be equal; a change in percentage points was read as three numbers subtracted."""
+
+    def setUp(self):
+        self.start = json.loads(rcweb.book_start(BULLETIN8.encode()))
+        claims = self.start['claims']
+        self.ids = {}
+        for c in claims:
+            self.ids.setdefault(c['literal'], []).append(c['claim_id'])
+        rows = [[c['claim_id'], c['literal']] for c in claims]
+        self.own = {'name': '报告里的数', 'headers': ['编号', '数值'], 'rows': rows, 'own': True}
+
+    def run_book(self, ids, replies, tables=None):
+        out = json.loads(
+            rcweb.book_next(
+                BULLETIN8.encode(),
+                json.dumps(self.start),
+                json.dumps(tables or [LEDGER8, self.own]),
+                json.dumps(ids),
+                '[]',
+                json.dumps(replies),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return {f['claim_id']: f for f in out['ok']['result']['findings']}
+
+    @staticmethod
+    def reading(cid, add):
+        return {'id': cid, 'reading': 'it', 'kind': 'amount', 'add': add, 'divide_by': [], 'convert': None}
+
+    def mine(self, *ids, sign='plus'):
+        return {**term('报告里的数', '数值', 编号=list(ids)), 'sign': sign}
+
+    def test_r8_a_written_zero_never_stops_the_check_of_a_number_that_does_not_agree(self):
+        income = self.ids['500.00 元'][0]
+        wrong = self.reading(income, [term('收入', '金额')])
+        found = self.run_book([income], [{'numbers': [wrong]}, {'numbers': [wrong]}], tables=[LEDGER8])
+        self.assertEqual((found[income]['verdict'], found[income]['reason_code']), ('mismatch', 'value_differs'))
+
+    def test_r8_an_equal_number_counts_only_for_the_same_item(self):
+        storms, parks = self.ids['3'][0], self.ids['3'][1]
+        gdp, again = self.ids['500.0 亿元']
+        chance = self.reading(storms, [self.mine(parks)])
+        same = self.reading(again, [self.mine(gdp)])
+        found = self.run_book([storms, again], [{'numbers': [chance, same]}, {'numbers': [chance]}])
+        self.assertEqual(found[again]['verdict'], 'match')
+        self.assertNotEqual(found[storms]['verdict'], 'match')
+
+    def test_r8_percentage_points_are_two_rates_or_outside_data(self):
+        pp = next(c['claim_id'] for c in self.start['claims'] if '百分点' in c['literal'] or c['literal'] == '0.9')
+        now, before = self.ids['67.0%'][0], self.ids['66.1%'][0]
+        two = self.reading(pp, [self.mine(now), self.mine(before, sign='minus')])
+        self.assertEqual(self.run_book([pp], [{'numbers': [two]}])[pp]['verdict'], 'match')
+        three = self.reading(pp, [self.mine(now), self.mine(before, sign='minus'), self.mine(self.ids['3'][0], sign='minus')])
+        found = self.run_book([pp], [{'numbers': [three]}, {'numbers': [three]}])[pp]
+        self.assertEqual((found['reason_code'], found['book']['missing']), ('book_external', 'needs_two_rates'))
+
+    def test_r8_a_report_checked_against_itself_sends_only_the_paragraphs_around_its_numbers(self):
+        long = '\n\n'.join(f'第{k}段文字，没有要核对的内容。' for k in range(60)) + '\n\n' + BULLETIN8
+        start = json.loads(rcweb.book_start(long.encode()))
+        gdp = next(c['claim_id'] for c in start['claims'] if c['literal'] == '500.0 亿元')
+        rows = [[c['claim_id'], c['literal']] for c in start['claims']]
+        own = {'name': '报告里的数', 'headers': ['编号', '数值'], 'rows': rows, 'own': True}
+        out = json.loads(rcweb.book_next(long.encode(), json.dumps(start), json.dumps([own]), json.dumps([gdp]), '[]', '[]'))
+        sent = json.loads(json.loads(out['ok']['request'])['messages'][0]['content'])
+        self.assertLess(len(sent['report']), len(long) / 3)
+        self.assertIn(f'⟦{gdp}⟧', sent['report'])

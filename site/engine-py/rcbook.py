@@ -21,6 +21,9 @@ OUTPUT_TOKENS = 8192  # thinking at medium effort counts toward it
 BODY_CHARS = 62000  # the relay refuses bodies over 64,000 characters
 RETRY_ROOM = 9000
 MAX_NUMBERS = 10
+# Lines of the report sent around each number asked about, when a report is checked against itself: four
+# paragraphs before and after (a paragraph and the blank line after it are two lines).
+OWN_AROUND = 8
 MAX_TERMS = 4
 PENDING = 'book_pending'
 CRASHED = 'book_crashed'
@@ -31,7 +34,9 @@ OWN_NOTE = (
     'tables are the tables written in the report. Check a number against other numbers of the report and those tables: '
     'parts against their total, a share as one number divided by another, the same item written twice. A number never '
     'uses its own row. A number that needs data the report does not give (last year\'s value for a growth rate, '
-    'say) is missing: say what it needs.'
+    'say) is missing: say what it needs. A change in percentage points is one rate minus another, both written in the '
+    'report; a change against last year is missing. A number equal to another is the same item only when both are '
+    'written after the same words.'
 )
 
 BOOK_SYSTEM = (
@@ -179,7 +184,8 @@ def scale_factor(text, value, reported):
     ratio = Fraction(value) / Fraction(reported)
     for m in _FACTOR.finditer(text):
         factor = Fraction(m.group())
-        if abs(factor - 1) <= Fraction(1, 100):
+        # A figure of 0.0 or 0.00 (an empty line of a summary, a rate unchanged) converts nothing.
+        if not factor or abs(factor - 1) <= Fraction(1, 100):
             continue
         for times, r in (('times', ratio), ('divided', 1 / ratio)):
             if abs(r / factor - 1) <= Fraction(1, 1000):
@@ -234,6 +240,21 @@ _UNIT_COLUMN = {'单位', '計量單位', '计量单位', 'unit', 'units'}
 def _scale_word(text):
     m = _SCALE.search(text)
     return (m.group(1) or m.group(2)) if m else None
+
+
+def _unit(literal):
+    try:
+        return parse_literal(literal)['unit']
+    except CheckError:
+        return None
+
+
+def _same_item(a, b):
+    """Whether two labels name the same item: they end with the same two or more characters."""
+    n = 0
+    while n < min(len(a), len(b)) and a[-1 - n] == b[-1 - n]:
+        n += 1
+    return n >= 2
 
 
 def _cell_number(cell):
@@ -505,8 +526,10 @@ class BookEnv:
         self._fit()
 
     def _fit(self):
-        """Text and value lists cut so the request stays under the relay's size limit."""
-        around, most = None, 15
+        """Text and value lists cut so the request stays under the relay's size limit. A report checked against its own
+        numbers sends only the paragraphs around the numbers asked about: the whole report in every request cost
+        several times more and added nothing a number of another section needs."""
+        around, most = (OWN_AROUND if self.own else None), 15
         while True:
             self.text = self.hidden if around is None else _near(self.hidden, self.ids, around)
             self.described = [t.describe(self.report, most) for t in self.tables.values()]
@@ -567,6 +590,8 @@ class BookEnv:
             if totals['divide_by'] <= 0:
                 raise CheckError('divided_by_zero')
             value /= totals['divide_by']
+        if self.own:
+            self.own_reading(number, terms, written)
         if parse_literal(claim['literal'])['unit'] in ('percent', 'pp') and not number['divide_by'] and not percent:
             raise CheckError('a_percentage_needs_divide_by')
         work = {'reading': number['reading'], 'kind': number['kind'], **terms}
@@ -695,6 +720,8 @@ class BookEnv:
             code = 'book_external' if self.own else 'book_missing'
             return {**out, 'reason_code': code, 'book': {'missing': outcome['missing'], 'places': self.places(cid)}}
         if 'error' in outcome:
+            if self.own and outcome['error'] == 'needs_two_rates':
+                return {**out, 'reason_code': 'book_external', 'book': {'missing': 'needs_two_rates', 'places': []}}
             return {**out, 'reason_code': 'book_failed', 'book': {'places': self.places(cid)}}
         value = outcome['value']
         out['book'] = outcome['book']
@@ -746,6 +773,32 @@ class BookEnv:
         out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
         out.update(precision=precision, warnings=warnings, verdict='mismatch', reason_code='value_differs')
         return out
+
+    def own_reading(self, number, terms, written):
+        """Readings over the report's own numbers that prove nothing, refused (a CheckError the model is shown):
+        - a number equal to one other number of the report is the same item written twice only when both are written
+          after the same words (国内生产总值 … 国内生产总值); a small number that happens to appear elsewhere is not;
+        - a change in percentage points is a later rate minus an earlier one, two rates the report writes; a change
+          against last year with no earlier rate in the report needs data from outside."""
+        rows = lambda t: self.tables[t['table']].own and t['function'] == 'sum' and len(t['rows']) == 1  # noqa: E731
+        own_ids = [self.tables[t['table']].rows[t['rows'][0]][0].strip() for t in terms['add'] if rows(t)]
+        if written['unit'] == 'pp':
+            signs = sorted(t['sign'] for t in terms['add'])
+            rates = [i for i in own_ids if i in self.claims and _unit(self.claims[i]['literal']) == 'percent']
+            if number['divide_by'] or len(terms['add']) != 2 or signs != ['minus', 'plus'] or len(rates) != 2:
+                raise CheckError('needs_two_rates')
+            return
+        if len(terms['add']) == 1 and not number['divide_by'] and not number.get('convert') and len(own_ids) == 1:
+            other = own_ids[0]
+            if other in self.claims and not _same_item(self._label(number['id']), self._label(other)):
+                raise CheckError('not_the_same_item')
+
+    def _label(self, cid):
+        """The words just before a number, in its clause: 全年国内生产总值 for "全年国内生产总值5000.0亿元"."""
+        units = self.report.encode('utf-16-le')
+        before = units[: 2 * self.claims[cid]['location']['start']].decode('utf-16-le', 'ignore')
+        clause = re.split(r'[，。；：,;:\n\t（(]', before)[-1]
+        return re.sub(r'(为|是|达到|达|约|共|计|了|到|有|\s)+$', '', clause)[-12:]
 
     def own_room(self, book):
         """How far a calculation over the report's own numbers may be from exact because each of them is rounded as

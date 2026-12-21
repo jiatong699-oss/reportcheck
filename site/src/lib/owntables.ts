@@ -12,6 +12,7 @@ export type Span = { start: number; end: number };
 export const OWN = '报告里的数';
 
 const TITLE = /^表\s*\d|^Table\s+\d/i;
+const NUMBER = /^[-+−]?[\d,]*\.?\d+%?$/;
 /** Short lines above a table may be its header, with merged header cells wrapped onto lines of their own. */
 const HEADER_LINE = 30;
 
@@ -37,23 +38,31 @@ export function reportTables(text: string): { tables: BookTable[]; spans: Span[]
     }
     let j = i;
     while (j < lines.length && lines[j].text.includes('\t')) j++;
-    // A title line ("表1\t…") is not a row.
+    // A title line ("表1\t…") is not a row. Rows of a table hold numbers in cells of their own; a page header, a menu
+    // bar or a wrapped sentence does not, and such lines at the end of a run are left out of it.
+    const counts = (l: { text: string }) => cells(l).slice(1).some((c) => NUMBER.test(c));
     let first = i;
     while (first < j && TITLE.test(lines[first].text)) first++;
-    const run = lines.slice(first, j);
-    if (run.filter((l) => /\d/.test(l.text)).length >= 2) {
-      const width = Math.max(...run.map((l) => cells(l).length));
+    let end = j;
+    while (end > first && !counts(lines[end - 1])) end--;
+    const run = lines.slice(first, end);
+    if (run.filter(counts).length >= 2) {
+      const width = Math.max(...run.filter(counts).map((l) => cells(l).length));
       let header: string[] | null = null;
       let k = first;
       if (/\d/.test(run[0].text)) {
-        // The header above: short lines back to the title, their cells together as wide as the rows.
+        // The header above: the short lines back to the title. A PDF can cut off the right-hand columns, so when
+        // the header has more cells than the rows, the leftmost are theirs.
         const above: string[] = [];
-        while (k > 0 && !TITLE.test(lines[k - 1].text) && lines[k - 1].text.length <= HEADER_LINE * Math.max(1, cells(lines[k - 1]).length) && above.length < width) {
-          above.unshift(...cells(lines[k - 1]));
-          k--;
+        let back = k;
+        while (back > 0 && first - back < 8 && !TITLE.test(lines[back - 1].text) && lines[back - 1].text.length <= HEADER_LINE * Math.max(1, cells(lines[back - 1]).length)) {
+          above.unshift(...cells(lines[back - 1]));
+          back--;
         }
-        if (above.length === width) header = above;
-        else k = first;
+        if (above.length >= width) {
+          header = above.slice(0, width);
+          k = back;
+        }
       }
       const title = k > 0 && (TITLE.test(lines[k - 1].text) || lines[k - 1].text.length <= 40) ? lines[k - 1].text.replace(/^#+\s*/, '').replace(/\t/g, ' ').trim() : '';
       let name = title || `报告中的表 ${tables.length + 1}`;
@@ -83,6 +92,21 @@ export function ownTable(claims: ClaimLike[], noise: Set<string>, spans: Span[])
     rows: claims.filter((c) => !noise.has(c.claim_id) && !c.parse_reason && !inTable(c)).map((c) => [c.claim_id, c.literal]),
     own: true,
   };
+}
+
+// A rate or a change compared with last year: the words right before it in its clause.
+const COMPARED = /(?:比上年末?|比去年|同比|环比|比上月|比上季|较上年|与上年相比)[^，。；]{0,10}$|(?:增长|下降|提高|降低|减少|增加|上升|上涨|下跌|回落|扩大|收窄|缩小|增产|减产|增速|涨幅|降幅)[了为约达]?$/;
+
+/** Numbers of a report that compare with last year (比上年增长 5.0%, 提高 0.4 个百分点): a report on its own cannot give
+ *  last year's value, so they need outside data and are not asked about. Rates and percentage points only. */
+export function comparedIds(text: string, claims: ClaimLike[]): Set<string> {
+  const out = new Set<string>();
+  for (const c of claims) {
+    if (!/%|％|百分点/.test(c.literal) && !/^\s*个?百分点/.test(text.slice(c.location.end, c.location.end + 6))) continue;
+    const clause = text.slice(Math.max(0, c.location.start - 30), c.location.start).split(/[，。；：,;\n\t]/).pop() ?? '';
+    if (COMPARED.test(clause.replace(/\s+/g, '').replace(/\[\d{1,3}\]$/, ''))) out.add(c.claim_id);
+  }
+  return out;
 }
 
 /** Ids of the numbers inside the report's tables: the data of a report checked against itself, not checked. */

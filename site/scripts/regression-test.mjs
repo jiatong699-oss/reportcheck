@@ -5,7 +5,7 @@ import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile
 import { bookFormula, bookReason, gapText, subtotalText } from '../src/lib/booktext.ts';
 import { crashes, markFailed, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
-import { OWN, ownTable, quietIds, reportTables, tableIds } from '../src/lib/owntables.ts';
+import { comparedIds, OWN, ownTable, quietIds, reportTables, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
@@ -258,6 +258,44 @@ same(
   [['表2 主要商品进口（编造数据）', ['商品', '单位', '金额（亿元）'], [['大米', '万吨', '321'], ['小麦', '万吨', '210']]]],
 );
 same('r7: what a number that needs outside data says', bookReason('book_external', { missing: '需要上一年的数' }, 'zh')?.short, '需要外部数据');
+
+// ---- round 8: a real bulletin checked against itself: footnote numbers and table numbers matched each other, most
+// numbers were changes against last year, and a browser's print header and a web page's menu were read as tables
+const prose = '全年国内生产总值比上年增长[2]5.0%。第一产业增加值占国内生产总值比重为6.7%，比上年提高0.4个百分点。见表1。\n';
+const kind = (lit) => {
+  const at = prose.indexOf(lit);
+  return noiseOf(prose, at, at + lit.length);
+};
+same('r8: a footnote marker and the number of a table are not numbers to check', [kind('2'), kind('1'), kind('6.7')], ['list', 'list', null]);
+const claims8 = ['5.0%', '6.7%', '0.4'].map((literal, k) => {
+  const start = prose.indexOf(literal);
+  return { claim_id: `c${k + 1}`, literal, location: { start, end: start + literal.length }, parse_reason: null };
+});
+same('r8: a rate or a change against last year needs outside data; a share does not', [...comparedIds(prose, claims8)], ['c1', 'c3']);
+const page = (lines) => lines.map(([str, y, extra]) => ({ str, transform: [1, 0, 0, 1, 40, y], height: 7, width: str.length * 7, hasEOL: true, ...extra }));
+same(
+  'r8: the date and title a browser prints at the top of a page, and its address and page number at the bottom, are dropped',
+  pdfPagesToText([page([['2026/12/21 14:03 示例统计公报（编造） - 示例网站', 800], ['全年收入 500 亿元。', 700], ['https://example.org/a/b.html 3/9', 40]])]),
+  '全年收入 500 亿元。\n',
+);
+const clipped = reportTables(
+  [
+    '表9\t对外投资额（编造数据）',
+    '行业',
+    '金额（亿元）',
+    '比',
+    '总计\t1040',
+    '制造业\t201',
+    '建筑业\t30',
+    '2026/02/28 09:30\t来源：示例\t字体：\t小\t中\t大',
+    '首页\t机构\t新闻\t数据',
+  ].join('\n\n') + '\n',
+);
+same(
+  'r8: a cut-off column leaves the header wider than the rows: the leftmost names are theirs; a menu bar is no table',
+  clipped.tables.map((t) => [t.name, t.headers, t.rows.length]),
+  [['表9 对外投资额（编造数据）', ['行业', '金额（亿元）'], 2]],
+);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

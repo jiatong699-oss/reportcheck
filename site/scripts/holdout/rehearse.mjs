@@ -159,7 +159,7 @@ export async function rehearse() {
     expect(failed.includes('| 公开真实 | 2 | 1 | 50.0% | 0 | 1 |') && failed.includes('技术问题：核对：overloaded'), '技术失败没有算错、没有留在分母里');
     calls = 0;
     const capped = await requester(counted, 0.001).send(JSON.stringify({ max_tokens: 1000, messages: [] }));
-    expect(capped.error === 'no_credit' && calls === 0, '费用上限没有拦住请求');
+    expect(capped.error === 'cap_reached' && calls === 0, '费用上限没有拦住请求');
 
     // 7. only once
     calls = 0;

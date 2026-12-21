@@ -108,8 +108,8 @@ export function requester(reply, cap) {
     const request = JSON.parse(body);
     const worst = body.length * PRICE.input + request.max_tokens * PRICE.output;
     if (use.dollars + use.reserved + worst > cap) {
-      note('达到费用上限');
-      return { error: 'no_credit' };
+      note(`达到本次上限 $${cap}（这次运行自己的上限，不是账户余额）`);
+      return { error: 'cap_reached' };
     }
     const refused = await shapeProblem(request);
     if (refused) note('中转会拒绝：' + refused);

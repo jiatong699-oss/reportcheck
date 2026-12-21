@@ -384,6 +384,7 @@ export function useAsk(
     }
     if (mismatches.length) out.push(t('Which numbers are wrong?', '哪些数字不对？'));
     if (!about && model.check.book) out.push(t('What is in this table?', '这张表里有什么？'));
+    if (!about && model.check.alone) out.push(t('What does each column mean?', '每一列是什么意思？'), t('How many rows are there?', '一共有多少行？'));
     return out.slice(0, 4);
   };
 

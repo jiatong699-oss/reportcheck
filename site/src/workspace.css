@@ -662,6 +662,18 @@ html[data-theme='paper'] {
 .ws-askrail .ws-composer {
   box-shadow: none;
 }
+/* Data with no report: the questions under the summary, the page's width. */
+.ws-alone-ask {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+}
+.ws-alone-ask .ws-askrail-log {
+  max-height: 60vh;
+}
+.ws-alone-ask .ws-composer {
+  box-shadow: none;
+}
 .ws-ans {
   padding: 16px 0;
   border-bottom: 1px solid #f0f1f4;

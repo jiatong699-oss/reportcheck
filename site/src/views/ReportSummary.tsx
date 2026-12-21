@@ -44,7 +44,7 @@ export function ReportSummary({
       <section className="ws-card ws-summary" aria-busy="true">
         <p className="ws-summary-wait">
           <span className="ws-pulse" aria-hidden="true" />
-          {t('Reading the report…', '正在读这份报告……')}
+          {model.check.alone ? t('Reading the data…', '正在读这份数据……') : t('Reading the report…', '正在读这份报告……')}
         </p>
       </section>
     );

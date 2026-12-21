@@ -1,13 +1,15 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
 import { byRoles, defaultRoles, oneWorkbook, readBook, reviewPlan, type Role, sameFile, skippedText, BOOK_CAP } from '../lib/book';
-import { spansOf } from '../lib/noise';
+import { noiseIds } from '../lib/noise';
+import { keepRows, plainSummary, tablesText } from '../lib/corpus';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
 import {
+  aloneTables,
   bookReport,
   bothFromOne,
   csvFrom,
@@ -44,17 +46,41 @@ export function StartView(p: Props) {
   // A workbook that is both the report and the data shows as one card.
   const one = whole && oneWorkbook(mat) ? whole : null;
   // Sheets of the workbook that give no data table, with the reason, so none goes missing without a word.
-  const roles = whole ? (mat.roles ?? defaultRoles(whole.sheets, mat.reportSheet)) : [];
-  const skipped = whole ? byRoles(whole.sheets, roles).skipped : [];
+  // Worked out once per file: a large workbook takes a while to read into tables.
+  const roles = useMemo(() => (whole ? (mat.roles ?? defaultRoles(whole.sheets, mat.reportSheet)) : []), [whole, mat.roles, mat.reportSheet]);
+  const skipped = useMemo(() => (whole ? byRoles(whole.sheets, roles).skipped : []), [whole, roles]);
   // Checked against tables, with no column settings: a whole workbook, or a table file checked against its data.
   const book = !!whole || !!mat.reportBook;
   const reportBook = mat.reportBook;
   const tables = dataTables(mat);
   const hasData = book ? tables.length > 0 : mat.csvText.trim() !== '';
-  const lines = hasData && !whole ? mat.csvText.split(/\r?\n/).filter(Boolean).length - 1 : 0;
-  const cols = hasData && !whole ? parseCsv(mat.csvText).headers : [];
-  // What a full review will check and roughly cost.
-  const plan = one && hasReport ? reviewPlan(mat.reportText, spansOf(mat.reportText), tables) : null;
+  // Read once per file, not on every change of the page: a large table takes a while to parse.
+  const { lines, cols } = useMemo(() => {
+    if (!mat.csvText.trim() || whole) return { lines: 0, cols: [] as string[] };
+    return { lines: mat.csvText.split(/\r?\n/).filter(Boolean).length - 1, cols: parseCsv(mat.csvText).headers };
+  }, [mat.csvText, whole]);
+  // What a full review will check and roughly cost: the numbers the engine finds that the review would check.
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    setCount(null);
+    if (!one || !hasReport) return;
+    let live = true;
+    void callEngine('book_start', { report: enc(mat.reportText) }).then((r) => {
+      if (!live || r.error) return;
+      const noise = noiseIds(mat.reportText, r);
+      setCount(r.claims.filter((c: { parse_reason?: string | null; claim_id: string }) => !c.parse_reason && !noise.has(c.claim_id)).length);
+    });
+    return () => {
+      live = false;
+    };
+  }, [one, hasReport, mat.reportText]);
+  const plan = one && hasReport && count !== null ? reviewPlan(count, tables) : null;
+  // Data with no report (or a table file with no data): checked on its own, with no report to find.
+  const alone = useMemo(() => (one ? null : keepRows(aloneTables(mat))), [one, mat]);
+  const aloneMode = !!alone?.tables.length;
+  const plain = useMemo(() => (alone?.tables.length ? plainSummary(alone.tables, alone.kept, lang) : null), [alone, lang]);
+  const cutRows = alone?.kept.filter((k) => k.kept < k.rows) ?? [];
+  const aloneTotals = alone?.tables.reduce((n, t) => n + (t.totals?.length ?? 0), 0) ?? 0;
 
   const [reading, setReading] = useState(false);
   const fresh = { sampleId: undefined, base: undefined, rows: undefined };
@@ -175,8 +201,47 @@ export function StartView(p: Props) {
     p.go('review', { check: id, claim: null, filter: 'all', list: false });
   };
 
+  /** Data on its own: a summary of the tables, their total rows checked by the program, and questions. Tables with no
+   *  statistics get the program's own summary, so opening them asks the model nothing. */
+  const runAlone = async () => {
+    if (!alone) return;
+    setBusy(true);
+    const text = tablesText(alone.tables, alone.kept);
+    const start = await callEngine('book_start', { report: enc(text) });
+    if (start.error) {
+      setBusy(false);
+      return setErr(errorText(start.error, lang));
+    }
+    const sub = await callEngine('book_subtotals', { tables: JSON.stringify(alone.tables) });
+    setBusy(false);
+    const name = mat.csvText.trim() || mat.tables?.length ? mat.csvName : mat.reportName;
+    const c: Check = {
+      id: newId(),
+      kind: 'local',
+      createdAt: Date.now(),
+      title: name.replace(/\.[a-z0-9]{1,8}$/i, ''),
+      csvName: name,
+      csvSize: 0,
+      reportName: '',
+      report: text,
+      csv: '',
+      contract: { columns: [], status: 'confirmed' },
+      // Nothing of the stand-in text is a number to check.
+      result: { ...start, claims: [], findings: [], summary: { ...start.summary, match: 0, mismatch: 0, unresolved: 0 } },
+      valueMatches: {},
+      book: alone.tables,
+      subtotals: sub.ok ?? [],
+      alone: alone.kept,
+      ...(plain ? { summary: plain } : {}),
+    };
+    await saveCheck(c);
+    p.addCheck(c);
+    p.go('review', { check: c.id, claim: null, filter: 'all', list: false });
+  };
+
   const next = async () => {
     setErr(null);
+    if (aloneMode && !(hasReport && hasData)) return runAlone();
     if (!hasReport || !hasData) return;
     if (book) return runBook();
     let base = mat.base;
@@ -262,10 +327,15 @@ export function StartView(p: Props) {
               {skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
               {plan && (
                 <p>
-                  {t(
-                    `Checks ${plan.checked} numbers${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the first ${BOOK_CAP})` : ''} and ${plan.totals} total rows (by the program alone). About ${plan.calls} model requests.`,
-                    `将核对 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，核对前 ${BOOK_CAP} 个）` : ''}，以及 ${plan.totals} 个合计行（由程序直接计算）。预计约 ${plan.calls} 次模型请求。`,
-                  )}
+                  {plan.checked
+                    ? t(
+                        `Checks ${plan.checked} numbers${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the first ${BOOK_CAP})` : ''} and ${plan.totals} total rows (by the program alone). About ${plan.calls} model requests.`,
+                        `将核对 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，核对前 ${BOOK_CAP} 个）` : ''}，以及 ${plan.totals} 个合计行（由程序直接计算）。预计约 ${plan.calls} 次模型请求。`,
+                      )
+                    : t(
+                        `The summary sheets hold no number to check (dates, ids, web addresses and numbers inside text do not count). Only the ${plan.totals} total rows are checked, by the program alone.`,
+                        `汇总表里没有要核对的数字（日期、编号、网址和长文本里的数字不算），只由程序核对 ${plan.totals} 个合计行。`,
+                      )}
                 </p>
               )}
             </div>
@@ -392,7 +462,14 @@ export function StartView(p: Props) {
         <div className="input-note">
           <b>{sample ? t('Using an example', '当前为示例') : t('Using your files', '当前为你的文件')}</b>
           <p>
-            {!hasReport
+            {aloneMode && !(hasReport && hasData)
+              ? plain
+                ? `${plain.headline}${t(' Opening it asks the model nothing; questions about it can be asked after.', '打开后不会请求模型，可以看各列的意思，也可以就它提问。')}`
+                : t(
+                    `There is no report, so only the tables' own ${aloneTotals} total rows are checked, by the program. The data is summarised and can be asked about.`,
+                    `没有报告，所以只核对表内的 ${aloneTotals} 个合计行和小计行（由程序直接计算），并说明这份数据；也可以就它提问。`,
+                  )
+              : !hasReport
               ? t('Choose the report to check.', '还差报告：选择要核验的报告。')
               : !hasData
                 ? t(
@@ -423,6 +500,18 @@ export function StartView(p: Props) {
               </button>
             </p>
           )}
+          {aloneMode && !(hasReport && hasData) && cutRows.length > 0 && (
+            <p>
+              {cutRows
+                .map((k) =>
+                  t(
+                    `"${k.name}" is large: only its first ${k.kept} of ${k.rows} rows are read.`,
+                    `「${k.name}」很大，只读入前 ${k.kept} 行（共 ${k.rows} 行）。`,
+                  ),
+                )
+                .join(' ')}
+            </p>
+          )}
           {err && (
             <p className="form-error" role="alert">
               {err}
@@ -437,12 +526,14 @@ export function StartView(p: Props) {
           ) : (
             <span />
           )}
-          <button className="primary" onClick={next} disabled={busy || reading || !hasReport || !hasData}>
+          <button className="primary" onClick={next} disabled={busy || reading || ((!hasReport || !hasData) && !aloneMode)}>
             {busy || reading
               ? reading || !book
                 ? t('Reading the file…', '正在读取文件…')
                 : t('Starting…', '正在开始…')
-              : book
+              : aloneMode && !(hasReport && hasData)
+                ? t('Open the data →', '查看这份数据 →')
+                : book
                 ? t('Run the check →', '开始核验 →')
                 : t('Next: confirm columns →', '下一步：确认字段 →')}
           </button>

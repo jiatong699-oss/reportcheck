@@ -214,8 +214,17 @@ export function wholeBook(file: File | undefined, fileName: string, sheets: Shee
 /** One workbook as both, when the same file is picked for the report and the data: the sheet given (or the program's
  *  choice) is a summary, and every other sheet keeps the program's role. */
 export function bothFromOne(file: File | undefined, fileName: string, sheets: Sheet[], wanted?: number): Partial<Materials> {
-  return wholeBook(file, fileName, sheets, defaultRoles(sheets, reportSheetOf(sheets, wanted)));
+  const roles = defaultRoles(sheets, reportSheetOf(sheets, wanted));
+  // A workbook with no data besides that sheet (one table, say) is not a summary waiting for data: it is the data,
+  // checked on its own.
+  if (!byRoles(sheets, roles).tables.length) {
+    const table = sheets.findIndex((s) => tablesOf(s).length > 0);
+    return { ...NO_REPORT, ...sheetMaterials(fileName, sheets, Math.max(0, table)), dataFile: file, roles: undefined };
+  }
+  return wholeBook(file, fileName, sheets, roles);
 }
+
+const NO_REPORT = { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined, reportFile: undefined };
 
 /** The person's files with a new data file: a workbook that holds its own report brings it along, unless a report was
  *  chosen already. */
@@ -272,6 +281,17 @@ export function dataTables(mat: Materials): BookTable[] {
   if (src?.kind === 'xlsx' && src.sheet === WHOLE) return mat.tables ?? [];
   if (!mat.reportBook) return [];
   if (src?.kind === 'xlsx') return tablesOf(src.sheets[src.sheet]);
+  return mat.csvText.trim() ? tablesOf({ name: mat.csvName, rows: parseDelimited(mat.csvText, ',') }) : [];
+}
+
+/** The tables of a check with no report: the data's tables, or the table file chosen as the report when no data came.
+ *  Empty when there is a report and data, or nothing at all. */
+export function aloneTables(mat: Materials): BookTable[] {
+  const has = mat.reportText.trim() !== '';
+  const src = mat.csvSource;
+  if (has && mat.reportBook && !mat.csvText.trim() && !mat.tables?.length) return tablesOf(mat.reportBook.sheets[mat.reportBook.sheet]);
+  if (has) return [];
+  if (src?.kind === 'xlsx') return src.sheet === WHOLE ? (mat.tables ?? []) : tablesOf(src.sheets[src.sheet]);
   return mat.csvText.trim() ? tablesOf({ name: mat.csvName, rows: parseDelimited(mat.csvText, ',') }) : [];
 }
 

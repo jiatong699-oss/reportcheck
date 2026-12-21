@@ -165,6 +165,9 @@ export type Check = {
   summary?: Summary;
   /** The tables of a workbook, when the report is checked against all of them. `csv` then holds one of them, for questions. */
   book?: BookTable[];
+  /** Data checked with no report: each table's rows, and how many were kept. `report` then holds the tables' names,
+   *  columns and first rows, for the summary and questions; nothing in it is checked. */
+  alone?: { name: string; rows: number; kept: number }[];
   bookTable?: string;
   /** The version of the workbook check that produced the result. */
   bookVersion?: number;

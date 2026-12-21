@@ -211,12 +211,10 @@ export function byRoles(sheets: Sheet[], roles: Role[]) {
   return { text, tables, skipped, summaries };
 }
 
-/** How many numbers a full review checks and about how many model requests that takes: the numbers of the summary
- *  text that are not dates, codes, list numbers, rates or notes (`spans`), up to BOOK_CAP, plus one summary request and
- *  a second reading for about a third. */
-export function reviewPlan(text: string, spans: { start: number; end: number }[], tables: BookTable[]) {
-  const figures = [...text.matchAll(/-?\d[\d,]*(?:\.\d+)?%?/g)].filter((m) => !spans.some((s) => s.start <= m.index! && m.index! < s.end));
-  const numbers = figures.length;
+/** How many numbers a full review checks and about how many model requests that takes: `numbers` is what the review
+ *  would check (the numbers the engine finds, without dates, codes, list numbers, rates, notes, text and the ones its
+ *  rules leave out), up to BOOK_CAP, plus one summary request and a second reading for about a third. */
+export function reviewPlan(numbers: number, tables: BookTable[]) {
   const checked = Math.min(numbers, BOOK_CAP);
   const batches = Math.ceil(checked / BOOK_BATCH);
   const calls = checked ? 1 + batches + Math.ceil(batches / 3) : 0;

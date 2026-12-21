@@ -245,6 +245,83 @@ export function ReviewView(p: WithModel) {
     );
   };
 
+  // Data with no report: what it is, its own total rows, and questions. Nothing else was checked.
+  const alone = model.check.alone;
+  if (alone) {
+    const cut = alone.filter((k) => k.kept < k.rows);
+    const subs = model.check.subtotals ?? [];
+    return (
+      <section id="review" className="view ws-page">
+        <div className="ws-crumb">
+          <span>
+            <button className="ws-link back-link" data-focus="back" onClick={p.back}>
+              ‹ {t('Back to overview', '返回概览')}
+            </button>
+            <span>
+              {model.check.title} / {t('your files', '你的文件')}
+            </span>
+          </span>
+        </div>
+        <div className="ws-title-row">
+          <div>
+            <h1>{t('The data on its own', '数据概览')}</h1>
+            <p className="ws-sub">
+              {t(
+                'There is no report, so only the tables’ own total rows were checked. Ask about the data below.',
+                '没有报告，所以只核对了表内的合计行和小计行。可以在下面就这份数据提问。',
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="ws-strip">
+          <button onClick={() => p.go('source')}>
+            <em>{t('Data', '数据')}</em>
+            {model.check.csvName}
+            {t(` · ${model.check.book?.length ?? 0} tables`, ` · ${model.check.book?.length ?? 0} 张数据表`)} ↗
+          </button>
+        </div>
+        <ReportSummary model={model} sum={sum} select={(id) => select(id)} />
+        {cut.length > 0 && (
+          <p className="calc-note">
+            {cut
+              .map((k) =>
+                t(`"${k.name}" is large: only its first ${k.kept} of ${k.rows} rows were read.`, `「${k.name}」很大，只读入了前 ${k.kept} 行（共 ${k.rows} 行）。`),
+              )
+              .join(' ')}
+          </p>
+        )}
+        {subs.length ? (
+          <Subtotals checks={subs} />
+        ) : (
+          <p className="calc-note">{t('The tables have no total rows to check.', '表格里没有合计行或小计行可以核对。')}</p>
+        )}
+        <section className="panel ws-alone-ask" aria-label={t('Questions', '问答')}>
+          <div className="ws-askrail-log" ref={logRef}>
+            {!asker.turns.length && (
+              <div className="ws-rail-empty">
+                <b>{t('Ask about this data', '问这份数据')}</b>
+                <p>{t('For example: what a column means, or how many rows match something.', '比如：某一列是什么意思，符合某个条件的有多少行。')}</p>
+              </div>
+            )}
+            {asker.turns.map((m, i) => (
+              <Answer key={i} turn={m} select={(id) => select(id)} compact={i < asker.turns.length - 1} />
+            ))}
+          </div>
+          <div className="ws-askrail-foot">
+            <div className="ws-chips small">
+              {asker.suggestions().map((s) => (
+                <button key={s} className="chip-q" disabled={asker.busy} onClick={() => asker.ask(s, false)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+            <Composer placeholder={t('Ask about this data…', '问这份数据……')} busy={asker.busy} onSubmit={(q) => asker.ask(q, true)} />
+          </div>
+        </section>
+      </section>
+    );
+  }
+
   return (
     <section id="review" className="view ws-page">
       <div className="ws-crumb">

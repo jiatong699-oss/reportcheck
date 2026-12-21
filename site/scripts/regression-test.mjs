@@ -4,6 +4,7 @@
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
 import { bookFormula, bookReason, gapText, subtotalText } from '../src/lib/booktext.ts';
 import { crashes, markFailed, tracebackPlaces } from '../src/lib/enginelog.ts';
+import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -66,7 +67,7 @@ same(
 // ---- full review: every summary sheet, a cap on the numbers, total rows checked by the program
 const two = byRoles([summary, detail, { ...summary, name: '年度说明' }], ['summary', 'data', 'summary']);
 check('review: several summary sheets are one report, each under its name', two.text.startsWith('【汇总表】') && two.text.includes('【年度说明】'));
-const plan = reviewPlan(Array.from({ length: 60 }, (_, i) => `项目${'甲乙丙'[i % 3]}\t${i + 1}.50`).join('\n'), [], []);
+const plan = reviewPlan(60, []);
 same('review: the numbers checked are capped, with no price shown', [plan.numbers, plan.checked, plan.calls > 0, 'dollars' in plan], [60, BOOK_CAP, true, false]);
 const withTotals = tablesOf({ name: '销售', rows: [['品名', '数量', '金额'], ['甲', '1', '10.00'], ['乙', '2', '5.50'], ['小计', '3', '15.50'], ['丙', '1', '4.00'], ['合计', '4', '19.50']] });
 same(
@@ -164,6 +165,49 @@ same('r5: the reason a visitor reads', bookReason('book_crashed', undefined, 'zh
 check(
   'r5: no code on the page: engine_failed only for an engine that did not start, any code without a message in words',
   errorText('engine_failed', 'zh').includes('无法在这个浏览器中启动') && !/engine|_/.test(errorText('engine_error', 'zh') + errorText('no_such_code', 'zh')),
+);
+
+// ---- round 6: one text file (ids, titles, web addresses, long text) on its own: read as a summary, "还差数据", and
+// tens of thousands of "numbers" from ids, addresses and text priced as requests
+const body = (k) =>
+  `示例正文第 ${k} 篇。依据 2023 年发布的第 3 条规定，样本中约 12.5% 的条目需要复核，另有 300 项说明附在文末。这段文字只用于测试，不是真实资料，也不含任何统计结论。` +
+  '编造的说明文字重复一遍以拉长篇幅。'.repeat(3);
+const corpusRows = [['编号', '标题', '网址', '正文'], ...Array.from({ length: 25 }, (_, i) => [String(i + 1), `示例文章 ${i + 1}`, `https://example.org/doc/${1000 + i}`, body(i + 1)])];
+const corpus = { name: 'Sheet1', rows: corpusRows };
+const [corpusTable] = tablesOf(corpus);
+same('r6: the columns of a text collection', columnRoles(corpusTable), ['id', 'label', 'url', 'text']);
+check('r6: a text collection has nothing to check', isCorpus(corpusTable));
+const keptCorpus = keepRows([corpusTable]);
+const plainCorpus = plainSummary(keptCorpus.tables, keptCorpus.kept, 'zh');
+same('r6: it is said in words, with no model request', plainCorpus?.headline, '这是一份文本资料（编号、标题、网址、正文），没有可以核对的数字。');
+check('r6: the stand-in text for questions names the table and its columns', tablesText(keptCorpus.tables, keptCorpus.kept).startsWith('数据表「Sheet1」，25 行，4 列'));
+// One sheet and nothing to compare it with is never a summary waiting for data.
+same('r6: a lone sheet given as the report leaves no data table to check it against', byRoles([corpus], defaultRoles([corpus], 0)).tables.length, 0);
+// Read as report text, its ids, web addresses and the numbers inside its text are not numbers to check.
+const corpusText = sheetText(corpus);
+/** The kind of the number `lit` found right after `before` in the text. */
+const kindAt = (lit, before = '') => {
+  const at = corpusText.indexOf(before + lit) + before.length;
+  return noiseOf(corpusText, at, at + lit.length);
+};
+same('r6: ids, web addresses and numbers in long text are left out', [kindAt('7', '\n'), kindAt('1007'), kindAt('12.5')], ['list', 'code', 'text']);
+const salesText = '项目\t金额\n\n销售额\t1234.50\n\n1\t华东\t88.20\n';
+same('r6: an amount in a row of a summary is still a number to check', noiseOf(salesText, salesText.indexOf('1234.50'), salesText.indexOf('1234.50') + 7), null);
+// A table of numbers with total rows, on its own: summarised by the model, its totals checked by the program.
+const sales = tablesOf({ name: '销量', rows: [['地区', '件数', '金额'], ['华东', '12', '360.00'], ['华南', '8', '240.50'], ['合计', '20', '600.50']] });
+check('r6: a table of numbers is no text collection', !isCorpus(sales[0]) && plainSummary(sales, keepRows(sales).kept, 'zh') === null && sales[0].totals?.length === 1);
+// A large table is cut to ALONE_ROWS rows, its long cells shortened, and the totals past the cut dropped.
+const large = {
+  name: '大表',
+  headers: ['编号', '正文'],
+  rows: Array.from({ length: ALONE_ROWS + 5 }, (_, i) => [String(i + 1), 'x'.repeat(400)]),
+  totals: [{ label: '合计', cells: ['', ''], from: 0, to: ALONE_ROWS + 5 }],
+};
+const cut = keepRows([large]);
+same(
+  'r6: a large table keeps its first rows, says so, and drops totals it no longer closes',
+  [cut.tables[0].rows.length, cut.tables[0].rows[0][1].length, cut.tables[0].totals.length, cut.kept[0]],
+  [ALONE_ROWS, 301, 0, { name: '大表', rows: ALONE_ROWS + 5, kept: ALONE_ROWS }],
 );
 
 const ok = results.every(Boolean);

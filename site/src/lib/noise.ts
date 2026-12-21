@@ -7,8 +7,11 @@
 // Two more kinds come from tables written as reports: a stated exchange rate ("1 加元 = 4.9 人民币", "汇率 4.9"),
 // which converts other numbers rather than being one to check, and numbers inside a note at the end of a row
 // ("发票收入  282.85  1385.97  故意多写 10"). A rate stays available to the workbook check as a figure to convert with.
+//
+// A sheet of text (ids, titles, web addresses, long text) read as a report brings numbers that are no statistics: the
+// digits of a web address, numbers inside a long text cell, and a row's number or id in its first cell.
 
-export type Noise = 'date' | 'code' | 'list' | 'rate' | 'note';
+export type Noise = 'date' | 'code' | 'list' | 'rate' | 'note' | 'text';
 /** Kinds that only leave a number out; the workbook check still hides them like any figure (a rate can then be used). */
 export const HIDDEN: Noise[] = ['rate', 'note'];
 type Span = { start: number; end: number; kind: Noise };
@@ -50,7 +53,12 @@ const PATTERNS: [RegExp, Noise][] = [
   [/(?<![\d.,])(?:1|10|100|1000)\s*[^\d\s=＝:：,，;；。]{1,8}\s*[=＝]\s*\d+(?:\.\d+)?(?![\d%])(?:\s*[^\d\s=＝:：,，;；。、()（）]{1,6})?/g, 'rate'],
   // 汇率 4.9 · 汇率：7.12 · exchange rate 1.08
   [/(?:汇率|兑换率|折算率|exchange rate|fx rate)\s*(?:为|是|按|[:：=＝])?\s*\d+(?:\.\d+)?(?![\d%])(?:\s*[^\d\s=＝:：,，;；。、()（）]{1,6})?/gi, 'rate'],
+  // https://example.org/a/123, www.example.org/2024/05
+  [/(?:https?:\/\/|www\.)\S+/gi, 'code'],
 ];
+
+/** A cell this long, in a row of a table, is text to read: the numbers in it are not statistics. */
+const LONG_CELL = 120;
 
 const CELL_NUMBER = /^[-+−(]?[$€£¥]?\s?[\d,]*\.?\d+%?\)?$/;
 const CJK = /[一-鿿]/g;
@@ -71,6 +79,26 @@ function notes(text: string): Span[] {
   return out;
 }
 
+/** Cells of table rows (lines of two or more tab-separated cells) that hold no statistic: a long text cell, and a row's
+ *  number or id in the first of three or more cells when the next one is words. */
+function cells(text: string): Span[] {
+  const out: Span[] = [];
+  let at = 0;
+  for (const line of text.split('\n')) {
+    const parts = line.split('\t');
+    if (parts.length >= 2) {
+      let start = at;
+      parts.forEach((c, i) => {
+        const id = i === 0 && parts.length >= 3 && /^\s*\d+\s*$/.test(c) && /[^\d\s.,%-]/.test(parts[1]);
+        if (c.length >= LONG_CELL || id) out.push({ start, end: start + c.length, kind: c.length >= LONG_CELL ? 'text' : 'list' });
+        start += c.length + 1;
+      });
+    }
+    at += line.length + 1;
+  }
+  return out;
+}
+
 const LABEL = /(?:#|No\.?|编号|单号|订单号|运单号|追踪号|ID|SKU|ASIN|FNSKU|UPC|EAN)\s*[:：]?\s*$/i;
 
 let cache: { text: string; spans: Span[] } | null = null;
@@ -86,7 +114,7 @@ export function spansOf(text: string): Span[] {
       if (m[0].length === 0) re.lastIndex++;
     }
   }
-  spans.push(...notes(text));
+  spans.push(...notes(text), ...cells(text));
   cache = { text, spans };
   return spans;
 }

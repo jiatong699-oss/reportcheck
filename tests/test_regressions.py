@@ -8,7 +8,8 @@ sign. Since: a unit of thousands, rounding row by row, and total rows inside a t
 Round 4: a summary in two currencies, whose cells "-142.83 -699.87" were read as a range and whose sales in yuan were
 read from a converted column that holds the net amount; a difference equal to another line of the report; questions
 whose honest answer disagreed with a wrong verdict.
-Round 5: one failure of the program on one number stopped a whole review; it now stays with that number."""
+Round 5: one failure of the program on one number stopped a whole review; it now stays with that number.
+Round 6: one data file and no report: its total rows, a summary and questions, with no number of the stand-in text checked."""
 
 import json
 import sys
@@ -337,3 +338,35 @@ class Round5(TestCase):
         found = self.run_with(rcbook.BookEnv, '_by_row', failing)
         self.assertEqual(found[self.cad]['verdict'], 'match')
         self.assertNotIn('book_crashed', [f['reason_code'] for f in found.values()])
+
+
+SALES6 = {
+    'name': '销量',
+    'headers': ['地区', '件数', '金额'],
+    'rows': [['华东', '12', '360.00'], ['华南', '8', '240.50']],
+    'totals': [{'label': '合计', 'cells': ['合计', '20', '600.50'], 'from': 0, 'to': 2}],
+}
+# The stand-in text the page writes for data with no report: the table's name, size, columns and first rows.
+ALONE6 = '数据表「销量」，2 行，3 列\n\n地区\t件数\t金额\n\n华东\t12\t360.00\n\n华南\t8\t240.50\n'
+
+
+class Round6(TestCase):
+    """A single data file with no report: summarised, its total rows checked by the program, and open to questions,
+    with no number of the stand-in text checked."""
+
+    def test_r6_total_rows_of_a_table_on_its_own(self):
+        out = json.loads(rcweb.book_subtotals(json.dumps([SALES6])))['ok']
+        self.assertEqual([(x['column'], x['verdict']) for x in out], [('件数', 'match'), ('金额', 'match')])
+
+    def test_r6_summary_and_questions_start_with_no_numbers_to_check(self):
+        empty = {'claims': [], 'findings': []}
+        tables = json.dumps([{'name': '销量', 'columns': SALES6['headers']}])
+        summary = json.loads(rcweb.summary_next(ALONE6.encode(), json.dumps(empty), '[]', '[]', tables))['ok']
+        sent = json.loads(json.loads(summary['request'])['messages'][0]['content'])
+        self.assertEqual((sent['numbers'], sent['data_tables'][0]['columns']), ([], ['地区', '件数', '金额']))
+        start = json.loads(rcweb.book_start(ALONE6.encode()))
+        result = {**start, 'claims': [], 'findings': []}
+        asked = json.loads(
+            rcweb.ask_next(b'', ALONE6.encode(), '{}', json.dumps(result), '', '一共有多少行？', '[]', '[]', json.dumps([SALES6]))
+        )
+        self.assertIn('request', asked['ok'])

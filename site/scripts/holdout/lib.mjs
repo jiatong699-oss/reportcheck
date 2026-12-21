@@ -17,8 +17,8 @@ const { noiseIds } = await site('src/lib/noise.ts');
 export const { BOOK_CAP, BOOK_BATCH } = await site('src/lib/book.ts');
 
 /** The judgment code this evaluation is frozen at, and the version of the workbook check in it. */
-export const FROZEN = 'ee43b7b';
-export const FROZEN_BOOK_VERSION = 10;
+export const FROZEN = '4677448';
+export const FROZEN_BOOK_VERSION = 11;
 /** Paths whose content must equal FROZEN when the evaluation runs: the engine, the site code that reads workbooks and
  *  picks the numbers, and these scripts. */
 export const FROZEN_PATHS = ['reportcheck', 'site/engine-py', 'site/src/lib', 'site/src/agent.tsx', 'site/scripts/holdout'];

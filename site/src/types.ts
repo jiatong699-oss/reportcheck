@@ -91,6 +91,8 @@ export type BookWork = {
   places?: BookCell[];
   /** The number on the same row of the report whose calculation this converts with the stated rate. */
   from_row?: string;
+  /** Why a number was not reached: the request could not be sent (relay_limit, usage_limit, no_credit). */
+  stopped?: string;
   /** Where the program failed on this number: the type of the error and places in the code, no values. */
   crash?: { type: string; at: string[] };
 };

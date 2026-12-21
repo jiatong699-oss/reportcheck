@@ -178,6 +178,22 @@ export function bookReason(
             ? L(lang, 'A change in percentage points needs both rates; the report gives only the change.', '百分点的变化要用两期的比率相减，报告里只写了变化。')
             : work?.missing || null,
     };
+  if (code === 'book_quota')
+    return work?.stopped === 'relay_limit'
+      ? {
+          short: L(lang, 'Free allowance used up', '免费额度用完'),
+          headline: L(
+            lang,
+            'Today’s free allowance was used up, so this number was not checked. It is checked the next time the page opens, or now with your own key in Settings.',
+            '今天的免费额度用完了，这个数没有核对。下次打开时会接着核对，也可以在"设置"里填入自己的密钥。',
+          ),
+          detail: null,
+        }
+      : {
+          short: L(lang, 'Not sent', '请求没有发出'),
+          headline: L(lang, 'The request could not be sent, so this number was not checked.', '请求没有发出，这个数没有核对。'),
+          detail: null,
+        };
   if (code === 'book_crashed')
     return {
       short: L(lang, 'Program error', '程序出错'),

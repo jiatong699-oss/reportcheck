@@ -7,7 +7,7 @@ import { callEngine } from './engine/client';
 import { callClaude, claudeError, costOf, relayAvailable } from './lib/claude';
 import { FATAL, TIMEOUT } from './lib/attempt';
 import { errorCode } from './lib/apierror';
-import { crashes, markFailed } from './lib/enginelog';
+import { crashes, markFailed, markStopped } from './lib/enginelog';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
 import { readableSpans } from './lib/noise';
@@ -19,7 +19,7 @@ import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 9;
+const BOOK_VERSION = 10;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -218,9 +218,14 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
    *  the order of the report, up to BOOK_CAP, ten to a request. The result is saved after each request. A request
    *  that fails is tried once more; then the review goes on with the next ten. */
   const checkBook = async (check: Check, key: string, only?: string[]) => {
-    const open = new Set(check.result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
-    // Dates, codes and the like are not checked; nor, in a report checked against itself, the numbers of its tables.
+    // Waiting, or not reached last time because requests could not be sent.
+    const open = new Set(
+      check.result.findings.filter((f) => f.reason_code === 'book_pending' || f.reason_code === 'book_quota').map((f) => f.claim_id),
+    );
+    // Dates, codes and the like are not checked; nor, in a report checked against itself, the numbers of its tables,
+    // nor those the program already said compare with last year: they take none of the BOOK_CAP places.
     const noise = quietIds(check);
+    for (const f of check.result.findings) if (f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year') noise.add(f.claim_id);
     const keyIds = (check.summary?.key ?? []).map((k) => k.id);
     const order = [...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)];
     const chosen = [...new Set(order)].filter((id) => !noise.has(id)).slice(0, BOOK_CAP);
@@ -254,7 +259,16 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
           );
         let out = await step();
         if (out.error && !FATAL.has(errorCode(out.error))) out = await step();
-        if (out.error && FATAL.has(errorCode(out.error))) throw new Error(out.error);
+        if (out.error && FATAL.has(errorCode(out.error))) {
+          // Requests cannot be sent (the free allowance, the key's account): the numbers left say so.
+          const code = errorCode(out.error);
+          if (['relay_limit', 'usage_limit', 'no_credit'].includes(code)) {
+            current = { ...current, result: markStopped(current.result, ids.slice(at), code) };
+            await saveCheck(current);
+            onSaved(current);
+          }
+          throw new Error(out.error);
+        }
         if (out.error) {
           // The engine failing on these numbers would fail again: they get no verdict, with the reason. A failed
           // request to the model leaves them waiting, and the next visit tries them again.

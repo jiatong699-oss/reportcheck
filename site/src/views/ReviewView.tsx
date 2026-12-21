@@ -8,6 +8,7 @@ import { checkDoc } from '../lib/exports';
 import { ExportMenu } from './ExportMenu';
 import { colLetter, csvLine, type Item } from '../lib/model';
 import { bucketOf, groupRepeats } from '../lib/review';
+import { BOOK_CAP } from '../lib/book';
 import { Conflicts } from './Conflicts';
 import { Evidence } from './Evidence';
 import { Paper, type PaperTools } from './Paper';
@@ -246,15 +247,21 @@ export function ReviewView(p: WithModel) {
   };
 
   // A report checked against itself: how many of its numbers it can settle, and how many need last year's data.
-  const outside = model.check.own ? items.filter((i) => i.finding.reason_code === 'book_external').length : 0;
+  // Counted over the report's own numbers, the same base as the start page: not its tables' cells, not dates or
+  // codes, not the few the rules leave out.
+  const base = items.filter((i) => !i.claim.parse_reason);
+  const count = (test: (i: Item) => boolean) => base.filter(test).length;
+  const lastYear = count((i) => i.finding.reason_code === 'book_external' && i.finding.book?.missing === 'compared_with_last_year');
+  const outside = count((i) => i.finding.reason_code === 'book_external') - lastYear;
+  const waiting = count((i) => i.finding.reason_code === 'book_pending');
+  const quota = count((i) => i.finding.reason_code === 'book_quota');
+  const done = base.length - lastYear - waiting - quota;
   const ownCounts = !model.check.own
     ? ''
-    : outside * 2 >= items.length && items.length
-      ? t(
-          ` Most numbers of this report compare with last year and need last year's data (${outside}); ${items.length - outside} can be checked from the report itself.`,
-          `这份报告的数字大多是和上年的比较，需要上年数据（${outside} 个）；本次能用报告自己核对的是 ${items.length - outside} 个。`,
-        )
-      : t(` ${outside} of its ${items.length} numbers need outside data.`, `其中 ${outside} 个数需要外部数据。`);
+    : t(
+        ` ${lastYear * 2 > base.length ? 'Most numbers of this report compare with last year. ' : ''}Of its ${base.length} numbers, ${lastYear} compare with last year and need last year's data, so they are not checked; ${done} were checked${outside ? ` (${outside} of them cannot be worked out from the report alone)` : ''}${waiting ? `; ${waiting} are not checked yet${base.length - lastYear > BOOK_CAP ? ` (at most ${BOOK_CAP} a time)` : ''}` : ''}${quota ? `; ${quota} were not checked because today's free allowance was used up` : ''}.`,
+        `${lastYear * 2 > base.length ? '这份报告的数字大多是和上年的比较。' : ''}报告里共 ${base.length} 个数：${lastYear} 个是和上年的比较，需要上年数据，不核对；${done} 个已核对${outside ? `（其中 ${outside} 个只用报告算不出，需要外部数据）` : ''}${waiting ? `；${waiting} 个还没有核对${base.length - lastYear > BOOK_CAP ? `（每次最多核 ${BOOK_CAP} 个）` : ''}` : ''}${quota ? `；${quota} 个因今天的免费额度用完没有核对` : ''}。`,
+      );
   // Data with no report: what it is, its own total rows, and questions. Nothing else was checked.
   const alone = model.check.alone;
   if (alone) {

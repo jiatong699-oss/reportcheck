@@ -18,6 +18,20 @@ export function crashes(findings: CrashLike[]): { id: string; type: string; at: 
   return findings.flatMap((f) => (f.reason_code === 'book_crashed' && f.book?.crash ? [{ id: f.claim_id, ...f.book.crash }] : []));
 }
 
+/** Numbers a workbook check did not reach because requests could not be sent (the free daily allowance was used up,
+ *  or the key's account): no verdict, with the reason, and tried again on the next visit. */
+export function markStopped<R extends { findings: FindingLike[] }>(result: R, ids: string[], code: string): R {
+  const stopped = new Set(ids);
+  return {
+    ...result,
+    findings: result.findings.map((f) =>
+      stopped.has(f.claim_id) && f.reason_code === 'book_pending'
+        ? { ...f, verdict: 'unresolved', reason_code: 'book_quota', steps: [], warnings: [], book: { stopped: code } }
+        : f,
+    ),
+  };
+}
+
 /** A request of a workbook check the engine failed on twice: its numbers still waiting get no verdict, with the reason,
  *  so the review goes on and they are not tried again on every visit. "Check again" on a number tries it again. */
 export function markFailed<R extends { findings: FindingLike[] }>(result: R, ids: string[]): R {

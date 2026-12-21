@@ -213,11 +213,12 @@ export function byRoles(sheets: Sheet[], roles: Role[]) {
 
 /** How many numbers a full review checks and about how many model requests that takes: `numbers` is what the review
  *  would check (the numbers the engine finds, without dates, codes, list numbers, rates, notes, text and the ones its
- *  rules leave out), up to BOOK_CAP, plus one summary request and a second reading for about a third. */
+ *  rules leave out), up to BOOK_CAP; one summary request; two requests for each ten (most tens have a number the
+ *  model is asked about once more); and a second reading for about a third of the tens. */
 export function reviewPlan(numbers: number, tables: BookTable[]) {
   const checked = Math.min(numbers, BOOK_CAP);
   const batches = Math.ceil(checked / BOOK_BATCH);
-  const calls = checked ? 1 + batches + Math.ceil(batches / 3) : 0;
+  const calls = checked ? 1 + 2 * batches + Math.ceil(batches / 3) : 0;
   const totals = tables.reduce((n, t) => n + (t.totals?.length ?? 0), 0);
   return { numbers, checked, calls, totals };
 }

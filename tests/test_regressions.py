@@ -11,7 +11,8 @@ whose honest answer disagreed with a wrong verdict.
 Round 5: one failure of the program on one number stopped a whole review; it now stays with that number.
 Round 6: one data file and no report: its total rows, a summary and questions, with no number of the stand-in text checked.
 Round 7: a report and no data (a statistical bulletin): checked against its own numbers and the tables written in it.
-Round 8: a written 0.00 that stopped a review; equal numbers of different items; percentage points read as three terms."""
+Round 8: a written 0.00 that stopped a review; equal numbers of different items; percentage points read as three terms.
+Round 9 (site only, site/scripts/regression-test.mjs): numbers the free daily allowance did not reach."""
 
 import json
 import sys

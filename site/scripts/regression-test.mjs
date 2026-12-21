@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
 import { bookFormula, bookReason, gapText, subtotalText } from '../src/lib/booktext.ts';
-import { crashes, markFailed, tracebackPlaces } from '../src/lib/enginelog.ts';
+import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { comparedIds, OWN, ownTable, quietIds, reportTables, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
@@ -296,6 +296,23 @@ same(
   clipped.tables.map((t) => [t.name, t.headers, t.rows.length]),
   [['表9 对外投资额（编造数据）', ['行业', '金额（亿元）'], 2]],
 );
+
+// ---- round 9: the free daily allowance ran out mid-review; the numbers it did not reach looked like ones that need
+// outside data, and the page's request estimate was low
+const waiting9 = { claim_id: 'c3', verdict: 'unresolved', reason_code: 'book_pending', steps: [], warnings: [] };
+const outside9 = { claim_id: 'c2', verdict: 'unresolved', reason_code: 'book_external', steps: [], warnings: [], book: { missing: 'compared_with_last_year' } };
+const stopped9 = markStopped({ findings: [{ ...waiting9, claim_id: 'c1', verdict: 'match', reason_code: 'consistent' }, outside9, waiting9] }, ['c1', 'c2', 'c3'], 'relay_limit');
+same(
+  'r9: numbers the free allowance did not reach say so, apart from those that need outside data',
+  stopped9.findings.map((f) => [f.claim_id, f.reason_code]),
+  [['c1', 'consistent'], ['c2', 'book_external'], ['c3', 'book_quota']],
+);
+same(
+  'r9: what such a number says',
+  [bookReason('book_quota', { stopped: 'relay_limit' }, 'zh')?.headline, bookReason('book_external', { missing: 'compared_with_last_year' }, 'zh')?.short],
+  ['今天的免费额度用完了，这个数没有核对。下次打开时会接着核对，也可以在"设置"里填入自己的密钥。', '需要外部数据'],
+);
+same('r9: the requests a review makes: a summary, two for each ten, a second reading for a third of the tens', reviewPlan(40, []).calls, 11);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

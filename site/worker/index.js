@@ -6,7 +6,7 @@
 // count kept in KV (RC_RELAY). The key is the Worker secret ANTHROPIC_API_KEY and never reaches the page.
 import allow from './allowlist.json' with { type: 'json' };
 
-export const DAILY_USD = 1.5;
+export const DAILY_USD = 5;
 export const PER_VISITOR = 40;
 const PRICE_IN = 4 / 1e6; // USD per token, claude-opus-5-5
 const PRICE_OUT = 20 / 1e6;

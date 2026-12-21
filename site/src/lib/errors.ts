@@ -23,6 +23,10 @@ const MESSAGES: Record<string, [string, string]> = {
     'The verification engine could not start in this browser. Please try a recent Chrome, Edge, Firefox or Safari.',
     '核验引擎无法在这个浏览器中启动。请使用较新的 Chrome、Edge、Firefox 或 Safari。',
   ],
+  engine_error: [
+    'The program failed on this step, so it was not completed. Reloading the page tries it again.',
+    '程序处理这一步时出错，这一步没有完成。刷新页面会再试一次。',
+  ],
   engine_integrity_failed: [
     'The engine files did not match their checksums, so nothing was run. Reload the page.',
     '引擎文件校验不通过，没有执行核验。请刷新页面。',
@@ -83,8 +87,10 @@ const MESSAGES: Record<string, [string, string]> = {
   pdf_too_long: ['The PDF has more than 200 pages.', 'PDF 超过 200 页。'],
 };
 
+/** The message for an error code. A code without one is logged, not shown: the visitor gets a plain sentence. */
 export function errorText(code: string, lang: Lang): string {
   const m = MESSAGES[code];
   if (m) return lang === 'zh' ? m[1] : m[0];
-  return lang === 'zh' ? `无法完成：${code}` : `Could not complete: ${code}`;
+  console.warn('ReportCheck error without a message', code);
+  return lang === 'zh' ? '这一步没有完成，请稍后再试。' : 'This step could not be completed. Please try again later.';
 }

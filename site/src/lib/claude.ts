@@ -3,6 +3,7 @@
 // has a daily cap. The visitor's key lives only in page memory.
 import { classify, errorCode, joinError } from './apierror';
 import { attempt, type Reply } from './attempt';
+import { errorText } from './errors';
 
 const PRICE_IN = 4; // USD per million input tokens, claude-opus-5-5
 const PRICE_OUT = 20;
@@ -131,7 +132,9 @@ export function claudeError(error: string, lang: 'en' | 'zh'): string {
       '今天的免费次数已用完。明天再试，或在“设置”里填入自己的密钥。',
     ],
   };
-  const v = m[code] ?? [`Error: ${code}`, `出错：${code}`];
+  // A code of the engine or the page has its message there; any other is logged, never shown as a code.
+  if (!m[code]) return errorText(code, lang);
+  const v = m[code];
   const text = lang === 'zh' ? v[1] : v[0];
   if (!detail) return text;
   if (code === 'some_failed') return text + (lang === 'zh' ? '原因：' : ' Reason: ') + claudeError(detail, lang);

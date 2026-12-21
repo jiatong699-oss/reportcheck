@@ -34,6 +34,8 @@ type Msg = {
   spans?: string;
 };
 
+import { tracebackPlaces } from '../lib/enginelog';
+
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let ready: Promise<any> | null = null;
 
@@ -59,9 +61,11 @@ async function boot(post: (stage: string, detail?: unknown) => void) {
 ctx.onmessage = async (e: MessageEvent<Msg>) => {
   const { id, op } = e.data;
   const post = (stage: string, detail?: unknown) => ctx.postMessage({ id, progress: stage, detail });
+  let started = false;
   try {
     ready ??= boot(post);
     const py = await ready;
+    started = true;
     const rcweb = py.pyimport('rcweb');
     let out: string;
     if (op === 'init') out = rcweb.info();
@@ -93,10 +97,18 @@ ctx.onmessage = async (e: MessageEvent<Msg>) => {
     else out = rcweb.value_matches(e.data.csv, e.data.contract, e.data.result);
     ctx.postMessage({ id, result: JSON.parse(out) });
   } catch (err) {
-    ready = null;
-    ctx.postMessage({
-      id,
-      result: { error: String((err as Error)?.message ?? err).includes('integrity') ? 'engine_integrity_failed' : 'engine_failed' },
-    });
+    const e = err as { type?: string; name?: string; message?: string };
+    if (!started) {
+      // The engine did not start: this browser cannot run it, or its files did not match.
+      ready = null;
+      const code = String(e?.message ?? err).includes('integrity') ? 'engine_integrity_failed' : 'engine_failed';
+      ctx.postMessage({ id, result: { error: code } });
+      return;
+    }
+    // A step failed in a running engine. The console gets where, never the error's message (it may quote a cell).
+    console.error('ReportCheck engine error', op, e?.type ?? e?.name ?? 'Error', tracebackPlaces(String(e?.message ?? '')));
+    // A Python error leaves the interpreter usable; anything else may not, so the next step starts it again.
+    if (!e?.type) ready = null;
+    ctx.postMessage({ id, result: { error: 'engine_error' } });
   }
 };

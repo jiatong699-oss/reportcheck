@@ -91,6 +91,8 @@ export type BookWork = {
   places?: BookCell[];
   /** The number on the same row of the report whose calculation this converts with the stated rate. */
   from_row?: string;
+  /** Where the program failed on this number: the type of the error and places in the code, no values. */
+  crash?: { type: string; at: string[] };
 };
 
 /** One cell of a data table; row counts from 0 within the table. */

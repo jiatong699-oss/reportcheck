@@ -2,7 +2,9 @@
 // script and CI run it with the other checks. tests/test_regressions.py holds the cases in the engine. Made-up data.
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
-import { bookFormula, gapText, subtotalText } from '../src/lib/booktext.ts';
+import { bookFormula, bookReason, gapText, subtotalText } from '../src/lib/booktext.ts';
+import { crashes, markFailed, tracebackPlaces } from '../src/lib/enginelog.ts';
+import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
 import { withoutNoise, xlsxSheets } from '../src/lib/xlsx.ts';
@@ -137,6 +139,31 @@ same(
   'r4: a difference equal to a line of the report',
   gapText({ difference: n(69987, 100), opposite_sign: false, found: [{ side: 'report', rows: [], claim: { id: 'c6', literal: '-699.87', label: '平台费用' } }] }, 'zh'),
   '报告比这种算法多 699.87。差额可能来自报告里「平台费用」的 -699.87（这种算法用的数可能已经扣除了这一项）。',
+);
+
+// ---- round 5: a review stopped after ten numbers with "出错：engine_failed", the code shown as it was, nothing logged
+const traceback = [
+  'Traceback (most recent call last):',
+  '  File "/rc/rcweb.py", line 334, in book_next',
+  '    out = _replay(env, json.loads(answers_json), rcbook.BOOK_SCHEMA, rcbook.run_book, rcbook.book_body)',
+  '  File "/rc/rcbook.py", line 812, in run_book',
+  '    findings.update(env.by_row(findings))',
+  '  File "/rc/rcbook.py", line 700, in by_row',
+  "KeyError: 'a quoted cell 123.45'",
+].join('\n');
+same('r5: the console gets where the engine failed, never the message', tracebackPlaces(traceback), ['rcweb.py:334 book_next', 'rcbook.py:812 run_book', 'rcbook.py:700 by_row']);
+const pending = { claim_id: 'c2', verdict: 'unresolved', reason_code: 'book_pending', steps: [], warnings: [] };
+const marked = markFailed({ findings: [{ ...pending, claim_id: 'c1', verdict: 'match', reason_code: 'consistent' }, pending] }, ['c1', 'c2']);
+same(
+  'r5: a request the engine failed on twice: its waiting numbers get the reason, the others keep theirs',
+  marked.findings.map((f) => [f.claim_id, f.verdict, f.reason_code]),
+  [['c1', 'match', 'consistent'], ['c2', 'unresolved', 'book_crashed']],
+);
+same('r5: numbers the program failed on, for the console', crashes(marked.findings), [{ id: 'c2', type: 'engine_error', at: [] }]);
+same('r5: the reason a visitor reads', bookReason('book_crashed', undefined, 'zh')?.headline, '程序核对这个数时出错，没有结论。');
+check(
+  'r5: no code on the page: engine_failed only for an engine that did not start, any code without a message in words',
+  errorText('engine_failed', 'zh').includes('无法在这个浏览器中启动') && !/engine|_/.test(errorText('engine_error', 'zh') + errorText('no_such_code', 'zh')),
 );
 
 const ok = results.every(Boolean);

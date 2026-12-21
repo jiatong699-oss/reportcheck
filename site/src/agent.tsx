@@ -5,7 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { Check, Result, Summary } from './types';
 import { callEngine } from './engine/client';
 import { callClaude, claudeError, costOf, relayAvailable } from './lib/claude';
-import { TIMEOUT } from './lib/attempt';
+import { FATAL, TIMEOUT } from './lib/attempt';
+import { errorCode } from './lib/apierror';
+import { crashes, markFailed } from './lib/enginelog';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
 import { noiseIds, readableSpans } from './lib/noise';
@@ -210,7 +212,8 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
   };
 
   /** Every number of the summary sheets against every table of the workbook: the key numbers first, then the rest in
-   *  the order of the report, up to BOOK_CAP, ten to a request. The result is saved after each request. */
+   *  the order of the report, up to BOOK_CAP, ten to a request. The result is saved after each request. A request
+   *  that fails is tried once more; then the review goes on with the next ten. */
   const checkBook = async (check: Check, key: string, only?: string[]) => {
     const open = new Set(check.result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
     const noise = noiseIds(check.report, check.result);
@@ -226,29 +229,43 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     // Dates, codes and list numbers stay readable for the model; a stated rate or a note is hidden like any figure.
     const spans = readableSpans(check.report);
     let current: Check = { ...check, bookIds: [...new Set([...chosen, ...(only ?? [])])] };
+    let failed: string | null = null;
     try {
       for (let at = 0; at < ids.length; at += BOOK_BATCH) {
         const batch = ids.slice(at, at + BOOK_BATCH);
         setProgress({ checkId: check.id, queue: ids.slice(at), active: batch });
-        const out = await converse(
-          (given) =>
-            callEngine('book_next', {
-              report: enc(current.report),
-              result: JSON.stringify(current.result),
-              tables: JSON.stringify(current.book),
-              ids: JSON.stringify(batch),
-              spans,
-              answers: JSON.stringify(given),
-            }),
-          (body) => callClaude(body, key, TIMEOUT.whole, ctl.signal),
-          answers,
-        );
-        if (out.error) throw new Error(out.error);
-        const last = at + BOOK_BATCH >= ids.length;
-        current = { ...current, result: out.value.result as Result, ...(last ? { bookVersion: BOOK_VERSION } : {}) };
+        const step = () =>
+          converse(
+            (given) =>
+              callEngine('book_next', {
+                report: enc(current.report),
+                result: JSON.stringify(current.result),
+                tables: JSON.stringify(current.book),
+                ids: JSON.stringify(batch),
+                spans,
+                answers: JSON.stringify(given),
+              }),
+            (body) => callClaude(body, key, TIMEOUT.whole, ctl.signal),
+            answers,
+          );
+        let out = await step();
+        if (out.error && !FATAL.has(errorCode(out.error))) out = await step();
+        if (out.error && FATAL.has(errorCode(out.error))) throw new Error(out.error);
+        if (out.error) {
+          // The engine failing on these numbers would fail again: they get no verdict, with the reason. A failed
+          // request to the model leaves them waiting, and the next visit tries them again.
+          if (errorCode(out.error) === 'engine_error') current = { ...current, result: markFailed(current.result, batch) };
+          else failed ??= out.error;
+        } else {
+          current = { ...current, result: out.value.result as Result };
+          const lost = crashes(current.result.findings.filter((f) => batch.includes(f.claim_id)));
+          if (lost.length) console.error('ReportCheck: numbers the program failed on', lost);
+        }
+        if (at + BOOK_BATCH >= ids.length) current = { ...current, bookVersion: BOOK_VERSION };
         await saveCheck(current);
         onSaved(current);
       }
+      if (failed) setError('some_failed\n' + failed);
     } catch (e) {
       setError((e as Error).message);
     } finally {

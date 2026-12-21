@@ -7,7 +7,9 @@ A number is called a mismatch only when a second, separate reading gives the sam
 """
 
 import json
+import os
 import re
+import traceback
 from fractions import Fraction
 
 from reportcheck import POLICY
@@ -21,6 +23,7 @@ RETRY_ROOM = 9000
 MAX_NUMBERS = 10
 MAX_TERMS = 4
 PENDING = 'book_pending'
+CRASHED = 'book_crashed'
 
 BOOK_SYSTEM = (
     'You work out how numbers in a report are calculated from the tables of a workbook. You get the report text with '
@@ -146,6 +149,13 @@ _BLANK = {'', '-', '–', '—', '/', 'n/a', 'na'}
 
 def _blank(cell):
     return cell.strip().lower() in _BLANK
+
+
+def crashed(exc):
+    """Where the program failed on a number, without any value from the report or the tables: the type of the error and
+    the last places in the code (file, line, function). Kept with the number, and logged by the page."""
+    frames = traceback.extract_tb(exc.__traceback__)[-4:]
+    return {'type': type(exc).__name__, 'at': [f'{os.path.basename(f.filename)}:{f.lineno} {f.name}' for f in frames]}
 
 
 # A decimal figure of the report other than a percentage: an exchange rate such as 7.12, or a unit.
@@ -613,6 +623,8 @@ class BookEnv:
         }
         if 'blocked' in outcome:
             return {**out, 'reason_code': outcome['blocked']}
+        if 'crashed' in outcome:
+            return {**out, 'reason_code': CRASHED, 'book': {'crash': outcome['crashed']}}
         # A number left without a calculation still says where the workbook holds that value, if anywhere.
         if 'missing' in outcome:
             return {**out, 'reason_code': 'book_missing', 'book': {'missing': outcome['missing'], 'places': self.places(cid)}}
@@ -664,6 +676,16 @@ class BookEnv:
         out.update(precision=precision, warnings=warnings, verdict='mismatch', reason_code='value_differs')
         return out
 
+    def safe_finding(self, cid, outcome):
+        """finding, with a failure of the program on this number kept to this number: it gets no verdict, and the reason
+        says so (a CheckError keeps its code). The other numbers of the request are checked as usual."""
+        try:
+            return self.finding(cid, outcome)
+        except CheckError as exc:
+            return self.finding(cid, {'blocked': exc.code})
+        except Exception as exc:  # noqa: BLE001 - one number's failure must not stop the others
+            return self.finding(cid, {'crashed': crashed(exc)})
+
     def convention(self, cid, book, compared, parsed, convert):
         """The first known difference of convention that makes the calculated value equal the reported one, tried in
         this order: the other sign; a rate or factor the report states; a unit of 100, 1,000 or 10,000; each row rounded
@@ -697,40 +719,49 @@ class BookEnv:
         open_ = [i for i, f in known.items() if f.get('verdict') != 'match' and f.get('reason_code') != PENDING and i in self.claims]
         out = {}
         for cid in open_:
-            claim = self.claims[cid]
             try:
-                parsed = parse_literal(claim['literal'])
-            except CheckError:
-                continue
-            if parsed['unit'] in ('percent', 'pp') or claim.get('parse_reason'):
-                continue
-            for other, f in known.items():
-                book = f.get('book') or {}
-                if other == cid or self.line.get(other) != self.line.get(cid) or f.get('verdict') != 'match':
-                    continue
-                if book.get('kind') != 'amount' or book.get('divide_by') or not book.get('add') or book.get('convert'):
-                    continue
-                base = Fraction(int(f['expected']['exact']['numerator']), int(f['expected']['exact']['denominator']))
-                fid = next(
-                    (
-                        (fid, by)
-                        for fid, (_, factor) in self.factors.items()
-                        for by, v in (('multiply', base * factor), ('divide', base / factor))
-                        if abs(v - parsed['value']) <= abs(v) * _half_step(self.factors[fid][0]) / factor + _half_step(claim['literal'])
-                    ),
-                    None,
-                )
-                if not fid:
-                    continue
-                literal, factor = self.factors[fid[0]]
-                value = base * factor if fid[1] == 'multiply' else base / factor
-                reading = ((known[cid].get('book') or {}).get('reading')) or book['reading']
-                work = {**book, 'reading': reading, 'convert': {'figure': literal, 'by': fid[1]}, 'from_row': self.claims[other]['literal']}
-                done = self.finding(cid, {'book': work, 'value': guard(value)})
-                if done['verdict'] == 'match':
-                    out[cid] = {**done, 'warnings': [*done['warnings'], 'row_converted']}
-                    break
+                done = self._by_row(cid, known)
+            except Exception:  # noqa: BLE001 - an explanation that fails leaves the number as it was
+                done = None
+            if done:
+                out[cid] = done
         return out
+
+    def _by_row(self, cid, known):
+        """by_row for one number: its finding when the other number of its row, converted, agrees; else None."""
+        claim = self.claims[cid]
+        try:
+            parsed = parse_literal(claim['literal'])
+        except CheckError:
+            return None
+        if parsed['unit'] in ('percent', 'pp') or claim.get('parse_reason'):
+            return None
+        for other, f in known.items():
+            book = f.get('book') or {}
+            if other == cid or self.line.get(other) != self.line.get(cid) or f.get('verdict') != 'match':
+                continue
+            if book.get('kind') != 'amount' or book.get('divide_by') or not book.get('add') or book.get('convert'):
+                continue
+            base = Fraction(int(f['expected']['exact']['numerator']), int(f['expected']['exact']['denominator']))
+            fid = next(
+                (
+                    (fid, by)
+                    for fid, (_, factor) in self.factors.items()
+                    for by, v in (('multiply', base * factor), ('divide', base / factor))
+                    if abs(v - parsed['value']) <= abs(v) * _half_step(self.factors[fid][0]) / factor + _half_step(claim['literal'])
+                ),
+                None,
+            )
+            if not fid:
+                continue
+            literal, factor = self.factors[fid[0]]
+            value = base * factor if fid[1] == 'multiply' else base / factor
+            reading = ((known[cid].get('book') or {}).get('reading')) or book['reading']
+            work = {**book, 'reading': reading, 'convert': {'figure': literal, 'by': fid[1]}, 'from_row': self.claims[other]['literal']}
+            done = self.finding(cid, {'book': work, 'value': guard(value)})
+            if done['verdict'] == 'match':
+                return {**done, 'warnings': [*done['warnings'], 'row_converted']}
+        return None
 
     def report_places(self, cid, delta, step):
         """Other numbers of the report equal to a difference, at their written precision: the reading may have used an
@@ -800,6 +831,8 @@ def run_book(env, call, max_calls=MAX_CALLS):
                 outcomes[cid] = {'book': book, 'value': value}
             except CheckError as exc:
                 outcomes[cid] = {'error': exc.code}
+            except Exception as exc:  # noqa: BLE001 - kept to this number
+                outcomes[cid] = {'crashed': crashed(exc)}
         for cid in ids:
             outcomes.setdefault(cid, {'error': 'not_answered'})
         return answer, outcomes
@@ -819,7 +852,7 @@ def run_book(env, call, max_calls=MAX_CALLS):
             }
         ]
         outcomes.update(ask(wrong, history)[1])
-    findings = {**blocked, **{i: env.finding(i, outcomes[i]) for i in env.ids}}
+    findings = {**blocked, **{i: env.safe_finding(i, outcomes[i]) for i in env.ids}}
     # A number the same row gives in another currency, before it is called a mismatch or asked about again; numbers of
     # earlier requests too, whose other number is only checked now.
     findings.update(env.by_row(findings))
@@ -832,10 +865,11 @@ def run_book(env, call, max_calls=MAX_CALLS):
                 findings[i] = {**findings[i], 'verdict': 'unresolved', 'reason_code': 'book_unclear', 'steps': []}
                 if 'book' in again[i]:
                     other = {**again[i]['book'], 'value': exact(again[i]['value'])}
-                    findings[i]['book'] = {
-                        **findings[i]['book'],
-                        'other': {**other, 'gap': env.gap(i, again[i]['book'], again[i]['value'])},
-                    }
+                    try:
+                        other['gap'] = env.gap(i, again[i]['book'], again[i]['value'])
+                    except Exception:  # noqa: BLE001 - where a difference may come from is an explanation only
+                        pass
+                    findings[i]['book'] = {**findings[i]['book'], 'other': other}
     return {'findings': findings, 'calls': calls, 'history': history}
 
 

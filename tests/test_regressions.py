@@ -7,7 +7,8 @@ Round 3: refunds and fees stored as negative numbers, read as minus a negative c
 sign. Since: a unit of thousands, rounding row by row, and total rows inside a table, checked by the program alone.
 Round 4: a summary in two currencies, whose cells "-142.83 -699.87" were read as a range and whose sales in yuan were
 read from a converted column that holds the net amount; a difference equal to another line of the report; questions
-whose honest answer disagreed with a wrong verdict."""
+whose honest answer disagreed with a wrong verdict.
+Round 5: one failure of the program on one number stopped a whole review; it now stays with that number."""
 
 import json
 import sys
@@ -265,3 +266,74 @@ class Round4(TestCase):
         self.assertEqual((reply['kind'], reply['claims']), ('recheck', [cid]))
         pending = rcqa.BookAsk(json.loads(rcweb.book_start(report.encode())), [long], None, 'why', report)
         self.assertEqual(pending.final('recheck', {'text': 'x', 'claims': [cid]}, set())[1]['error'], 'recheck_needs_checked_numbers')
+
+
+class Round5(TestCase):
+    """A workbook review stopped after its first ten numbers with engine_failed: one failure of the program ended the
+    whole review. A failure on one number now stays with that number; the cause in the real file is not known, so the
+    failures here are made on purpose."""
+
+    def setUp(self):
+        self.r4 = Round4()
+        self.result, ids = self.r4.start()
+        self.cad, self.fee, self.refund = ids['971.97'], ids['-142.83'], ids['60.16']
+        reading = self.r4.reading
+        self.replies = [
+            {
+                'numbers': [
+                    reading(self.cad, [term('明细', '销售CAD')]),
+                    reading(self.fee, [term('明细', '平台费CAD')]),
+                    reading(self.refund, [term('明细', '退款CAD')]),
+                ]
+            }
+        ] * 3
+
+    def run_with(self, target, name, failing):
+        original = getattr(target, name)
+        setattr(target, name, failing(original))
+        try:
+            return self.r4.run_book(self.result, [self.cad, self.fee, self.refund], self.replies)[1]
+        finally:
+            setattr(target, name, original)
+
+    def assert_kept_to(self, found, cid, kind):
+        f = found[cid]
+        self.assertEqual((f['verdict'], f['reason_code']), ('unresolved', 'book_crashed'))
+        self.assertEqual(f['book']['crash']['type'], kind)
+        self.assertTrue(f['book']['crash']['at'] and all(a.split(':')[0].endswith('.py') for a in f['book']['crash']['at']))
+        # Where it failed, never what: the error's message may quote a figure or a cell.
+        self.assertNotIn('quoted', json.dumps(f))
+        self.assertEqual(found[self.cad]['verdict'], 'match')
+
+    def test_r5_a_failure_while_judging_one_number_leaves_the_others_checked(self):
+        def failing(original):
+            def compared(env, cid, book, value):
+                if cid == self.fee:
+                    raise KeyError('a quoted cell')
+                return original(env, cid, book, value)
+
+            return compared
+
+        self.assert_kept_to(self.run_with(rcbook.BookEnv, 'compared', failing), self.fee, 'KeyError')
+
+    def test_r5_a_failure_while_calculating_one_number_leaves_the_others_checked(self):
+        def failing(original):
+            def take(tables, t):
+                if t['column'] == '平台费CAD':
+                    raise ZeroDivisionError('quoted')
+                return original(tables, t)
+
+            return take
+
+        self.assert_kept_to(self.run_with(rcbook, 'take', failing), self.fee, 'ZeroDivisionError')
+
+    def test_r5_a_failure_converting_by_the_row_changes_nothing(self):
+        def failing(original):
+            def by_row_one(env, cid, known):
+                raise TypeError('quoted')
+
+            return by_row_one
+
+        found = self.run_with(rcbook.BookEnv, '_by_row', failing)
+        self.assertEqual(found[self.cad]['verdict'], 'match')
+        self.assertNotIn('book_crashed', [f['reason_code'] for f in found.values()])

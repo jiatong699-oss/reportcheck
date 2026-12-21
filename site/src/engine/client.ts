@@ -3,6 +3,8 @@ type Pending = { resolve: (v: any) => void; onProgress?: (stage: string, detail?
 
 let worker: Worker | null = null;
 let seq = 0;
+/** Whether the engine has answered a step: after that, a worker that dies failed on a step, it did not fail to start. */
+let started = false;
 const pending = new Map<number, Pending>();
 
 function get(): Worker {
@@ -14,12 +16,14 @@ function get(): Worker {
       if (e.data.progress) p.onProgress?.(e.data.progress, e.data.detail);
       else {
         pending.delete(e.data.id);
+        if (!['engine_failed', 'engine_integrity_failed'].includes(e.data.result?.error)) started = true;
         p.resolve(e.data.result);
       }
     };
-    worker.onerror = () => {
+    worker.onerror = (e) => {
+      console.error('ReportCheck engine stopped', e.message);
       for (const [id, p] of pending) {
-        p.resolve({ error: 'engine_failed' });
+        p.resolve({ error: started ? 'engine_error' : 'engine_failed' });
         pending.delete(id);
       }
       worker = null;

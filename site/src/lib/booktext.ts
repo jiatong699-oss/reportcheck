@@ -163,6 +163,12 @@ export function bookReason(
       headline: L(lang, 'No way to calculate this number from the workbook was found.', '没找到用工作簿算出这个数字的方法。'),
       detail: [work?.missing, placesText(work?.places, lang)].filter(Boolean).join(' ') || null,
     };
+  if (code === 'book_crashed')
+    return {
+      short: L(lang, 'Program error', '程序出错'),
+      headline: L(lang, 'The program failed while checking this number, so there is no verdict.', '程序核对这个数时出错，没有结论。'),
+      detail: null,
+    };
   if (code === 'book_unclear')
     return {
       short: L(lang, 'Two possible calculations', '算法不确定'),

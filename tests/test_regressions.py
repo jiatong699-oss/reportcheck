@@ -12,7 +12,8 @@ Round 5: one failure of the program on one number stopped a whole review; it now
 Round 6: one data file and no report: its total rows, a summary and questions, with no number of the stand-in text checked.
 Round 7: a report and no data (a statistical bulletin): checked against its own numbers and the tables written in it.
 Round 8: a written 0.00 that stopped a review; equal numbers of different items; percentage points read as three terms.
-Round 9 (site only, site/scripts/regression-test.mjs): numbers the free daily allowance did not reach."""
+Round 9 (site only, site/scripts/regression-test.mjs): numbers the free daily allowance did not reach.
+Round 10: a figure per head divided by the population at the end of the year; ratio readings of an official report."""
 
 import json
 import sys
@@ -546,3 +547,80 @@ class Round8(TestCase):
         sent = json.loads(json.loads(out['ok']['request'])['messages'][0]['content'])
         self.assertLess(len(sent['report']), len(long) / 3)
         self.assertIn(f'⟦{gdp}⟧', sent['report'])
+
+
+def own_table(start):
+    return {
+        'name': '报告里的数',
+        'headers': ['编号', '数值'],
+        'rows': [[c['claim_id'], c['literal']] for c in start['claims']],
+        'own': True,
+    }
+
+
+class Round10(TestCase):
+    """An official bulletin checked against itself: a figure per head divided by the population at the year's end was
+    called a mismatch, though such figures use the average over the year; a total worked back from a rounded share
+    showed no range. Made-up reports."""
+
+    WITH_CHANGE = '年末常住人口 1000 万人，比上年末减少 20 万人。\n\n全年地区生产总值 5000.0 亿元。\n\n人均地区生产总值 49505 元。\n'
+    WITHOUT = '年末常住人口 1000 万人。\n\n全年地区生产总值 5000.0 亿元。\n\n人均地区生产总值 49505 元。\n'
+    SHARES = '全年地区生产总值 5000.0 亿元，第一产业增加值 401.2 亿元，占地区生产总值的比重为 8.0%。\n\n第三产业占比 60.0%，第三产业增加值 2800.0 亿元。\n\n第一产业和第三产业增加值共 3300.0 亿元。\n'
+
+    def check(self, text, readings):
+        start = json.loads(rcweb.book_start(text.encode()))
+        ids = {c['literal']: c['claim_id'] for c in start['claims']}
+        own = own_table(start)
+        mine = lambda *lits: term('报告里的数', '数值', 编号=[ids[x] for x in lits])  # noqa: E731
+        numbers = [
+            {
+                'id': ids[lit],
+                'reading': 'it',
+                'kind': 'amount',
+                'add': [mine(*add)],
+                'divide_by': [mine(*by)] if by else [],
+                'convert': None,
+            }
+            for lit, add, by in readings
+        ]
+        out = json.loads(
+            rcweb.book_next(
+                text.encode(),
+                json.dumps(start),
+                json.dumps([own]),
+                json.dumps([n['id'] for n in numbers]),
+                '[]',
+                json.dumps([{'numbers': numbers}] * 3),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return ids, {f['claim_id']: f for f in out['ok']['result']['findings']}
+
+    def test_r10_a_figure_per_head_uses_the_average_population(self):
+        ids, found = self.check(self.WITH_CHANGE, [('49505 元', ['5000.0 亿元'], ['1000 万'])])
+        f = found[ids['49505 元']]
+        self.assertEqual(f['verdict'], 'match')
+        self.assertEqual((f['book']['per_capita']['change'], f['book']['per_capita']['direction']), ('20 万', '减少'))
+
+    def test_r10_without_the_change_a_figure_per_head_has_no_verdict(self):
+        ids, found = self.check(self.WITHOUT, [('49505 元', ['5000.0 亿元'], ['1000 万'])])
+        f = found[ids['49505 元']]
+        self.assertEqual((f['verdict'], f['reason_code']), ('unresolved', 'book_per_capita'))
+
+    def test_r10_only_an_unambiguous_reading_calls_a_number_wrong(self):
+        ids, found = self.check(
+            self.SHARES,
+            [
+                ('5000.0 亿元', ['401.2 亿元'], ['8.0%']),
+                ('60.0%', ['2800.0 亿元'], ['5000.0 亿元']),
+                ('3300.0 亿元', ['401.2 亿元', '2800.0 亿元'], None),
+            ],
+        )
+        gdp, share, pair = found[ids['5000.0 亿元']], found[ids['60.0%']], found[ids['3300.0 亿元']]
+        # Worked back from a share written to one place: within that rounding, with the range and what limits it.
+        self.assertEqual((gdp['verdict'], gdp['book']['range']['coarse']), ('match', '8.0%'))
+        self.assertIn('own_rounding', gdp['warnings'])
+        # A share that does not come out: the basis may differ; no verdict, never a mismatch.
+        self.assertEqual((share['verdict'], share['reason_code']), ('unresolved', 'book_own_unclear'))
+        # Parts that do not add up to the total written: that is a mismatch.
+        self.assertEqual(pair['verdict'], 'mismatch')

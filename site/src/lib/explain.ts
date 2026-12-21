@@ -3,7 +3,7 @@ import type { Check, Claim, Column, Finding, Ref, Resolution, Verdict } from '..
 import type { Lang } from '../i18n';
 import { parseCsv, type Table } from './csv';
 import { bookReason } from './booktext';
-import { decimalsOf, formatInUnit, formatRaw } from './num';
+import { decimalsOf, formatInUnit, formatRaw, inWritten, writtenUnit } from './num';
 
 export type Cell = { row: number; col: number };
 
@@ -148,7 +148,11 @@ export function buildView(check: Check, lang: Lang): CheckView {
       const showAbs =
         !!dir && (op === 'diff' || op === 'pct_change' || f.book?.kind === 'change') && !f.reported?.exact.numerator.startsWith('-');
       const shown = showAbs && negative ? { ...e, numerator: e.numerator.slice(1) } : e;
-      computed = formatInUnit(shown, f.expected.unit, f.expected.quantity_kind, refDp);
+      // A workbook number written in 亿元 or 万人 is shown in that unit, not in bare yuan or people.
+      computed =
+        f.book && f.expected.unit !== 'ratio' && writtenUnit(claim.literal).factor > 1n
+          ? inWritten(shown, claim.literal)
+          : formatInUnit(shown, f.expected.unit, f.expected.quantity_kind, refDp);
       if (showAbs) {
         computedNote = negative ? L(lang, 'decrease', '下降') : L(lang, 'increase', '上升');
       }

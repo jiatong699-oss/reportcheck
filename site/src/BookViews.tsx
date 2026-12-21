@@ -84,7 +84,7 @@ export function BookEvidence({ item, running, open }: { item: Item; running: boo
                 {work.other.reading}
               </p>
               <div className="formula">
-                {bookFormula(work.other, work.other.value as Exact, item.finding.expected?.unit === 'ratio', lang)}
+                {bookFormula(work.other, work.other.value as Exact, item.finding.expected?.unit === 'ratio', lang, item.claim.literal)}
               </div>
               <Terms work={work.other} />
               {work.other.gap && <p className="calc-note book-gap">{gapText(work.other.gap, lang)}</p>}

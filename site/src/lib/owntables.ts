@@ -124,3 +124,61 @@ export function quietIds(check: {
   if (check.own) for (const id of tableIds(check.result.claims, check.own.spans)) out.add(id);
   return out;
 }
+
+type FindingOf = { claim_id: string; verdict: string; reason_code: string; book?: { missing?: string } | null; [k: string]: unknown };
+
+/** A report checked against itself, at its start: numbers compared with last year marked as needing outside data
+ *  (never asked about), and the table of its other numbers. Used when a check is made and when a saved one is made
+ *  new for a later version, so both count the same way. */
+export function ownStart<R extends { claims: ClaimLike[]; findings: FindingOf[] }>(text: string, result: R, spans: Span[]): { result: R; table: BookTable } {
+  const noise = noiseIds(text, result);
+  const last = comparedIds(text, result.claims.filter((c) => !noise.has(c.claim_id)));
+  return {
+    result: {
+      ...result,
+      findings: result.findings.map((f) =>
+        last.has(f.claim_id)
+          ? { ...f, verdict: 'unresolved', reason_code: 'book_external', steps: [], warnings: [], book: { missing: 'compared_with_last_year', places: [] } }
+          : f,
+      ),
+    },
+    table: ownTable(result.claims, noise, spans),
+  };
+}
+
+/** A report checked against itself, counted over all of its own numbers (not its tables' cells, dates or codes, or
+ *  the few the rules leave out): how many compare with last year, how many were checked, how many of those need
+ *  outside data, how many wait, and how many requests could not reach. */
+export function ownCounts(check: { report: string; result: { claims: ClaimLike[]; findings: FindingOf[] }; own?: { spans: Span[] } }) {
+  const quiet = quietIds(check);
+  const byId = new Map(check.result.findings.map((f) => [f.claim_id, f]));
+  const base = check.result.claims.filter((c) => !quiet.has(c.claim_id) && !c.parse_reason).map((c) => byId.get(c.claim_id));
+  const n = (test: (f: FindingOf) => boolean) => base.filter((f) => f && test(f)).length;
+  const lastYear = n((f) => f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year');
+  const outside = n((f) => f.reason_code === 'book_external') - lastYear;
+  const waiting = n((f) => f.reason_code === 'book_pending');
+  const quota = n((f) => f.reason_code === 'book_quota');
+  return { total: base.length, lastYear, outside, waiting, quota, checked: base.length - lastYear - waiting - quota };
+}
+
+/** Numbers in the order a review takes them, those with another number of the report in their paragraph first: a
+ *  number alone in its paragraph (a total with no parts nearby) can seldom be checked from the report itself. */
+export function related(text: string, claims: ClaimLike[], order: string[], quiet: Set<string>): string[] {
+  const breaks: number[] = [];
+  for (let at = text.indexOf('\n\n'); at >= 0; at = text.indexOf('\n\n', at + 2)) breaks.push(at);
+  const paragraph = (start: number) => {
+    let lo = 0;
+    let hi = breaks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (breaks[mid] < start) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const where = new Map(claims.map((c) => [c.claim_id, paragraph(c.location.start)]));
+  const size = new Map<number, number>();
+  for (const c of claims) if (!quiet.has(c.claim_id) && !c.parse_reason) size.set(where.get(c.claim_id)!, (size.get(where.get(c.claim_id)!) ?? 0) + 1);
+  const paired = (id: string) => (size.get(where.get(id) ?? -1) ?? 0) > 1;
+  return [...order.filter(paired), ...order.filter((id) => !paired(id))];
+}

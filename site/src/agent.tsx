@@ -11,7 +11,7 @@ import { crashes, markFailed, markStopped } from './lib/enginelog';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
 import { readableSpans } from './lib/noise';
-import { quietIds } from './lib/owntables';
+import { ownStart, quietIds, related, reportTables } from './lib/owntables';
 import { BOOK_BATCH, BOOK_CAP } from './lib/book';
 import { withoutNoise } from './lib/xlsx';
 import records from './sample-agent-records.json';
@@ -19,7 +19,7 @@ import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 10;
+const BOOK_VERSION = 11;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -227,8 +227,11 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     const noise = quietIds(check);
     for (const f of check.result.findings) if (f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year') noise.add(f.claim_id);
     const keyIds = (check.summary?.key ?? []).map((k) => k.id);
-    const order = [...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)];
-    const chosen = [...new Set(order)].filter((id) => !noise.has(id)).slice(0, BOOK_CAP);
+    let order = [...new Set([...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)])].filter((id) => !noise.has(id));
+    // A report checked against itself: numbers with another number in their paragraph first, so the places go to
+    // numbers the report can settle.
+    if (check.own) order = related(check.report, check.result.claims, order, noise);
+    const chosen = order.slice(0, BOOK_CAP);
     const ids = (only ?? chosen).filter((id) => open.has(id));
     if (!ids.length || busy.current) return;
     busy.current = true;
@@ -273,7 +276,11 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
           // The engine failing on these numbers would fail again: they get no verdict, with the reason. A failed
           // request to the model leaves them waiting, and the next visit tries them again.
           if (errorCode(out.error) === 'engine_error') current = { ...current, result: markFailed(current.result, batch) };
-          else failed ??= out.error;
+          else {
+            // Said on each number, with the reason, and tried again the next time the page opens.
+            failed ??= out.error;
+            current = { ...current, result: markStopped(current.result, batch, errorCode(out.error)) };
+          }
         } else {
           current = { ...current, result: out.value.result as Result };
           const lost = crashes(current.result.findings.filter((f) => batch.includes(f.claim_id)));
@@ -304,14 +311,21 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
       rows: t.rows.map((r) => r.map(clean)),
       ...(t.totals ? { totals: t.totals.map((x) => ({ ...x, cells: x.cells.map(clean) })) } : {}),
     }));
-    const result = (await callEngine('book_start', { report: enc(report) })) as Result & { error?: string };
-    if (result.error) return check;
-    const sub = await callEngine('book_subtotals', { tables: JSON.stringify(book) });
+    const started = (await callEngine('book_start', { report: enc(report) })) as Result & { error?: string };
+    if (started.error) return check;
+    // A report checked against itself is set up again the same way it was made: its tables, its own numbers, and its
+    // numbers compared with last year marked.
+    const own = check.own ? reportTables(report) : null;
+    const begun = own ? ownStart(report, started, own.spans) : null;
+    const result = begun ? begun.result : started;
+    if (own && begun) book.splice(0, book.length, ...own.tables, begun.table);
+    const sub = await callEngine('book_subtotals', { tables: JSON.stringify(own ? own.tables : book) });
     const fresh: Check = {
       ...check,
       report,
       book,
       result,
+      ...(own ? { own: { spans: own.spans } } : {}),
       subtotals: sub.ok ?? check.subtotals,
       summary: report === check.report ? check.summary : undefined,
       bookVersion: undefined,

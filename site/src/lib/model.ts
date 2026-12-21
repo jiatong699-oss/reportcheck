@@ -2,10 +2,10 @@
 import type { Check } from '../types';
 import type { Lang } from '../i18n';
 import { buildView, humanColumn, type CheckView, type ClaimView } from './explain';
-import { formatExact, formatRaw } from './num';
+import { formatExact, formatRaw, inWritten, writtenUnit } from './num';
 import { conflicts } from './conflicts';
 import { quietIds } from './owntables';
-import { bookFormula, bookReason, rateNote, rowNote } from './booktext';
+import { averageNote, bookFormula, bookReason, rangeNote, rateNote, rowNote } from './booktext';
 
 export type Item = ClaimView & {
   short: string;
@@ -90,7 +90,9 @@ function precisionNote(v: ClaimView, lang: Lang): string {
   let step = '';
   if (q) {
     const f = formatExact(q, { multiply: unit === 'ratio' ? 100 : 1, maxDp: 6 }).text;
-    step = unit === 'ratio' ? `${f}${v.finding.expected?.quantity_kind === 'rate_difference' ? ' pp' : '%'}` : f;
+    // A number written in 亿元 is compared to the nearest 1 亿元, not "to the nearest 100,000,000".
+    const written = unit !== 'ratio' && writtenUnit(v.claim.literal).factor > 1n ? inWritten(q, v.claim.literal, 6).replace(/^≈ /, '') : '';
+    step = unit === 'ratio' ? `${f}${v.finding.expected?.quantity_kind === 'rate_difference' ? ' pp' : '%'}` : written || f;
   }
   let s = step
     ? L(lang, `Compared at the precision written in the report (to the nearest ${step}).`, `按报告写出的精度比较（精确到 ${step}）。`)
@@ -148,7 +150,7 @@ export function buildModel(check: Check, lang: Lang): Model {
         if (op === 'diff' && !scale) formulaText = `${raw[1]} − ${raw[0]} = ${r}`;
       }
       if (v.finding.book?.add && v.finding.expected)
-        formulaText = bookFormula(v.finding.book, v.finding.expected.exact, v.finding.expected.unit === 'ratio', lang);
+        formulaText = bookFormula(v.finding.book, v.finding.expected.exact, v.finding.expected.unit === 'ratio', lang, v.claim.literal);
       const line = check.report.slice(0, v.claim.location.start).split('\n').length;
       const cellRefs = v.rowsAreCandidates ? [] : v.cells.map((c) => colLetter(c.col) + csvLine(c.row));
       const note =
@@ -158,6 +160,8 @@ export function buildModel(check: Check, lang: Lang): Model {
               precisionNote(v, lang),
               v.finding.warnings.includes('row_converted') ? rowNote(v.finding.book, lang) : '',
               v.finding.warnings.includes('rate_rounding') ? rateNote(v.finding.book, lang) : '',
+              v.finding.warnings.includes('own_rounding') ? rangeNote(v.finding.book, v.claim.literal, lang) : '',
+              averageNote(v.finding.book, lang),
               v.finding.book && v.verdict === 'mismatch' ? v.detail : '',
             ]
               .filter(Boolean)

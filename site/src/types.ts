@@ -69,6 +69,8 @@ export type BookTerm = {
   filters: BookFilter[];
   rows: number[];
   value: Exact;
+  /** One of the report's own numbers, as the report writes it (401.2 亿元, 8.0%). */
+  literal?: string;
 };
 export type BookWork = {
   reading?: string;
@@ -91,6 +93,11 @@ export type BookWork = {
   places?: BookCell[];
   /** The number on the same row of the report whose calculation this converts with the stated rate. */
   from_row?: string;
+  /** A figure per head: the population at the year's end and, when the report gives its change, the average. */
+  per_capita?: { end: string; change?: string; direction?: string; start?: Exact; average?: Exact };
+  /** A reading that agrees only within the rounding of the numbers it uses: its range, and the input written to the
+   *  fewest places. */
+  range?: { low: Exact; high: Exact; coarse?: string };
   /** Why a number was not reached: the request could not be sent (relay_limit, usage_limit, no_credit). */
   stopped?: string;
   /** Where the program failed on this number: the type of the error and places in the code, no values. */

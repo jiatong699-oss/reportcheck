@@ -9,6 +9,7 @@ import { ExportMenu } from './ExportMenu';
 import { colLetter, csvLine, type Item } from '../lib/model';
 import { bucketOf, groupRepeats } from '../lib/review';
 import { BOOK_CAP } from '../lib/book';
+import { ownCounts } from '../lib/owntables';
 import { Conflicts } from './Conflicts';
 import { Evidence } from './Evidence';
 import { Paper, type PaperTools } from './Paper';
@@ -46,7 +47,8 @@ export function ReviewView(p: WithModel) {
   const focused = narrows && !everything;
   const visible = focused ? picked : items;
   const counts = { match: 0, mismatch: 0, unresolved: 0 } as Record<string, number>;
-  visible.forEach((i) => counts[i.verdict]++);
+  // A workbook check counts every number it checked, as its list does; the key numbers are only shown first.
+  (model.check.book ? items : visible).forEach((i) => counts[i.verdict]++);
   const shown = visible.filter((i) => route.filter === 'all' || i.verdict === route.filter);
   const rail = route.rail ?? 'evidence';
   const setRail = (r: Rail) => p.replace({ rail: r });
@@ -247,20 +249,14 @@ export function ReviewView(p: WithModel) {
   };
 
   // A report checked against itself: how many of its numbers it can settle, and how many need last year's data.
-  // Counted over the report's own numbers, the same base as the start page: not its tables' cells, not dates or
+  // Counted over all of the report's own numbers, the same base as the start page: not its tables' cells, not dates or
   // codes, not the few the rules leave out.
-  const base = items.filter((i) => !i.claim.parse_reason);
-  const count = (test: (i: Item) => boolean) => base.filter(test).length;
-  const lastYear = count((i) => i.finding.reason_code === 'book_external' && i.finding.book?.missing === 'compared_with_last_year');
-  const outside = count((i) => i.finding.reason_code === 'book_external') - lastYear;
-  const waiting = count((i) => i.finding.reason_code === 'book_pending');
-  const quota = count((i) => i.finding.reason_code === 'book_quota');
-  const done = base.length - lastYear - waiting - quota;
-  const ownCounts = !model.check.own
+  const own = model.check.own ? ownCounts(model.check) : null;
+  const ownLine = !own
     ? ''
     : t(
-        ` ${lastYear * 2 > base.length ? 'Most numbers of this report compare with last year. ' : ''}Of its ${base.length} numbers, ${lastYear} compare with last year and need last year's data, so they are not checked; ${done} were checked${outside ? ` (${outside} of them cannot be worked out from the report alone)` : ''}${waiting ? `; ${waiting} are not checked yet${base.length - lastYear > BOOK_CAP ? ` (at most ${BOOK_CAP} a time)` : ''}` : ''}${quota ? `; ${quota} were not checked because today's free allowance was used up` : ''}.`,
-        `${lastYear * 2 > base.length ? '这份报告的数字大多是和上年的比较。' : ''}报告里共 ${base.length} 个数：${lastYear} 个是和上年的比较，需要上年数据，不核对；${done} 个已核对${outside ? `（其中 ${outside} 个只用报告算不出，需要外部数据）` : ''}${waiting ? `；${waiting} 个还没有核对${base.length - lastYear > BOOK_CAP ? `（每次最多核 ${BOOK_CAP} 个）` : ''}` : ''}${quota ? `；${quota} 个因今天的免费额度用完没有核对` : ''}。`,
+        ` ${own.lastYear * 2 > own.total ? 'Most numbers of this report compare with last year. ' : ''}Of its ${own.total} numbers, ${own.lastYear} compare with last year and need last year's data, so they are not checked; of the other ${own.total - own.lastYear}, ${own.checked} were checked${own.outside ? ` (${own.outside} of them cannot be worked out from the report alone)` : ''}${own.quota ? `, ${own.quota} were not reached because requests did not go through (today's free allowance, say)` : ''}${own.waiting ? `, ${own.waiting} were not checked this time (at most ${BOOK_CAP} a time)` : ''}.`,
+        `${own.lastYear * 2 > own.total ? '这份报告的数字大多是和上年的比较。' : ''}报告里共 ${own.total} 个数：${own.lastYear} 个是和上年的比较，需要上年数据，不核对；其余 ${own.total - own.lastYear} 个里，核对了 ${own.checked} 个${own.outside ? `（其中 ${own.outside} 个只用报告算不出，需要外部数据）` : ''}${own.quota ? `，${own.quota} 个因请求没有成功（例如今天的免费额度用完）没有核对` : ''}${own.waiting ? `，${own.waiting} 个这次没有核对（每次最多核 ${BOOK_CAP} 个）` : ''}。`,
       );
   // Data with no report: what it is, its own total rows, and questions. Nothing else was checked.
   const alone = model.check.alone;
@@ -359,7 +355,7 @@ export function ReviewView(p: WithModel) {
               ? t(
                   'There is no data file, so the report is checked against itself: its parts against its totals, its shares, and the tables it contains. A number that needs outside data says so.',
                   '没有数据表，所以用报告自己的数和它自带的表格核对报告内部是否自洽：分项和总数、占比、同一个数前后是否一致。需要外部数据才能核的数会写明原因。',
-                ) + ownCounts
+                ) + ownLine
               : t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}
           </p>
         </div>

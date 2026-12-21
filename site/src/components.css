@@ -846,3 +846,22 @@ details.agent-box > summary::-webkit-details-marker {
   padding-left: 18px;
   color: var(--muted);
 }
+
+/* A long number (a value in yuan, a formula) wraps inside its card instead of running out of it. */
+.compare b,
+.compare span,
+.calculation,
+.calc-note,
+.formula {
+  overflow-wrap: anywhere;
+}
+
+/* Key numbers of a report checked against itself that need outside data: one line, opened for the list. */
+.ws-outside {
+  margin: 10px 0;
+  color: var(--muted);
+}
+.ws-outside ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

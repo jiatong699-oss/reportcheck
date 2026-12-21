@@ -52,7 +52,10 @@ export function ReportSummary({
   const eps = agent.episodes(model.check);
   const failed = agent.failed(model.check);
   const running = agent.progress?.checkId === model.check.id ? agent.progress : null;
-  const keys = sum.key.map((k) => ({ ...k, item: model.items.find((i) => i.id === k.id) })).filter((k) => k.item);
+  const all = sum.key.map((k) => ({ ...k, item: model.items.find((i) => i.id === k.id) })).filter((k) => k.item);
+  // A report checked against itself: a key number that needs outside data gets no card; they are named in one line.
+  const outsideKeys = model.check.own ? all.filter((k) => k.item!.finding.reason_code === 'book_external') : [];
+  const keys = all.filter((k) => !outsideKeys.includes(k));
   const status = (i: Item) => {
     if (i.verdict !== 'unresolved') return <span className={'tag ' + i.verdict}>{labelOf(t, i.verdict)}</span>;
     if (running?.queue.includes(i.id) || (!eps[i.id] && recheckable(i) && running))
@@ -90,6 +93,26 @@ export function ReportSummary({
             ))}
           </dl>
         </>
+      )}
+      {outsideKeys.length > 0 && (
+        <details className="ws-outside">
+          <summary>
+            {t(
+              `${outsideKeys.length} key numbers can only be checked with data from outside the report, such as last year's figures or a statistics database.`,
+              `这 ${outsideKeys.length} 个重点数字要用报告以外的数据（例如上年的数或国家统计数据库）才能核对。`,
+            )}
+          </summary>
+          <ul>
+            {outsideKeys.map((k) => (
+              <li key={k.id}>
+                <button className="ws-link" onClick={() => select(k.id)}>
+                  {k.item!.reported}
+                </button>{' '}
+                {k.why}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {keys.length > 0 && (
         <>

@@ -1,7 +1,7 @@
 // Plain words for a calculation made from the tables of a workbook. Display only: the values and the verdict come
 // from site/engine-py/rcbook.py. Plain module: site/scripts/book-test.mjs imports it directly.
 import type { BookCell, BookFilter, BookGap, BookTerm, BookWork, Exact, SubtotalCheck } from '../types';
-import { formatExact } from './num.ts';
+import { decimalsOf, formatExact, inWritten, writtenUnit } from './num.ts';
 
 type Lang = 'en' | 'zh';
 const L = (lang: Lang, en: string, zh: string) => (lang === 'zh' ? zh : en);
@@ -45,16 +45,19 @@ const side = (terms: BookTerm[]) =>
   terms
     .map((t, i) => {
       const down = (t.sign === 'minus') !== negative(t.value);
-      return (down ? (i ? ' − ' : '−') : i ? ' + ' : '') + show(size(t.value));
+      // One of the report's own numbers reads as the report writes it: 401.2 亿元, 8.0%.
+      return (down ? (i ? ' − ' : '−') : i ? ' + ' : '') + (t.literal ? t.literal.replace(/^[-−]\s*/, '') : show(size(t.value)));
     })
     .join('');
 
 /** 120 + 30 + 5 = 155 · 80 ÷ 120 × 100% ≈ 66.6667% · 3,640 ÷ 5.6875 = 640 */
-export function bookFormula(work: BookWork, value: Exact, ratio: boolean, lang: Lang): string {
+export function bookFormula(work: BookWork, value: Exact, ratio: boolean, lang: Lang, literal = ''): string {
   const add = work.add ?? [];
   const by = work.divide_by ?? [];
   const f = formatExact(value, { multiply: ratio ? 100 : 1 });
-  const result = (f.exact ? '= ' : '≈ ') + f.text + (ratio ? '%' : '');
+  // In the unit the report writes the number in (亿元, 万人), not in bare yuan or people.
+  const written = !ratio && literal && writtenUnit(literal).factor > 1n ? inWritten(value, literal) : '';
+  const result = written ? (written.startsWith('≈') ? written : '= ' + written) : (f.exact ? '= ' : '≈ ') + f.text + (ratio ? '%' : '');
   const top = side(add);
   const conv = work.convert ? ` ${work.convert.by === 'multiply' ? '×' : '÷'} ${work.convert.figure}` : '';
   if (by.length)
@@ -145,6 +148,55 @@ export const rowNote = (work: BookWork | undefined, lang: Lang) =>
       )
     : '';
 
+/** Why a request of a review did not go through, in words: the end of "the request …". */
+const STOPPED: Record<string, [string, string]> = {
+  usage_limit: ['hit the usage limit of the key’s account', '遇到了密钥账户的用量上限'],
+  no_credit: ['found no credit left on the key’s account', '遇到密钥账户余额不足'],
+  timeout: ['took too long', '等待太久'],
+  network: ['could not reach the model', '连不上模型'],
+  overloaded: ['found the model busy', '遇到模型繁忙'],
+  rate_limited: ['was refused for coming too often', '太频繁，被拒绝了'],
+  relay_refused: ['was outside what checking without a key supports', '超出了免密钥复核的范围'],
+  too_large: ['was too long', '内容太长'],
+  invalid_model_response_schema: ['got a reply that did not fit', '收到的回复格式不对'],
+};
+
+/** A reading that agrees only within the rounding of the report's own numbers: "8.0% has one decimal place, so the
+ *  number worked back from it lies between … and …; the report's number is in that range." */
+export function rangeNote(work: BookWork | undefined, literal: string, lang: Lang): string {
+  const r = work?.range;
+  if (!r) return '';
+  const low = inWritten(r.low, literal).replace(/^≈ /, '');
+  const high = inWritten(r.high, literal).replace(/^≈ /, '');
+  const dp = r.coarse ? decimalsOf(r.coarse) : null;
+  const why = r.coarse
+    ? lang === 'zh'
+      ? `${r.coarse} ${dp ? `只有${['', '一', '两', '三'][dp] ?? dp}位小数` : '是整数'}，`
+      : `${r.coarse} is written ${dp ? `to ${dp} decimal place${dp > 1 ? 's' : ''}` : 'as a whole number'}, so `
+    : '';
+  return L(
+    lang,
+    `${why}the value worked out from the report's rounded numbers lies between ${low} and ${high}; the reported number is in that range.`,
+    `${why}用报告里取整后的数算出的范围是 ${low} 到 ${high}，报告值在范围内。`,
+  );
+}
+
+/** A figure per head over the average population: "start = end + decrease, average = …". */
+export function averageNote(work: BookWork | undefined, lang: Lang): string {
+  const p = work?.per_capita;
+  if (!p?.average || !p.start || !p.change) return '';
+  const unit = writtenUnit(p.end);
+  const fmt = (e: Exact) => inWritten(e, p.end).replace(/^≈ /, '');
+  const start = fmt(p.start);
+  const average = fmt(p.average);
+  const end = p.end + (unit.suffix ? '' : '');
+  return L(
+    lang,
+    `Divided by the average population over the year: ${start} at its start (${end} at its end, ${p.direction === '减少' || p.direction === '下降' ? 'after a decrease' : 'after an increase'} of ${p.change}), ${average} on average.`,
+    `按年平均人口计算：年初 ${start}（年末 ${end}，比上年末${p.direction}${p.change}），平均 ${average}。`,
+  );
+}
+
 /** Why a number of a workbook check has no verdict: a title, and a sentence. */
 export function bookReason(
   code: string,
@@ -178,6 +230,26 @@ export function bookReason(
             ? L(lang, 'A change in percentage points needs both rates; the report gives only the change.', '百分点的变化要用两期的比率相减，报告里只写了变化。')
             : work?.missing || null,
     };
+  if (code === 'book_per_capita')
+    return {
+      short: L(lang, 'Per head: basis unclear', '人均值口径'),
+      headline: L(
+        lang,
+        'A figure per head is usually divided by the average population over the year; the report gives only the population at the year’s end, so there is no verdict.',
+        '人均值通常按年平均人口计算，报告只给了年末人口，所以不下结论。',
+      ),
+      detail: null,
+    };
+  if (code === 'book_own_unclear')
+    return {
+      short: L(lang, 'Basis may differ', '口径可能不同'),
+      headline: L(
+        lang,
+        'This number is worked out through a ratio, a rate or a conversion of the report’s own numbers, which are rounded and may rest on another basis (the year’s end or the average, say). It does not come out, but in an official report that more likely means the reading is wrong, so there is no verdict.',
+        '这个数要用报告里的比率、增速或换算来算，这些数是取整后的，口径也可能不同（例如用年末数还是平均数）。算出来对不上，但官方报告里出现这种情况，更可能是读法不对，所以不下结论。',
+      ),
+      detail: null,
+    };
   if (code === 'book_quota')
     return work?.stopped === 'relay_limit'
       ? {
@@ -190,8 +262,12 @@ export function bookReason(
           detail: null,
         }
       : {
-          short: L(lang, 'Not sent', '请求没有发出'),
-          headline: L(lang, 'The request could not be sent, so this number was not checked.', '请求没有发出，这个数没有核对。'),
+          short: L(lang, 'Request failed', '请求没有成功'),
+          headline: L(
+            lang,
+            `The request ${STOPPED[work?.stopped ?? '']?.[0] ?? 'did not succeed'}, so this number was not checked. It is tried again the next time the page opens.`,
+            `请求${STOPPED[work?.stopped ?? '']?.[1] ?? '没有成功'}，这个数没有核对。下次打开时会再试。`,
+          ),
           detail: null,
         };
   if (code === 'book_crashed')

@@ -242,6 +242,12 @@ def _scale_word(text):
     return (m.group(1) or m.group(2)) if m else None
 
 
+# A figure per head: 人均国内生产总值, 每人, per capita.
+_PER_HEAD = re.compile(r'人均|每人|per\s*capita|per\s*head', re.I)
+# The change of a population over the year, written right after it: 比上年末减少 20 万人.
+_CHANGE = re.compile(r'(?:比上年末|比上年|较上年末|较上年)?\s*(减少|增加|下降|增长)\s*$')
+
+
 def _unit(literal):
     try:
         return parse_literal(literal)['unit']
@@ -566,6 +572,9 @@ class BookEnv:
                 table = self.tables[term['table']]
                 if table.own and any(table.rows[k][0].strip() == number['id'] for k in done['rows']):
                     raise CheckError('uses_itself')
+                if table.own and len(done['rows']) == 1:
+                    # Shown as the report writes it (401.2 亿元, 8.0%), not as a bare value.
+                    done['literal'] = table.rows[done['rows'][0]][1]
                 # Taking away an amount that is already negative turns it positive: a refund or fee stored as a
                 # negative number is added, not subtracted. A change (end minus a negative start) is not affected.
                 if number['kind'] == 'amount' and part == 'add' and term['sign'] == 'minus' and value < 0:
@@ -586,15 +595,23 @@ class BookEnv:
             if len(words) == 1 and None not in words and MAGNITUDES.get(words.pop()) == MAGNITUDES.get(written['magnitude']):
                 scale = Fraction(MAGNITUDES[written['magnitude']])
                 value *= scale
+        per_capita = None
         if number['divide_by']:
             if totals['divide_by'] <= 0:
                 raise CheckError('divided_by_zero')
             value /= totals['divide_by']
+            # A figure per head is divided by the average population over the year, not the population at its end.
+            if self.own and _PER_HEAD.search(self._label(number['id'])):
+                per_capita = self.average_population(terms['divide_by'])
+                if per_capita and per_capita.get('average'):
+                    value = totals['add'] / Fraction(int(per_capita['average']['numerator']), int(per_capita['average']['denominator']))
         if self.own:
             self.own_reading(number, terms, written)
         if parse_literal(claim['literal'])['unit'] in ('percent', 'pp') and not number['divide_by'] and not percent:
             raise CheckError('a_percentage_needs_divide_by')
         work = {'reading': number['reading'], 'kind': number['kind'], **terms}
+        if per_capita:
+            work['per_capita'] = per_capita
         if scale:
             work['scale_word'] = written['magnitude']
         convert = number.get('convert')
@@ -752,8 +769,29 @@ class BookEnv:
             room = self.own_room(out['book'])
             if room is not None and abs(compared - parsed['value']) <= room + parsed['q'] / 2:
                 passed, warnings = True, [*warnings, 'own_rounding']
+                coarse = self.coarsest(out['book'])
+                out['book'] = {
+                    **out['book'],
+                    'range': {
+                        'low': exact(guard(compared - room)),
+                        'high': exact(guard(compared + room)),
+                        **({'coarse': coarse} if coarse else {}),
+                    },
+                }
+        per_capita = out['book'].get('per_capita')
+        if self.own and per_capita and not per_capita.get('average'):
+            # Divided by the population at the year's end; the average over the year cannot be worked out.
+            out.update(precision=precision, warnings=warnings, reason_code='book_per_capita')
+            return out
         if passed:
             out.update(precision=precision, warnings=warnings, verdict='match', reason_code='consistent')
+            return out
+        if self.own and self.ambiguous(out['book']):
+            # An official report checked against itself: a reading through a ratio, a rate or a conversion may use
+            # another basis (a population at the end of the year or on average, a rounded share). A difference there is
+            # more likely the reading than the report, so no verdict.
+            out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
+            out.update(precision=precision, warnings=warnings, reason_code='book_own_unclear')
             return out
         # Before a mismatch: does a known difference of convention explain it? Each is named; none is a match.
         kind, detail = self.convention(cid, out['book'], compared, parsed, convert)
@@ -800,6 +838,41 @@ class BookEnv:
         clause = re.split(r'[，。；：,;:\n\t（(]', before)[-1]
         return re.sub(r'(为|是|达到|达|约|共|计|了|到|有|\s)+$', '', clause)[-12:]
 
+    def average_population(self, divide_by):
+        """The average population over the year when a figure per head is divided by a population the report gives at
+        the year's end and the report also gives its change ("年末人口 1000 万人，比上年末减少 20 万人": the start was
+        1020, the average 1010). {'end': literal} alone when the change is not given; None when the divisor is not one
+        of the report's own numbers."""
+        if len(divide_by) != 1 or not self.tables[divide_by[0]['table']].own or len(divide_by[0]['rows']) != 1:
+            return None
+        table = self.tables[divide_by[0]['table']]
+        pid = table.rows[divide_by[0]['rows'][0]][0].strip()
+        if pid not in self.claims:
+            return None
+        end_claim = self.claims[pid]
+        out = {'end': end_claim['literal']}
+        end = parse_literal(end_claim['literal'])['value']
+        units = self.report.encode('utf-16-le')
+        stop = end_claim['location']['end']
+        for c in sorted(self.claims.values(), key=lambda x: x['location']['start']):
+            start = c['location']['start']
+            if start <= stop or start - stop > 40:
+                continue
+            between = units[2 * stop : 2 * start].decode('utf-16-le', 'ignore')
+            m = _CHANGE.search(between)
+            if not m or '。' in between:
+                continue
+            try:
+                change = parse_literal(c['literal'])
+            except CheckError:
+                continue
+            if change['unit'] in ('percent', 'pp'):
+                continue
+            begin = end + change['value'] if m.group(1) in ('减少', '下降') else end - change['value']
+            out.update(change=c['literal'], direction=m.group(1), start=exact(guard(begin)), average=exact(guard((begin + end) / 2)))
+            return out
+        return out
+
     def own_room(self, book):
         """How far a calculation over the report's own numbers may be from exact because each of them is rounded as
         written: half the last place of every number added, carried through a division and a conversion. None when the
@@ -833,6 +906,30 @@ class BookEnv:
             factor = Fraction(convert['figure'])
             room = room * factor if convert['by'] == 'multiply' else room / factor
         return room
+
+    def ambiguous(self, book):
+        """Whether a reading of a report against its own numbers may rest on another basis: a division, a conversion, a
+        change, or a rate used as an amount. Parts added to a total and the same item written twice are not."""
+        if book.get('divide_by') or book.get('convert') or book.get('kind') == 'change' or book.get('per_capita'):
+            return True
+        return any(_unit(t.get('literal') or '') in ('percent', 'pp') for t in book.get('add') or [])
+
+    def coarsest(self, book):
+        """The input written to the fewest places, relative to its size: the one that limits a reading most."""
+        best, worst = None, Fraction(0)
+        for term in [*(book.get('add') or []), *(book.get('divide_by') or [])]:
+            literal = term.get('literal')
+            if not literal:
+                continue
+            try:
+                parsed = parse_literal(literal)
+            except CheckError:
+                continue
+            if parsed['value']:
+                share = parsed['q'] / abs(parsed['value'])
+                if share > worst:
+                    best, worst = literal, share
+        return best
 
     def safe_finding(self, cid, outcome):
         """finding, with a failure of the program on this number kept to this number: it gets no verdict, and the reason

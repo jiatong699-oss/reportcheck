@@ -56,6 +56,31 @@ export function decimalsOf(literal: string): number {
 }
 
 /** Formats a value in a column/result unit for display. ratio → percent. */
+// Magnitude words a number may be written with, largest first: 5000.0 亿元 is 5000 × 10^8 yuan.
+const MAGNITUDE: [string, bigint][] = [
+  ['万亿', 10n ** 12n],
+  ['千亿', 10n ** 11n],
+  ['亿', 10n ** 8n],
+  ['千万', 10n ** 7n],
+  ['百万', 10n ** 6n],
+  ['万', 10n ** 4n],
+];
+
+/** What follows a number as the report writes it (5000.0 亿元 → "亿元"), and how many base units its magnitude word
+ *  stands for (10^8), so a value can be shown the way the report shows it. Factor 1 and no words for a plain number. */
+export function writtenUnit(literal: string): { factor: bigint; suffix: string } {
+  const suffix = (/^[-+−]?[$€£¥]?\s*[\d,]*\.?\d+\s*(.*)$/.exec(literal.trim())?.[1] ?? '').trim();
+  const word = MAGNITUDE.find(([w]) => suffix.startsWith(w));
+  return { factor: word ? word[1] : 1n, suffix: suffix.startsWith('%') ? '' : suffix };
+}
+
+/** A value in the report's own unit: 501500000000 yuan → "5,015 亿元" for a number written in 亿元. */
+export function inWritten(e: Exact, literal: string, dp = Math.max(decimalsOf(literal) + 1, 1)): string {
+  const { factor, suffix } = writtenUnit(literal);
+  const f = formatExact({ numerator: e.numerator, denominator: (BigInt(e.denominator) * factor).toString() }, { maxDp: dp });
+  return (f.exact ? '' : '≈ ') + f.text + (suffix ? ' ' + suffix : '');
+}
+
 export function formatInUnit(
   e: Exact,
   unit: string | undefined,

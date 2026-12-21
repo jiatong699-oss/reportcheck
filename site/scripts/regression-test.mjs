@@ -2,10 +2,11 @@
 // script and CI run it with the other checks. tests/test_regressions.py holds the cases in the engine. Made-up data.
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
-import { bookFormula, bookReason, gapText, subtotalText } from '../src/lib/booktext.ts';
+import { averageNote, bookFormula, bookReason, gapText, rangeNote, subtotalText } from '../src/lib/booktext.ts';
+import { inWritten } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
-import { comparedIds, OWN, ownTable, quietIds, reportTables, tableIds } from '../src/lib/owntables.ts';
+import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
@@ -261,13 +262,13 @@ same('r7: what a number that needs outside data says', bookReason('book_external
 
 // ---- round 8: a real bulletin checked against itself: footnote numbers and table numbers matched each other, most
 // numbers were changes against last year, and a browser's print header and a web page's menu were read as tables
-const prose = '全年国内生产总值比上年增长[2]5.0%。第一产业增加值占国内生产总值比重为6.7%，比上年提高0.4个百分点。见表1。\n';
+const prose = '全年地区生产总值比上年增长[2]4.6%。第一产业增加值占地区生产总值比重为8.3%，比上年提高0.7个百分点。见表1。\n';
 const kind = (lit) => {
   const at = prose.indexOf(lit);
   return noiseOf(prose, at, at + lit.length);
 };
-same('r8: a footnote marker and the number of a table are not numbers to check', [kind('2'), kind('1'), kind('6.7')], ['list', 'list', null]);
-const claims8 = ['5.0%', '6.7%', '0.4'].map((literal, k) => {
+same('r8: a footnote marker and the number of a table are not numbers to check', [kind('2'), kind('1'), kind('8.3')], ['list', 'list', null]);
+const claims8 = ['4.6%', '8.3%', '0.7'].map((literal, k) => {
   const start = prose.indexOf(literal);
   return { claim_id: `c${k + 1}`, literal, location: { start, end: start + literal.length }, parse_reason: null };
 });
@@ -313,6 +314,47 @@ same(
   ['今天的免费额度用完了，这个数没有核对。下次打开时会接着核对，也可以在"设置"里填入自己的密钥。', '需要外部数据'],
 );
 same('r9: the requests a review makes: a summary, two for each ten, a second reading for a third of the tens', reviewPlan(40, []).calls, 11);
+
+// ---- round 10: an official bulletin on its own: evidence in yuan for a number written in 亿元, cards for numbers
+// that need outside data, and counts over the 40 checked instead of the whole report
+const e = (n, d = 1) => ({ numerator: String(n), denominator: String(d) });
+same('r10: a value is shown in the unit the report writes it in', [inWritten(e(501500000000), '5000.0 亿元'), inWritten(e(49504950495, 1000000), '49505 元')], ['5,015 亿元', '≈ 49,505 元']);
+const worked = {
+  kind: 'amount',
+  add: [{ sign: 'plus', table: OWN, function: 'sum', column: '数值', filters: [], rows: [1], value: e(40120000000), literal: '401.2 亿元' }],
+  divide_by: [{ sign: 'plus', table: OWN, function: 'sum', column: '数值', filters: [], rows: [2], value: e(8, 100), literal: '8.0%' }],
+  range: { low: e(498304), high: e(504697), coarse: '8.0%' },
+};
+same('r10: the report\'s own numbers read as written in a calculation', bookFormula(worked, e(501500000000), false, 'zh', '5000.0 亿元'), '401.2 亿元 ÷ 8.0% = 5,015 亿元');
+same(
+  'r10: a number worked back from a rounded share says its range and why',
+  rangeNote({ range: { low: e(498304000000), high: e(504697000000), coarse: '8.0%' } }, '5000.0 亿元', 'zh'),
+  '8.0% 只有一位小数，用报告里取整后的数算出的范围是 4,983.04 亿元 到 5,046.97 亿元，报告值在范围内。',
+);
+same(
+  'r10: a figure per head says the average population it used',
+  averageNote({ per_capita: { end: '1000 万', change: '20 万', direction: '减少', start: e(10200000), average: e(10100000) } }, 'zh'),
+  '按年平均人口计算：年初 1,020 万（年末 1000 万，比上年末减少20 万），平均 1,010 万。',
+);
+same('r10: without the year\'s change, a figure per head has no verdict', bookReason('book_per_capita', undefined, 'zh')?.short, '人均值口径');
+// Counts over the whole report, not the numbers checked this time.
+const text10 = '全年收入 500 亿元，比上年增长 5.0%。\n\n其中，甲 200 亿元，乙 300 亿元。\n\n年末职工 12 万人。\n';
+const claim10 = (claim_id, literal, from = 0) => {
+  const start = text10.indexOf(literal, from);
+  return { claim_id, literal, location: { start, end: start + literal.length }, parse_reason: null };
+};
+const claims10 = [claim10('c1', '500 亿元'), claim10('c2', '5.0%'), claim10('c3', '200 亿元'), claim10('c4', '300 亿元'), claim10('c5', '12 万人')];
+const pending10 = (id) => ({ claim_id: id, verdict: 'unresolved', reason_code: 'book_pending', steps: [], warnings: [] });
+const begun10 = ownStart(text10, { claims: claims10, findings: claims10.map((c) => pending10(c.claim_id)) }, []);
+begun10.result.findings[0] = { claim_id: 'c1', verdict: 'match', reason_code: 'consistent', steps: [], warnings: [] };
+begun10.result.findings[4] = { claim_id: 'c5', verdict: 'unresolved', reason_code: 'book_quota', steps: [], warnings: [], book: { stopped: 'relay_limit' } };
+same(
+  'r10: one count for the whole report: compared with last year, checked, not reached, waiting',
+  ownCounts({ report: text10, result: begun10.result, own: { spans: [] } }),
+  { total: 5, lastYear: 1, outside: 0, waiting: 2, quota: 1, checked: 1 },
+);
+same('r10: numbers with another number in their paragraph go first', related(text10, claims10, ['c5', 'c1', 'c3'], new Set()), ['c1', 'c3', 'c5']);
+same('r10: a request that failed says why on each number', bookReason('book_quota', { stopped: 'timeout' }, 'zh')?.headline, '请求等待太久，这个数没有核对。下次打开时会再试。');
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

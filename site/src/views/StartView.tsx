@@ -4,7 +4,7 @@ import { useLang, useT } from '../i18n';
 import { byRoles, defaultRoles, oneWorkbook, reviewPlan, sameFile, skippedText, BOOK_CAP } from '../lib/book';
 import { noiseIds } from '../lib/noise';
 import { keepRows, plainSummary, tablesText } from '../lib/corpus';
-import { comparedIds, ownTable, reportTables, tableIds } from '../lib/owntables';
+import { comparedIds, ownStart, reportTables, tableIds } from '../lib/owntables';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
@@ -79,7 +79,7 @@ export function StartView(p: Props) {
       if (!live || r.error) return;
       const noise = noiseIds(mat.reportText, r);
       const data = own ? tableIds(r.claims, own.spans) : new Set<string>();
-      const last = own ? comparedIds(mat.reportText, r.claims) : new Set<string>();
+      const last = own ? comparedIds(mat.reportText, r.claims.filter((c: { claim_id: string }) => !noise.has(c.claim_id))) : new Set<string>();
       type C = { parse_reason?: string | null; claim_id: string };
       const open = r.claims.filter((c: C) => !c.parse_reason && !noise.has(c.claim_id) && !data.has(c.claim_id));
       setCount(open.filter((c: C) => !last.has(c.claim_id)).length);
@@ -246,8 +246,8 @@ export function StartView(p: Props) {
     }
     const sub = await callEngine('book_subtotals', { tables: JSON.stringify(own.tables) });
     setBusy(false);
-    const noise = noiseIds(mat.reportText, result);
-    const last = comparedIds(mat.reportText, result.claims.filter((x: { claim_id: string }) => !noise.has(x.claim_id)));
+    // Numbers compared with last year need last year's value: said so now, never asked about.
+    const start = ownStart(mat.reportText, result as Check['result'], own.spans);
     const c: Check = {
       id: newId(),
       kind: 'local',
@@ -259,17 +259,9 @@ export function StartView(p: Props) {
       report: mat.reportText,
       csv: '',
       contract: { columns: [], status: 'confirmed' },
-      // Numbers compared with last year need last year's value: said so now, never asked about.
-      result: {
-        ...result,
-        findings: result.findings.map((f: Check['result']['findings'][number]) =>
-          last.has(f.claim_id)
-            ? { ...f, verdict: 'unresolved', reason_code: 'book_external', steps: [], warnings: [], book: { missing: 'compared_with_last_year', places: [] } }
-            : f,
-        ),
-      },
+      result: start.result,
       valueMatches: {},
-      book: [...own.tables, ownTable(result.claims, noise, own.spans)],
+      book: [...own.tables, start.table],
       subtotals: sub.ok ?? [],
       own: { spans: own.spans },
     };

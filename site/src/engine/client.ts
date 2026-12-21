@@ -34,9 +34,6 @@ function get(): Worker {
 
 export type EngineOp =
   | 'init'
-  | 'draft'
-  | 'prepare'
-  | 'run'
   | 'matches'
   | 'agent_plan'
   | 'agent_next'

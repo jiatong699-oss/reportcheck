@@ -998,52 +998,6 @@ td {
   justify-content: space-between;
   gap: 20px;
 }
-.contract-panel {
-  max-width: 1020px;
-}
-.contract-fields {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  padding: 26px;
-}
-.contract-fields > div {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.contract-fields span,
-.contract-fields small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.contract-sample {
-  padding: 0 26px 20px;
-}
-.confirmation {
-  padding: 24px 26px;
-  border-top: 1px solid var(--line);
-}
-.confirmation label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.confirmation input {
-  width: 18px;
-  height: 18px;
-  accent-color: #0071e3;
-}
-.confirmation p {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 8px;
-}
-.confirmation .primary {
-  margin-top: 10px;
-}
 .primary:disabled {
   background: #e3e3e8;
   color: #626269;
@@ -1211,22 +1165,6 @@ dialog::backdrop {
     flex-direction: column;
     align-items: flex-start;
   }
-  .contract-fields {
-    gap: 17px;
-    padding: 22px;
-  }
-  .contract-fields small {
-    font-size: 11px;
-  }
-  .contract-sample {
-    padding-inline: 14px;
-  }
-  .confirmation {
-    padding: 22px;
-  }
-  .confirmation label {
-    font-size: 13px;
-  }
   .cell-claim {
     gap: 12px;
   }
@@ -1366,9 +1304,6 @@ html[data-theme='ice'] {
   }
   html[lang='en'] .title-row .primary {
     max-width: none;
-  }
-  html[lang='en'] .contract-fields {
-    grid-template-columns: 1fr;
   }
   .header-actions #appearanceToggle {
     padding-inline: 6px;

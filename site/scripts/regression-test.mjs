@@ -9,6 +9,7 @@ import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/en
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
+import { sheetTables } from '../src/startdata.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -384,6 +385,29 @@ same(
   Number(/^KEY_NUMBERS = (\d+)/m.exec(fs.readFileSync(new URL('../engine-py/rcsum.py', import.meta.url), 'utf8'))?.[1]) <= BOOK_CAP,
   true,
 );
+
+// A text report with one CSV or one worksheet (made-up): checked against the data's tables like a whole workbook,
+// not through column settings. The page used to find no tables here (dataTables gives them only to a whole workbook
+// or a table file), so it took the single-table check.
+const csv12 = '月份,果园,品种,线上（元）\n2026-07,甲园,苹果,1200\n2026-08,甲园,苹果,1500\n2026-08,乙园,梨,500\n';
+const fromCsv12 = sheetTables({ csvName: 'sales.csv', csvText: csv12, csvSource: undefined });
+const sheet12 = { name: '销售', rows: csv12.trim().split('\n').map((l) => l.split(',')) };
+const fromSheet12 = sheetTables({
+  csvName: 'sales.xlsx',
+  csvText: csv12,
+  csvSource: { kind: 'xlsx', fileName: 'sales.xlsx', sheets: [sheet12], sheet: 0 },
+});
+same(
+  'r12: a CSV with a text report gives the data table',
+  fromCsv12.map((t) => [t.name, t.headers, t.rows.length]),
+  [['sales.csv', ['月份', '果园', '品种', '线上（元）'], 3]],
+);
+same(
+  'r12: the same data as a worksheet gives the same table',
+  fromSheet12.map((t) => [t.headers, t.rows]),
+  fromCsv12.map((t) => [t.headers, t.rows]),
+);
+same('r12: no data, no tables', sheetTables({ csvName: '', csvText: '', csvSource: undefined }), []);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

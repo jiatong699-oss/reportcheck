@@ -5,9 +5,6 @@ type Msg = {
   id: number;
   op:
     | 'init'
-    | 'draft'
-    | 'prepare'
-    | 'run'
     | 'matches'
     | 'agent_plan'
     | 'agent_next'
@@ -69,9 +66,6 @@ ctx.onmessage = async (e: MessageEvent<Msg>) => {
     const rcweb = py.pyimport('rcweb');
     let out: string;
     if (op === 'init') out = rcweb.info();
-    else if (op === 'draft') out = rcweb.draft_contract(e.data.csv);
-    else if (op === 'prepare') out = rcweb.prepare(e.data.csv, e.data.report, e.data.contract);
-    else if (op === 'run') out = rcweb.check_report(e.data.csv, e.data.report, e.data.contract);
     else if (op === 'agent_plan') out = rcweb.agent_plan(e.data.csv, e.data.report, e.data.contract, e.data.ids ?? 'null');
     else if (op === 'agent_next') out = rcweb.agent_next(e.data.claim, e.data.answers, e.data.done ?? '{}');
     else if (op === 'agent_finish') out = rcweb.agent_finish(e.data.resolutions);

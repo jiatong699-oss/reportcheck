@@ -43,4 +43,4 @@ done
 3. 运行 `npm run build`，再运行 `npx wrangler deploy`。
 4. 要让访客不填密钥也能使用模型，运行 `npx wrangler secret put ANTHROPIC_API_KEY` 设置中转的密钥。
 
-花费上限和每个访客的次数在 `worker/index.js` 开头。修改提示词或输出格式后，运行 `python3 ../tools/relay_allowlist.py` 更新中转的允许列表。
+全站和每个访客每天的花费上限在 `worker/index.js` 开头。修改提示词或输出格式后，运行 `python3 ../tools/relay_allowlist.py` 更新中转的允许列表。

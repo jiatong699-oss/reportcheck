@@ -42,45 +42,6 @@ h1:focus {
   color: #a63836 !important;
   font-size: 13px;
 }
-.col-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
-}
-.col-card b {
-  font-size: 15px;
-}
-.col-card small {
-  min-height: 18px;
-}
-.col-card label.mini {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-}
-.col-card label.mini > span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.col-card select,
-.col-card input {
-  font: inherit;
-  font-size: 13px;
-  border: 1px solid #d9d9de;
-  border-radius: 8px;
-  padding: 6px 8px;
-  background: var(--surface);
-  min-width: 0;
-  width: 60%;
-}
-.col-card input[aria-invalid='true'] {
-  border-color: #d69c96;
-}
-.contract-sample {
-  overflow-x: auto;
-}
 .compare > div > span + b + span {
   display: block;
   font-size: 11px;
@@ -95,10 +56,6 @@ h1:focus {
 @media (max-width: 650px) {
   .file-actions {
     margin-left: 0;
-  }
-  .col-card select,
-  .col-card input {
-    width: 62%;
   }
 }
 .sr-only {
@@ -326,13 +283,8 @@ h1:focus {
 
 /* Wide pages fill the content width; source tables split columns evenly with numbers right-aligned. */
 .source-panel,
-.input-panel,
-.contract-panel {
+.input-panel {
   max-width: none;
-}
-.contract-fields,
-html[lang='en'] .contract-fields {
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 .source-table th.num,
 .source-table td.num {

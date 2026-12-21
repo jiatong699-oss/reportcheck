@@ -8,7 +8,7 @@ import { Views } from './views';
 import { AgentContext, useAgentRunner } from './agent';
 import { AskProvider } from './ask';
 
-export type View = 'home' | 'review' | 'detail' | 'source' | 'start' | 'contract' | 'plan' | 'results';
+export type View = 'home' | 'review' | 'detail' | 'source' | 'start' | 'plan' | 'results';
 export type Filter = 'all' | 'match' | 'mismatch' | 'unresolved';
 export type Route = {
   view: View;
@@ -26,7 +26,7 @@ export type Route = {
 };
 export type Rail = 'evidence' | 'ask';
 
-const VIEWS: View[] = ['home', 'review', 'detail', 'source', 'start', 'contract', 'plan', 'results'];
+const VIEWS: View[] = ['home', 'review', 'detail', 'source', 'start', 'plan', 'results'];
 const WITH_CLAIM: View[] = ['review', 'detail', 'source'];
 export const PARENT: Record<View, View> = {
   home: 'home',
@@ -34,7 +34,6 @@ export const PARENT: Record<View, View> = {
   start: 'home',
   plan: 'home',
   results: 'home',
-  contract: 'start',
   detail: 'review',
   source: 'review',
 };

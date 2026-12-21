@@ -624,3 +624,70 @@ class Round10(TestCase):
         self.assertEqual((share['verdict'], share['reason_code']), ('unresolved', 'book_own_unclear'))
         # Parts that do not add up to the total written: that is a mismatch.
         self.assertEqual(pair['verdict'], 'mismatch')
+
+
+class Round11(TestCase):
+    """A text report with one CSV: the page took it to the single-table check, whose readings cannot add up rows over
+    two group columns, divide by a total no row holds, add two columns, average or compare totals; every such number
+    was left with no reading. It now goes to the workbook check, like the same data in an xlsx. Made-up data."""
+
+    SALES = {
+        'name': 'sales.csv',
+        'headers': ['月份', '果园', '品种', '线上（元）', '门店（元）', '订单数'],
+        'rows': [
+            ['2026-07', '甲园', '苹果', '1200', '800', '50'],
+            ['2026-07', '甲园', '梨', '600', '400', '30'],
+            ['2026-07', '乙园', '苹果', '900', '700', '40'],
+            ['2026-07', '乙园', '梨', '300', '500', '20'],
+            ['2026-08', '甲园', '苹果', '1500', '900', '60'],
+            ['2026-08', '甲园', '梨', '700', '300', '35'],
+            ['2026-08', '乙园', '苹果', '1100', '600', '45'],
+            ['2026-08', '乙园', '梨', '500', '400', '25'],
+        ],
+    }
+    REPORT = (
+        '示例果园 8月简报（编造数据）\n\n'
+        '8月两园线上销售额合计 3,800 元，比7月增长 26.7%。其中乙园线上 1,650 元。\n\n'
+        '苹果占8月线上销售额的 68.4%。\n\n'
+        '8月线上和门店销售额共 6,000 元，共 165 单，平均每单 36.36 元。\n'
+    )
+
+    def test_r11_totals_shares_averages_and_changes_against_one_csv(self):
+        start = json.loads(rcweb.book_start(self.REPORT.encode()))
+        ids = {c['literal']: c['claim_id'] for c in start['claims']}
+        t = lambda column, sign='plus', **f: term('sales.csv', column, sign, **f)  # noqa: E731
+        aug, jul = {'月份': '2026-08'}, {'月份': '2026-07'}
+        online, shop, orders = '线上（元）', '门店（元）', '订单数'
+        readings = {
+            # every row of a month, over both group columns
+            '3,800 元': ('amount', [t(online, **aug)], []),
+            # the change of that total
+            '26.7%': ('change', [t(online, **aug), t(online, 'minus', **jul)], [t(online, **jul)]),
+            # one orchard over both kinds; the report is wrong here (1,600)
+            '1,650 元': ('amount', [t(online, **aug, 果园='乙园')], []),
+            # a share with no total row: the month's total is the divisor
+            '68.4%': ('amount', [t(online, **aug, 品种='苹果')], [t(online, **aug)]),
+            # two columns added
+            '6,000 元': ('amount', [t(online, **aug), t(shop, **aug)], []),
+            '165': ('amount', [t(orders, **aug)], []),
+            # an average: two columns over a third
+            '36.36 元': ('amount', [t(online, **aug), t(shop, **aug)], [t(orders, **aug)]),
+        }
+        numbers = [
+            {'id': ids[lit], 'reading': 'it', 'kind': kind, 'add': add, 'divide_by': by, 'convert': None}
+            for lit, (kind, add, by) in readings.items()
+        ]
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(),
+                json.dumps(start),
+                json.dumps([self.SALES]),
+                json.dumps([n['id'] for n in numbers]),
+                '[]',
+                json.dumps([{'numbers': numbers}] * 3),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        found = {f['claim_id']: f['verdict'] for f in out['ok']['result']['findings']}
+        verdicts = {lit: found[ids[lit]] for lit in readings}
+        self.assertEqual(verdicts, {**{lit: 'match' for lit in readings}, '1,650 元': 'mismatch'})

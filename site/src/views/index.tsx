@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { PARENT, type View } from '../App';
 import { BookSource } from '../BookViews';
 import { useT } from '../i18n';
-import { ContractView } from './ContractView';
 import { DetailView } from './DetailView';
 import { PlanView } from './GuideView';
 import { Header } from './Header';
@@ -30,7 +29,6 @@ export function Views(p: Props) {
     detail: t('Back to evidence details', '返回证据详情'),
     source: t('Back to source data', '返回数据源'),
     start: t('Back to materials', '返回材料'),
-    contract: t('Back to column settings', '返回列设置'),
     plan: t('Back to guide', '返回使用说明'),
     results: t('Back to results', '返回评测结果'),
   };
@@ -92,7 +90,6 @@ export function Views(p: Props) {
                   <SourceView {...p} model={model} openCell={(row, col, el) => setCell({ row, col, origin: el })} />
                 )}
                 {route.view === 'start' && <StartView {...p} />}
-                {route.view === 'contract' && <ContractView {...p} />}
                 {route.view === 'plan' && <PlanView />}
                 {route.view === 'results' && <ResultsView />}
               </>

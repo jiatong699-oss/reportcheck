@@ -5,13 +5,12 @@ import { byRoles, defaultRoles, oneWorkbook, reviewPlan, sameFile, skippedText, 
 import { noiseIds } from '../lib/noise';
 import { keepRows, plainSummary, tablesText } from '../lib/corpus';
 import { comparedIds, ownStart, reportTables, tableIds } from '../lib/owntables';
-import { initialRows } from '../lib/contract';
-import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
 import { aloneTables, csvFrom, dataTables, enc, type Materials, ownFiles, readDropped, sampleMaterials, tableText, WHOLE } from '../lib/materials';
 import { newId, SAMPLES, saveCheck } from '../lib/store';
-import { type Check, type Contract } from '../types';
+import { type Check } from '../types';
+import { sheetTables } from '../startdata';
 import { download, type Props } from './shared';
 
 export function StartView(p: Props) {
@@ -54,19 +53,17 @@ export function StartView(p: Props) {
       });
     if (dataName) files.push({ name: dataName, role: t(`${dataName}: the data.`, `${dataName}：数据。`) });
   }
-  // Checked against tables, with no column settings: a whole workbook, or a table file checked against its data.
-  const book = !!whole || !!mat.reportBook;
+  // A report and data are always checked against the data's tables, with no column settings: a whole workbook, one
+  // worksheet or a CSV, and a report written as text or as a table file. Read once per file: a large table takes a
+  // while to read into tables.
   const reportBook = mat.reportBook;
-  const tables = dataTables(mat);
-  const hasData = book ? tables.length > 0 : mat.csvText.trim() !== '';
-  // Read once per file, not on every change of the page: a large table takes a while to parse.
-  const { lines, cols } = useMemo(() => {
-    if (!mat.csvText.trim() || whole) return { lines: 0, cols: [] as string[] };
-    return { lines: mat.csvText.split(/\r?\n/).filter(Boolean).length - 1, cols: parseCsv(mat.csvText).headers };
-  }, [mat.csvText, whole]);
+  const tables = useMemo(() => (whole || mat.reportBook ? dataTables(mat) : sheetTables(mat)), [mat, whole]);
+  const hasData = tables.length > 0;
+  // A data file in which no table was found (no row of column names, or no number): said, not taken for no data.
+  const noTable = !hasData && mat.csvText.trim() !== '' && !whole;
   // What a full review will check and roughly cost: the numbers the engine finds that the review would check.
   // A report with no data (not a table file): checked against itself, its own tables as its data.
-  const ownMode = hasReport && !hasData && !mat.reportBook && !one;
+  const ownMode = hasReport && !hasData && !noTable && !mat.reportBook && !one;
   const own = useMemo(() => (ownMode ? reportTables(mat.reportText) : null), [ownMode, mat.reportText]);
   const [count, setCount] = useState<number | null>(null);
   // Of a report on its own: how many numbers compare with last year (they need outside data and are not asked about).
@@ -274,18 +271,7 @@ export function StartView(p: Props) {
     setErr(null);
     if (aloneMode && !(hasReport && hasData)) return runAlone();
     if (ownMode) return runOwn();
-    if (!hasReport || !hasData) return;
-    if (book) return runBook();
-    let base = mat.base;
-    if (!base) {
-      setBusy(true);
-      const out = await callEngine('draft', { csv: mat.csvBytes });
-      setBusy(false);
-      if (out.error) return setErr(errorText(out.error, lang));
-      base = out.ok.contract as Contract;
-    }
-    p.setMaterials({ ...mat, base, rows: mat.rows ?? initialRows(base, mat.csvText) });
-    p.go('contract');
+    if (hasReport && hasData) return runBook();
   };
 
   return (
@@ -304,14 +290,7 @@ export function StartView(p: Props) {
       </div>
       <div className="steps">
         <span className="current">{t('1 Materials', '1 选择材料')}</span>
-        {book ? (
-          <span>{t('2 Evidence', '2 阅读证据')}</span>
-        ) : (
-          <>
-              <span>{t('2 Column meanings', '2 确认字段')}</span>
-              <span>{t('3 Evidence', '3 阅读证据')}</span>
-          </>
-        )}
+        <span>{t('2 Evidence', '2 阅读证据')}</span>
       </div>
       <section className="panel input-panel">
         <input
@@ -391,6 +370,11 @@ export function StartView(p: Props) {
                       )
                     : t('The report has no numbers to check; it is summarised and can be asked about.', '报告里没有要核对的数字；会写出摘要，也可以就它提问。')
                   : t('Counting the numbers of the report…', '正在数报告里要核对的数字……')
+              : noTable
+                ? t(
+                    `No table was found in ${mat.csvName}: it needs a row of column names and rows with numbers.`,
+                    `没在 ${mat.csvName} 里找到表格：需要一行列名，以及带数字的数据行。`,
+                  )
               : !hasData
                 ? t('Add a report, a table, or both.', '放入报告、表格，或者两样都放。')
                 : reportBook
@@ -400,7 +384,10 @@ export function StartView(p: Props) {
                     )
                   : whole
                     ? t('The key numbers in the report are checked against every table.', '报告里的重点数字会和全部数据表核对。')
-                    : t('Next, confirm what each column means.', '下一步确认每一列的含义。')}
+                    : t(
+                        'The key numbers in the report are checked against the table: single rows, totals over any rows, shares, averages and changes.',
+                        '报告里的重点数字会和这张表核对：单行的值、任意几行的合计、占比、平均和变化都能算。',
+                      )}
           </p>
           <div className="sample-pick">
             {t('Examples:', '示例：')}{' '}
@@ -438,14 +425,12 @@ export function StartView(p: Props) {
           )}
           <button className="primary" onClick={next} disabled={busy || reading || (!(hasReport && hasData) && !aloneMode && !ownMode)}>
             {busy || reading
-              ? reading || !book
+              ? reading
                 ? t('Reading the file…', '正在读取文件…')
                 : t('Starting…', '正在开始…')
               : aloneMode && !(hasReport && hasData)
                 ? t('Open the data →', '查看这份数据 →')
-                : book || ownMode || !(hasReport && hasData)
-                ? t('Run the check →', '开始核验 →')
-                : t('Next: confirm columns →', '下一步：确认字段 →')}
+                : t('Run the check →', '开始核验 →')}
           </button>
         </div>
       </section>

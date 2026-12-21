@@ -163,6 +163,16 @@ export function bookReason(
       headline: L(lang, 'No way to calculate this number from the workbook was found.', '没找到用工作簿算出这个数字的方法。'),
       detail: [work?.missing, placesText(work?.places, lang)].filter(Boolean).join(' ') || null,
     };
+  if (code === 'book_external')
+    return {
+      short: L(lang, 'Needs outside data', '需要外部数据'),
+      headline: L(
+        lang,
+        'The report’s own numbers cannot give this one: checking it needs data from outside the report.',
+        '只用报告里的数算不出这个数，需要报告以外的数据才能核对。',
+      ),
+      detail: work?.missing || null,
+    };
   if (code === 'book_crashed')
     return {
       short: L(lang, 'Program error', '程序出错'),

@@ -168,6 +168,9 @@ export type Check = {
   /** Data checked with no report: each table's rows, and how many were kept. `report` then holds the tables' names,
    *  columns and first rows, for the summary and questions; nothing in it is checked. */
   alone?: { name: string; rows: number; kept: number }[];
+  /** A report with no data, checked against itself: where its own tables are in the text. Their numbers are its data;
+   *  `book` holds those tables and the table of its other numbers. */
+  own?: { spans: { start: number; end: number }[] };
   bookTable?: string;
   /** The version of the workbook check that produced the result. */
   bookVersion?: number;
@@ -178,7 +181,14 @@ export type Check = {
 };
 
 /** totals: the table's own total and subtotal rows, each with the data rows it closes (from inclusive, to exclusive). */
-export type BookTable = { name: string; headers: string[]; rows: string[][]; totals?: BookTotal[] };
+export type BookTable = {
+  name: string;
+  headers: string[];
+  rows: string[][];
+  totals?: BookTotal[];
+  /** The report's own numbers by id, when a report with no data is checked against itself. */
+  own?: boolean;
+};
 export type BookTotal = { label: string; cells: string[]; from: number; to: number };
 
 /** A total or subtotal row of a data table against the rows it closes, checked by the program alone. */

@@ -4,7 +4,7 @@ import type { Lang } from '../i18n';
 import { buildView, humanColumn, type CheckView, type ClaimView } from './explain';
 import { formatExact, formatRaw } from './num';
 import { conflicts } from './conflicts';
-import { noiseIds } from './noise';
+import { quietIds } from './owntables';
 import { bookFormula, bookReason, rateNote, rowNote } from './booktext';
 
 export type Item = ClaimView & {
@@ -116,7 +116,7 @@ export function buildModel(check: Check, lang: Lang): Model {
   const { table, columns } = view;
   const metricCols = new Set(columns.filter((c) => c.role === 'metric').map((c) => table.headers.indexOf(c.name)));
   // Dates, codes and list numbers the rules could not place are not figures to check: no mark, no count, no re-check.
-  const noise = noiseIds(check.report, check.result);
+  const noise = quietIds(check);
   // Against a whole workbook the numbers the review checks are shown: the key numbers and the rest up to its cap.
   const reviewed = [...(check.summary?.key.map((k) => k.id) ?? []), ...(check.bookIds ?? [])];
   // Before a summary or a review exists, every number is shown as not yet checked rather than none.

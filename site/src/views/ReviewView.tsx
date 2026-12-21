@@ -337,7 +337,14 @@ export function ReviewView(p: WithModel) {
       <div className="ws-title-row">
         <div>
           <h1>{t('Verification results', '核验结果')}</h1>
-          <p className="ws-sub">{t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}</p>
+          <p className="ws-sub">
+            {model.check.own
+              ? t(
+                  'There is no data file, so the report is checked against itself: its parts against its totals, its shares, and the tables it contains. A number that needs outside data says so.',
+                  '没有数据表，所以用报告自己的数和它自带的表格核对报告内部是否自洽：分项和总数、占比、同一个数前后是否一致。需要外部数据才能核的数会写明原因。',
+                )
+              : t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}
+          </p>
         </div>
         <div className="ws-title-actions">
           <ExportMenu doc={() => checkDoc(model, sum && typeof sum === 'object' ? sum : null, lang)} />
@@ -353,8 +360,13 @@ export function ReviewView(p: WithModel) {
         </span>
         <button onClick={() => p.go('source')}>
           <em>{t('Data', '数据')}</em>
-          {model.check.csvName}
-          {model.check.book ? t(` · ${model.check.book.length} tables`, ` · ${model.check.book.length} 张数据表`) : ''} ↗
+          {model.check.own
+            ? t(
+                `The report's own numbers and ${model.check.book!.length - 1} tables in it`,
+                `报告里的数和报告自带的 ${model.check.book!.length - 1} 张表`,
+              )
+            : model.check.csvName}
+          {model.check.book && !model.check.own ? t(` · ${model.check.book.length} tables`, ` · ${model.check.book.length} 张数据表`) : ''} ↗
         </button>
       </div>
       <ReportSummary model={model} sum={sum} select={(id) => select(id)} />

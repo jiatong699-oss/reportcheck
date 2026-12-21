@@ -9,7 +9,8 @@ Round 4: a summary in two currencies, whose cells "-142.83 -699.87" were read as
 read from a converted column that holds the net amount; a difference equal to another line of the report; questions
 whose honest answer disagreed with a wrong verdict.
 Round 5: one failure of the program on one number stopped a whole review; it now stays with that number.
-Round 6: one data file and no report: its total rows, a summary and questions, with no number of the stand-in text checked."""
+Round 6: one data file and no report: its total rows, a summary and questions, with no number of the stand-in text checked.
+Round 7: a report and no data (a statistical bulletin): checked against its own numbers and the tables written in it."""
 
 import json
 import sys
@@ -370,3 +371,96 @@ class Round6(TestCase):
             rcweb.ask_next(b'', ALONE6.encode(), '{}', json.dumps(result), '', '一共有多少行？', '[]', '[]', json.dumps([SALES6]))
         )
         self.assertIn('request', asked['ok'])
+
+
+# A made-up statistical bulletin: a total and its parts, a share, a growth rate, and a table the text cites.
+BULLETIN7 = (
+    '# 示例市 2025 年统计公报（编造数据）\n\n'
+    '全年地区生产总值 5000.0 亿元。其中，第一产业增加值 400.0 亿元，第二产业增加值 1799.9 亿元，第三产业增加值 2800.0 亿元。\n\n'
+    '第三产业增加值占地区生产总值的比重为 56.0%。\n\n'
+    '全年地区生产总值比上年增长 5.2%。\n\n'
+    '第一产业和第二产业增加值共 2300.0 亿元。\n\n'
+    '表1 主要农产品产量\n\n品种\t产量（万吨）\n\n粮食\t120.4\n\n蔬菜\t85.1\n\n水果\t40.2\n\n'
+    '全年粮食产量 120.4 万吨。\n'
+)
+TABLE7 = {
+    'name': '表1 主要农产品产量',
+    'headers': ['品种', '产量（万吨）'],
+    'rows': [['粮食', '120.4'], ['蔬菜', '85.1'], ['水果', '40.2']],
+}
+
+
+class Round7(TestCase):
+    """A report with no data, checked against itself: its parts against its total, a share of its own numbers, the
+    same item in the text and in its table; a growth rate needs data from outside; no number may use itself."""
+
+    def setUp(self):
+        self.start = json.loads(rcweb.book_start(BULLETIN7.encode()))
+        claims = self.start['claims']
+        table_at = BULLETIN7.index('表1')
+        self.ids = {c['literal']: c['claim_id'] for c in claims}
+        # The page's own-number table: every number outside the report's table, except the year.
+        prose = [c for c in claims if c['location']['start'] < table_at or c['literal'] == '120.4 万']
+        rows = [[c['claim_id'], c['literal']] for c in prose if not c['literal'].startswith('2025')]
+        self.own = {'name': '报告里的数', 'headers': ['编号', '数值'], 'rows': rows, 'own': True}
+
+    def run_book(self, ids, replies):
+        out = json.loads(
+            rcweb.book_next(
+                BULLETIN7.encode(), json.dumps(self.start), json.dumps([TABLE7, self.own]), json.dumps(ids), '[]', json.dumps(replies)
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return {f['claim_id']: f for f in out['ok']['result']['findings']}
+
+    def mine(self, *literals):
+        return term('报告里的数', '数值', 编号=[self.ids[x] for x in literals])
+
+    def reading(self, cid, add, divide_by=()):
+        return {'id': cid, 'reading': 'it', 'kind': 'amount', 'add': add, 'divide_by': list(divide_by), 'convert': None}
+
+    def test_r7_the_report_checked_against_itself(self):
+        i = self.ids
+        gdp, share, growth, pair, grain = i['5000.0 亿元'], i['56.0%'], i['5.2%'], i['2300.0 亿元'], i['120.4 万']
+        first = [
+            self.reading(gdp, [self.mine('400.0 亿元', '1799.9 亿元', '2800.0 亿元')]),
+            self.reading(share, [self.mine('2800.0 亿元')], [self.mine('5000.0 亿元')]),
+            {'id': growth, 'reading': 'growth', 'missing': 'needs last year'},
+            self.reading(pair, [self.mine('400.0 亿元', '1799.9 亿元')]),
+            self.reading(grain, [term(TABLE7['name'], '产量（万吨）', 品种=['粮食'])]),
+        ]
+        again = [{'id': growth, 'reading': 'growth', 'missing': 'needs last year'}]
+        found = self.run_book([gdp, share, growth, pair, grain], [{'numbers': first}, {'numbers': again}, {'numbers': [first[3]]}])
+        # The parts are rounded as written: 400.0 + 1799.9 + 2800.0 is within their rounding of 5000.0.
+        self.assertEqual((found[gdp]['verdict'], found[gdp]['warnings']), ('match', ['own_rounding']))
+        self.assertEqual(found[share]['verdict'], 'match')
+        self.assertEqual((found[grain]['verdict'], found[grain]['book']['add'][0]['table']), ('match', TABLE7['name']))
+        self.assertEqual((found[growth]['verdict'], found[growth]['reason_code']), ('unresolved', 'book_external'))
+        self.assertEqual((found[pair]['verdict'], found[pair]['reason_code']), ('mismatch', 'value_differs'))
+
+    def test_r7_a_total_above_every_row_is_not_checked(self):
+        # Statistical tables often open with 总计 and then list only some of the items: nothing to add up.
+        table = {**TABLE7, 'totals': [{'label': '总计', 'cells': ['总计', '245.7'], 'from': 0, 'to': 0}]}
+        self.assertEqual(json.loads(rcweb.book_subtotals(json.dumps([table])))['ok'], [])
+
+    def test_r7_a_number_never_uses_itself(self):
+        gdp = self.ids['5000.0 亿元']
+        itself = self.reading(gdp, [self.mine('5000.0 亿元')])
+        found = self.run_book([gdp], [{'numbers': [itself]}, {'numbers': [itself]}])
+        self.assertEqual((found[gdp]['verdict'], found[gdp]['reason_code']), ('unresolved', 'book_failed'))
+
+    def test_r7_the_model_is_told_the_report_checks_itself_and_sees_every_number_by_id(self):
+        out = json.loads(
+            rcweb.book_next(
+                BULLETIN7.encode(),
+                json.dumps(self.start),
+                json.dumps([TABLE7, self.own]),
+                json.dumps([self.ids['5000.0 亿元']]),
+                '[]',
+                '[]',
+            )
+        )
+        sent = json.loads(json.loads(out['ok']['request'])['messages'][0]['content'])
+        self.assertIn('note', sent)
+        self.assertIn(f'⟦{self.ids["400.0 亿元"]}⟧', sent['report'])
+        self.assertNotIn('1799.9', sent['report'])

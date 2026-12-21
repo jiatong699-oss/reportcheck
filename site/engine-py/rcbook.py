@@ -14,7 +14,7 @@ from fractions import Fraction
 
 from reportcheck import POLICY
 from reportcheck.common import CheckError, exact
-from reportcheck.numeric import compare, guard, parse_literal
+from reportcheck.numeric import MAGNITUDES, compare, guard, parse_literal
 
 MAX_CALLS = 3  # a reading, one correction, and a second reading for numbers that do not agree
 OUTPUT_TOKENS = 8192  # thinking at medium effort counts toward it
@@ -24,6 +24,15 @@ MAX_NUMBERS = 10
 MAX_TERMS = 4
 PENDING = 'book_pending'
 CRASHED = 'book_crashed'
+# A report with no data is checked against its own numbers: a table of them, one row per number by its mark.
+OWN_NOTE = (
+    'There is no data file. The table marked own holds the numbers of this report: the row whose first column is c4 is '
+    'the number shown as \u27e6c4\u27e7, and its second column is that number (hidden like every figure). The other '
+    'tables are the tables written in the report. Check a number against other numbers of the report and those tables: '
+    'parts against their total, a share as one number divided by another, the same item written twice. A number never '
+    'uses its own row. A number that needs data the report does not give (last year\'s value for a growth rate, '
+    'say) is missing: say what it needs.'
+)
 
 BOOK_SYSTEM = (
     'You work out how numbers in a report are calculated from the tables of a workbook. You get the report text with '
@@ -214,6 +223,19 @@ def _pairs(pool, want, step):
     return found
 
 
+# A magnitude a column name or a unit cell states: 产量（万吨）, 金额(亿元), a unit column holding 万人. Not 千, which
+# is also the 千 of 千克.
+_SCALE = re.compile(
+    r'[（(]\s*(万亿|萬億|千亿|千億|千万|千萬|百万|百萬|亿|億|万|萬)|^\s*(万亿|萬億|千亿|千億|千万|千萬|百万|百萬|亿|億|万|萬)[^\d\s%％]{0,3}\s*$'
+)
+_UNIT_COLUMN = {'单位', '計量單位', '计量单位', 'unit', 'units'}
+
+
+def _scale_word(text):
+    m = _SCALE.search(text)
+    return (m.group(1) or m.group(2)) if m else None
+
+
 def _cell_number(cell):
     """The number in a cell, or None when it holds something else."""
     try:
@@ -284,6 +306,8 @@ class Table:
             raise CheckError('book_table_invalid')
         self.kinds = {h: self._kind(i) for i, h in enumerate(self.headers)}
         self._numbers = {}
+        # The report's own numbers, when there is no data: row k is the number whose id is rows[k][0].
+        self.own = bool(raw.get('own'))
 
     def numbers(self, column):
         """(row index, value) of every cell of a number column that holds a number."""
@@ -292,6 +316,21 @@ class Table:
             cells = [(k, _cell_number(r[i].strip())) for k, r in enumerate(self.rows) if not _blank(r[i])]
             self._numbers[column] = [(k, v) for k, v in cells if v is not None]
         return self._numbers[column]
+
+    def scale_of(self, column, rows):
+        """The magnitude the table states for the cells of `column` in `rows`: in the column's name, or in the unit
+        column of each of those rows. None when it states none, or the rows differ, or the column holds percentages."""
+        if '%' in column or '％' in column:
+            return None
+        word = _scale_word(column)
+        if word:
+            return word
+        unit = next((h for h in self.headers if h.strip().lower() in _UNIT_COLUMN), None)
+        if unit is None or not rows:
+            return None
+        i = self.headers.index(unit)
+        words = {_scale_word(self.rows[k][i]) for k in rows}
+        return words.pop() if len(words) == 1 else None
 
     def number_columns(self):
         return [h for h in self.headers if self.kinds[h] == 'number']
@@ -333,19 +372,20 @@ class Table:
                 if len(counts) > len(values[:most]):
                     column['other_values'] = True
             columns.append(column)
-        return {'name': self.name, 'rows': len(self.rows), 'columns': columns}
+        return {'name': self.name, 'rows': len(self.rows), 'columns': columns, **({'own': True} if self.own else {})}
 
 
 MAX_FACTOR = 1000  # a rate or unit factor; larger decimal figures are amounts, never offered for converting
 
 
-def hide_figures(text, claims, ids, spans, factors=None):
+def hide_figures(text, claims, ids, spans, factors=None, named=()):
     """The report with every figure hidden. Claims are placed by UTF-16 offsets; spans are the dates, codes and list
     numbers the page recognised, which stay readable. With `factors` (a dict), decimal figures that are not asked about
-    and could be a rate get an id instead, f1, f2…, and their literal and value are put in the dict."""
+    and could be a rate get an id instead, f1, f2…, and their literal and value are put in the dict. Numbers in `named`
+    are shown by their id too, without being asked about: the report's own numbers a check may use."""
     units = text.encode('utf-16-le')
     place = lambda o: len(units[: 2 * o].decode('utf-16-le'))  # noqa: E731
-    wanted = set(ids)
+    wanted = set(ids) | set(named)
     marks = {}
     for c in claims:
         if c['claim_id'] in wanted:
@@ -459,7 +499,9 @@ class BookEnv:
         self.ids = [i for i in self.ids if i not in self.blocked]
         self.report = text
         self.factors = {}
-        self.hidden = hide_figures(text, result['claims'], self.ids, spans, self.factors)
+        self.own = next((t for t in self.tables.values() if t.own), None)
+        named = [r[0] for r in self.own.rows] if self.own else ()
+        self.hidden = hide_figures(text, result['claims'], self.ids, spans, self.factors, named)
         self._fit()
 
     def _fit(self):
@@ -484,6 +526,7 @@ class BookEnv:
             'tables': tables,
             'history': history,
             'calls_left': calls_left,
+            **({'note': OWN_NOTE} if self.own else {}),
         }
 
     def compute(self, number):
@@ -497,6 +540,9 @@ class BookEnv:
             totals[part] = Fraction(0)
             for term in number[part]:
                 done, value, is_percent = take(self.tables, term)
+                table = self.tables[term['table']]
+                if table.own and any(table.rows[k][0].strip() == number['id'] for k in done['rows']):
+                    raise CheckError('uses_itself')
                 # Taking away an amount that is already negative turns it positive: a refund or fee stored as a
                 # negative number is added, not subtracted. A change (end minus a negative start) is not affected.
                 if number['kind'] == 'amount' and part == 'add' and term['sign'] == 'minus' and value < 0:
@@ -505,6 +551,18 @@ class BookEnv:
                 terms[part].append(done)
                 totals[part] += -value if term['sign'] == 'minus' else value
         value = totals['add']
+        # A number written with a magnitude (120.4 万吨) against columns that state the same one (产量（万吨）): the
+        # cells are in that magnitude.
+        written = parse_literal(claim['literal'])
+        scale = None
+        if written['magnitude'] and not number['divide_by'] and not number.get('convert'):
+            words = {
+                self.tables[t['table']].scale_of(t['column'], t['rows']) if t['function'] in ('sum', 'max', 'min') else None
+                for t in terms['add']
+            }
+            if len(words) == 1 and None not in words and MAGNITUDES.get(words.pop()) == MAGNITUDES.get(written['magnitude']):
+                scale = Fraction(MAGNITUDES[written['magnitude']])
+                value *= scale
         if number['divide_by']:
             if totals['divide_by'] <= 0:
                 raise CheckError('divided_by_zero')
@@ -512,6 +570,8 @@ class BookEnv:
         if parse_literal(claim['literal'])['unit'] in ('percent', 'pp') and not number['divide_by'] and not percent:
             raise CheckError('a_percentage_needs_divide_by')
         work = {'reading': number['reading'], 'kind': number['kind'], **terms}
+        if scale:
+            work['scale_word'] = written['magnitude']
         convert = number.get('convert')
         if convert:
             if convert['figure'] not in self.factors:
@@ -553,6 +613,10 @@ class BookEnv:
         if convert:
             factor = Fraction(convert['figure'])
             delta, step = (delta / factor, step / factor) if convert['by'] == 'multiply' else (delta * factor, step * factor)
+        if book.get('scale_word'):
+            # The cells are in the magnitude their column states; the difference is looked for in those units.
+            factor = Fraction(MAGNITUDES[book['scale_word']])
+            delta, step = delta / factor, step / factor
 
         def add(side, table, column, combo):
             key = frozenset((table.name, column, k) for k, _ in combo)
@@ -627,7 +691,9 @@ class BookEnv:
             return {**out, 'reason_code': CRASHED, 'book': {'crash': outcome['crashed']}}
         # A number left without a calculation still says where the workbook holds that value, if anywhere.
         if 'missing' in outcome:
-            return {**out, 'reason_code': 'book_missing', 'book': {'missing': outcome['missing'], 'places': self.places(cid)}}
+            # Checked against its own numbers, a report that lacks what a number needs needs data from outside.
+            code = 'book_external' if self.own else 'book_missing'
+            return {**out, 'reason_code': code, 'book': {'missing': outcome['missing'], 'places': self.places(cid)}}
         if 'error' in outcome:
             return {**out, 'reason_code': 'book_failed', 'book': {'places': self.places(cid)}}
         value = outcome['value']
@@ -654,6 +720,11 @@ class BookEnv:
                 out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
                 out.update(precision=precision, warnings=warnings, reason_code='book_rate_close')
                 return out
+        if not passed:
+            # The report's own numbers are rounded as written: a sum or a share of them may be off by that much.
+            room = self.own_room(out['book'])
+            if room is not None and abs(compared - parsed['value']) <= room + parsed['q'] / 2:
+                passed, warnings = True, [*warnings, 'own_rounding']
         if passed:
             out.update(precision=precision, warnings=warnings, verdict='match', reason_code='consistent')
             return out
@@ -675,6 +746,40 @@ class BookEnv:
         out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
         out.update(precision=precision, warnings=warnings, verdict='mismatch', reason_code='value_differs')
         return out
+
+    def own_room(self, book):
+        """How far a calculation over the report's own numbers may be from exact because each of them is rounded as
+        written: half the last place of every number added, carried through a division and a conversion. None when the
+        calculation uses none of them."""
+        used = False
+
+        def part(terms):
+            nonlocal used
+            total, room = Fraction(0), Fraction(0)
+            for term in terms:
+                table = self.tables.get(term['table'])
+                value = Fraction(int(term['value']['numerator']), int(term['value']['denominator']))
+                total += -value if term['sign'] == 'minus' else value
+                if table is None or not table.own or term['function'] not in ('sum', 'max', 'min'):
+                    continue
+                used = True
+                i = table.headers.index(term['column'])
+                halves = [_half_step(table.rows[k][i]) * (parse_literal(table.rows[k][i])['factor']) for k in term['rows']]
+                room += sum(halves) if term['function'] == 'sum' else max(halves, default=Fraction(0))
+            return total, room
+
+        a, ra = part(book.get('add') or [])
+        b, rb = part(book.get('divide_by') or [])
+        if not used:
+            return None
+        room = ra
+        if book.get('divide_by'):
+            room = abs(a / b) * ((ra / abs(a) if a else 0) + (rb / abs(b) if b else 0)) if b else ra
+        convert = book.get('convert')
+        if convert:
+            factor = Fraction(convert['figure'])
+            room = room * factor if convert['by'] == 'multiply' else room / factor
+        return room
 
     def safe_finding(self, cid, outcome):
         """finding, with a failure of the program on this number kept to this number: it gets no verdict, and the reason
@@ -886,6 +991,10 @@ def subtotal_checks(tables):
             continue
         table = Table(raw)
         for total in raw['totals']:
+            # A total above every row (a statistical table often opens with 总计, then lists only some items) has no
+            # rows of its own to be checked against.
+            if total['to'] <= 0:
+                continue
             for i, h in enumerate(table.headers):
                 cell = total['cells'][i].strip() if i < len(total['cells']) else ''
                 if table.kinds[h] != 'number' or _blank(cell) or len(out) >= MAX_SUBTOTALS:

@@ -1,8 +1,10 @@
 // Text of a PDF from the text items pdf.js returns: lines in reading order, paragraphs where the vertical gap
-// grows, page numbers dropped, lines of one paragraph joined (no space between Chinese characters). Plain module:
+// grows, page numbers dropped, lines of one paragraph joined (no space between Chinese characters). A wide gap
+// between items of one line separates the cells of a table row: it becomes a tab, and the row stays a line of its
+// own, so the tables of a report can be read as tables. Plain module:
 // site/scripts/import-test.mjs imports it directly.
 
-export type PdfItem = { str: string; hasEOL?: boolean; transform: number[]; height: number };
+export type PdfItem = { str: string; hasEOL?: boolean; transform: number[]; height: number; width?: number };
 
 const CJK = /[⺀-鿿豈-﫿＀-￯　-〿]/;
 const PAGE_NUMBER =
@@ -16,8 +18,11 @@ function lines(items: PdfItem[]): Line[] {
   let y = 0;
   let h = 0;
   let open = false;
+  /** Where the last item of the open line ended, to tell a wide gap (a new cell) from a space. */
+  let end = 0;
   const flush = () => {
-    if (text.trim()) out.push({ text: text.replace(/\s+/g, ' ').trim(), y, h });
+    const clean = text.replace(/[^\S\t]+/g, ' ').replace(/ ?\t[\t ]*/g, '\t').trim();
+    if (clean) out.push({ text: clean, y, h });
     text = '';
     open = false;
   };
@@ -26,12 +31,16 @@ function lines(items: PdfItem[]): Line[] {
     const ih = Math.abs(it.height || it.transform?.[3] || 0);
     if (open && it.str && Math.abs(iy - y) > Math.max(h, ih, 1) * 0.5) flush();
     if (it.str) {
+      const x = it.transform?.[4] ?? 0;
       if (!open) {
         y = iy;
         h = ih;
         open = true;
-      }
-      text += it.str;
+      } else if (it.width !== undefined && it.str.trim() && text.trim() && x - end > Math.max(h, ih, 1) * 1.5) text += '\t';
+      // A space as wide as several characters is the gap between two cells (browsers print table cells that way).
+      const gap = !it.str.trim() && it.width !== undefined && it.width > Math.max(h, 1) * 1.5;
+      text += gap && text.trim() ? '\t' : it.str;
+      if (it.width !== undefined && it.str.trim()) end = x + it.width;
       h = Math.max(h, ih);
     }
     if (it.hasEOL) flush();
@@ -64,7 +73,10 @@ export function pdfPagesToText(pages: PdfItem[][]): string {
     for (const line of ls) {
       const gap = prev ? prev.y - line.y : 0;
       const size = prev ? Math.max(prev.h, line.h) / Math.max(Math.min(prev.h, line.h), 0.1) : 1;
-      const newParagraph = prev && (gap < 0 || size > 1.25 || gap > Math.max(prev.h, line.h) * 2 || (usual > 0 && gap > usual * 1.35));
+      // A table row is a paragraph of its own.
+      const row = line.text.includes('\t') || !!prev?.text.includes('\t');
+      const newParagraph =
+        prev && (row || gap < 0 || size > 1.25 || gap > Math.max(prev.h, line.h) * 2 || (usual > 0 && gap > usual * 1.35));
       if (newParagraph && current) {
         paragraphs.push(current);
         current = '';

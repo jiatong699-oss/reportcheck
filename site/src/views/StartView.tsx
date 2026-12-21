@@ -1,33 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
-import { byRoles, defaultRoles, oneWorkbook, readBook, reviewPlan, type Role, sameFile, skippedText, BOOK_CAP } from '../lib/book';
+import { byRoles, defaultRoles, oneWorkbook, reviewPlan, sameFile, skippedText, BOOK_CAP } from '../lib/book';
 import { noiseIds } from '../lib/noise';
 import { keepRows, plainSummary, tablesText } from '../lib/corpus';
+import { ownTable, reportTables, tableIds } from '../lib/owntables';
 import { initialRows } from '../lib/contract';
 import { parseCsv } from '../lib/csv';
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
-import {
-  aloneTables,
-  bookReport,
-  bothFromOne,
-  csvFrom,
-  dataTables,
-  enc,
-  type Materials,
-  ownFiles,
-  readDataFile,
-  readReportFile,
-  sampleMaterials,
-  sheetMaterials,
-  sheetReport,
-  swapped,
-  wholeBook,
-  tableText,
-  WHOLE,
-  withData,
-} from '../lib/materials';
+import { aloneTables, csvFrom, dataTables, enc, type Materials, ownFiles, readDropped, sampleMaterials, tableText, WHOLE } from '../lib/materials';
 import { newId, SAMPLES, saveCheck } from '../lib/store';
 import { type Check, type Contract } from '../types';
 import { download, type Props } from './shared';
@@ -38,8 +20,6 @@ export function StartView(p: Props) {
   const mat = p.materials ?? sampleMaterials(SAMPLES.find((s) => s.id === p.route.check)?.id ?? SAMPLES[0].id);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const reportInput = useRef<HTMLInputElement>(null);
-  const csvInput = useRef<HTMLInputElement>(null);
   const sample = SAMPLES.find((s) => s.id === mat.sampleId);
   const hasReport = mat.reportText.trim() !== '';
   const whole = mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheet === WHOLE ? mat.csvSource : null;
@@ -49,6 +29,31 @@ export function StartView(p: Props) {
   // Worked out once per file: a large workbook takes a while to read into tables.
   const roles = useMemo(() => (whole ? (mat.roles ?? defaultRoles(whole.sheets, mat.reportSheet)) : []), [whole, mat.roles, mat.reportSheet]);
   const skipped = useMemo(() => (whole ? byRoles(whole.sheets, roles).skipped : []), [whole, roles]);
+  // The files chosen and what the program took each for, in words. The visitor assigns nothing.
+  const files: { name: string; role: string }[] = [];
+  if (one) {
+    const names = roles.flatMap((r, i) => (r === 'summary' ? [one.sheets[i].name] : []));
+    const data = (mat.tables ?? []).length;
+    files.push({
+      name: one.fileName,
+      role: t(
+        `${one.fileName}: a workbook. Its summary (${names.join(', ')}) is checked against its ${data} data tables.`,
+        `${one.fileName}：工作簿。汇总表（${names.join('、')}）会和其中的 ${data} 张数据表核对。`,
+      ),
+    });
+  } else {
+    const dataName = mat.csvText.trim() || mat.tables?.length ? mat.csvName : '';
+    if (mat.reportText.trim())
+      files.push({
+        name: mat.reportName,
+        role: !mat.reportBook
+          ? t(`${mat.reportName}: the report.`, `${mat.reportName}：报告。`)
+          : dataName
+            ? t(`${mat.reportName}: a table to check against the data.`, `${mat.reportName}：要核对的表格，和数据核对。`)
+            : t(`${mat.reportName}: a table, looked at on its own.`, `${mat.reportName}：表格，单独查看。`),
+      });
+    if (dataName) files.push({ name: dataName, role: t(`${dataName}: the data.`, `${dataName}：数据。`) });
+  }
   // Checked against tables, with no column settings: a whole workbook, or a table file checked against its data.
   const book = !!whole || !!mat.reportBook;
   const reportBook = mat.reportBook;
@@ -60,21 +65,26 @@ export function StartView(p: Props) {
     return { lines: mat.csvText.split(/\r?\n/).filter(Boolean).length - 1, cols: parseCsv(mat.csvText).headers };
   }, [mat.csvText, whole]);
   // What a full review will check and roughly cost: the numbers the engine finds that the review would check.
+  // A report with no data (not a table file): checked against itself, its own tables as its data.
+  const ownMode = hasReport && !hasData && !mat.reportBook && !one;
+  const own = useMemo(() => (ownMode ? reportTables(mat.reportText) : null), [ownMode, mat.reportText]);
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     setCount(null);
-    if (!one || !hasReport) return;
+    if (!(one || ownMode) || !hasReport) return;
     let live = true;
     void callEngine('book_start', { report: enc(mat.reportText) }).then((r) => {
       if (!live || r.error) return;
       const noise = noiseIds(mat.reportText, r);
-      setCount(r.claims.filter((c: { parse_reason?: string | null; claim_id: string }) => !c.parse_reason && !noise.has(c.claim_id)).length);
+      const data = own ? tableIds(r.claims, own.spans) : new Set<string>();
+      type C = { parse_reason?: string | null; claim_id: string };
+      setCount(r.claims.filter((c: C) => !c.parse_reason && !noise.has(c.claim_id) && !data.has(c.claim_id)).length);
     });
     return () => {
       live = false;
     };
-  }, [one, hasReport, mat.reportText]);
-  const plan = one && hasReport && count !== null ? reviewPlan(count, tables) : null;
+  }, [one, ownMode, own, hasReport, mat.reportText]);
+  const plan = (one || ownMode) && hasReport && count !== null ? reviewPlan(count, own ? own.tables : tables) : null;
   // Data with no report (or a table file with no data): checked on its own, with no report to find.
   const alone = useMemo(() => (one ? null : keepRows(aloneTables(mat))), [one, mat]);
   const aloneMode = !!alone?.tables.length;
@@ -95,19 +105,26 @@ export function StartView(p: Props) {
       setReading(false);
     }
   };
-  // The same workbook picked for both: one of its sheets is the report, its other tables the data.
-  const pickReport = (f: File) =>
-    load(async () =>
-      sameFile(f, mat.dataFile) && mat.csvSource?.kind === 'xlsx'
-        ? bothFromOne(f, mat.csvSource.fileName, mat.csvSource.sheets)
-        : readReportFile(f),
-    );
-  const pickCsv = (f: File) =>
-    load(async () =>
-      sameFile(f, mat.reportFile) && mat.reportBook
-        ? bothFromOne(f, mat.reportBook.fileName, mat.reportBook.sheets, mat.reportBook.sheet)
-        : withData(ownFiles(mat), await readDataFile(f)),
-    );
+  const input = useRef<HTMLInputElement>(null);
+  /** Files added: with the files already chosen, each is read for what it is (a report, data or a whole workbook). */
+  const addFiles = async (picked: File[]) => {
+    if (!picked.length) return;
+    setErr(null);
+    setReading(true);
+    try {
+      const have = mat.sampleId ? [] : [mat.reportFile, mat.dataFile].filter((f): f is File => !!f);
+      const all = [...have, ...picked].filter((f, i, a) => a.findIndex((g) => sameFile(f, g)) === i);
+      p.setMaterials({ ...(await readDropped(all)), ...fresh });
+    } catch (e) {
+      setErr(errorText((e as Error).message, lang));
+    } finally {
+      setReading(false);
+    }
+  };
+  const clear = () => {
+    setErr(null);
+    p.setMaterials({ ...sampleMaterials(SAMPLES[0].id), sampleId: undefined, reportName: '', reportText: '', csvName: '', csvText: '', csvBytes: new Uint8Array(), base: undefined });
+  };
   /** Read the same file again in another encoding, or another worksheet of the same workbook. */
   const reencode = (which: 'report' | 'csv', encoding: Encoding) =>
     load(async () => {
@@ -117,31 +134,6 @@ export function StartView(p: Props) {
       return which === 'report'
         ? { reportText: text, reportSource: { bytes: src.bytes, encoding } }
         : { ...csvFrom(tableText(text)), csvSource: { kind: 'text' as const, bytes: src.bytes, encoding } };
-    });
-  const pickSheet = (sheet: number) =>
-    load(async () => {
-      const src = mat.csvSource;
-      if (src?.kind !== 'xlsx') throw new Error('xlsx_unreadable');
-      return sheetMaterials(src.fileName, src.sheets, sheet, mat.reportSheet);
-    });
-  const pickReportSheet = (sheet: number) =>
-    load(async () => {
-      const src = mat.csvSource;
-      if (src?.kind !== 'xlsx') throw new Error('xlsx_unreadable');
-      return whole
-        ? wholeBook(mat.dataFile, src.fileName, src.sheets, defaultRoles(src.sheets, sheet))
-        : { ...sheetReport(src.fileName, src.sheets, sheet), ...(whole ? { tables: readBook(src.sheets, sheet).tables } : {}) };
-    });
-  /** A sheet's role changed by the person: the report and the data are read again from the roles. */
-  const pickRole = (sheet: number, role: Role) =>
-    load(async () => {
-      if (!whole) throw new Error('xlsx_unreadable');
-      return wholeBook(mat.dataFile, whole.fileName, whole.sheets, roles.map((r, i) => (i === sheet ? role : r)));
-    });
-  const pickTableSheet = (sheet: number) => load(async () => (reportBook ? bookReport(reportBook.fileName, reportBook.sheets, sheet) : {}));
-  const swap = () =>
-    load(async () => {
-      return swapped(mat);
     });
   const encodingPicker = (which: 'report' | 'csv', current: Encoding) => (
     <label className="file-option">
@@ -155,7 +147,6 @@ export function StartView(p: Props) {
       </select>
     </label>
   );
-  const reportKind = (/\.([a-z0-9]{1,5})$/i.exec(mat.reportName)?.[1] ?? 'TXT').toUpperCase();
   const csvKind =
     mat.csvSource?.kind === 'xlsx' ? (/\.([a-z0-9]{1,5})$/i.exec(mat.csvSource.fileName)?.[1] ?? 'XLSX').toUpperCase() : 'CSV';
   const useSample = (id: string) => {
@@ -239,9 +230,43 @@ export function StartView(p: Props) {
     p.go('review', { check: c.id, claim: null, filter: 'all', list: false });
   };
 
+  /** A report with no data: its summary and key numbers, checked against its own numbers and the tables in it. */
+  const runOwn = async () => {
+    if (!own) return;
+    setBusy(true);
+    const result = await callEngine('book_start', { report: enc(mat.reportText) });
+    if (result.error) {
+      setBusy(false);
+      return setErr(errorText(result.error, lang));
+    }
+    const sub = await callEngine('book_subtotals', { tables: JSON.stringify(own.tables) });
+    setBusy(false);
+    const c: Check = {
+      id: newId(),
+      kind: 'local',
+      createdAt: Date.now(),
+      title: /^#\s+(.+)$/m.exec(mat.reportText)?.[1]?.trim() ?? mat.reportName.replace(/\.[a-z0-9]{1,8}$/i, ''),
+      csvName: '',
+      csvSize: 0,
+      reportName: mat.reportName,
+      report: mat.reportText,
+      csv: '',
+      contract: { columns: [], status: 'confirmed' },
+      result,
+      valueMatches: {},
+      book: [...own.tables, ownTable(result.claims, noiseIds(mat.reportText, result), own.spans)],
+      subtotals: sub.ok ?? [],
+      own: { spans: own.spans },
+    };
+    await saveCheck(c);
+    p.addCheck(c);
+    p.go('review', { check: c.id, claim: null, filter: 'all', list: false });
+  };
+
   const next = async () => {
     setErr(null);
     if (aloneMode && !(hasReport && hasData)) return runAlone();
+    if (ownMode) return runOwn();
     if (!hasReport || !hasData) return;
     if (book) return runBook();
     let base = mat.base;
@@ -263,7 +288,10 @@ export function StartView(p: Props) {
           <div className="eyebrow">{t('Local check / materials', '本机核验 / 材料')}</div>
           <h1>{t('Prepare your materials', '准备核验材料')}</h1>
           <p className="subtitle">
-            {t('Choose a report and the data it cites, or use an example.', '选择报告和它引用的数据，或使用示例。')}
+            {t(
+              'Add one file or several: reports and tables alike. The program works out what each is.',
+              '放入一个或几个文件，报告、表格都可以，程序会判断各是什么。',
+            )}
           </p>
         </div>
       </div>
@@ -280,123 +308,54 @@ export function StartView(p: Props) {
       </div>
       <section className="panel input-panel">
         <input
-          ref={reportInput}
+          ref={input}
           type="file"
           hidden
+          multiple
           accept=".docx,.docm,.doc,.wps,.rtf,.odt,.pdf,.pptx,.htm,.html,.txt,.md,.markdown,.xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,text/*,application/pdf"
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void pickReport(f);
+            void addFiles([...(e.target.files ?? [])]);
             e.target.value = '';
           }}
         />
-        <input
-          ref={csvInput}
-          type="file"
-          hidden
-          accept=".xlsx,.xlsm,.xls,.et,.ods,.csv,.tsv,.txt,.htm,.html,text/csv"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void pickCsv(f);
-            e.target.value = '';
+        <div
+          className="input-file"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void addFiles([...e.dataTransfer.files]);
           }}
-        />
-        {one ? (
-          <div className="input-file">
-            <span className="file-kind">{csvKind}</span>
-            <div>
-              <h2>{one.fileName}</h2>
-              <p>
-                {t(
-                  'The whole workbook is checked: every number of the summary sheets against the data sheets, and each table’s own total rows.',
-                  '全面复盘：汇总表里的每个数字都和数据表核对，各数据表里的合计、小计行也会核对。',
-                )}
-              </p>
-              <ul className="sheet-roles">
-                {one.sheets.map((s, i) => (
-                  <li key={i}>
-                    <span>{s.name}</span>
-                    <select value={roles[i]} disabled={reading || !s.rows.length} onChange={(e) => void pickRole(i, e.target.value as Role)}>
-                      <option value="summary">{t('Summary: check its numbers', '汇总：核对它的数字')}</option>
-                      <option value="data">{t('Data', '数据')}</option>
-                      <option value="skip">{t('Not used', '不用')}</option>
-                    </select>
-                  </li>
+        >
+          <span className="file-kind">{files.length ? (one || (hasData && !hasReport) ? csvKind : files.length > 1 ? '2+' : (/\.([a-z0-9]{1,5})$/i.exec(mat.reportName)?.[1] ?? 'TXT').toUpperCase()) : '+'}</span>
+          <div>
+            <h2>{files.length ? files.map((f) => f.name).join(' + ') : t('No file yet', '还没有选择文件')}</h2>
+            {files.length ? (
+              <ul className="file-roles">
+                {files.map((f) => (
+                  <li key={f.role}>{f.role}</li>
                 ))}
               </ul>
-              {skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
-              {plan && (
-                <p>
-                  {plan.checked
-                    ? t(
-                        `Checks ${plan.checked} numbers${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the first ${BOOK_CAP})` : ''} and ${plan.totals} total rows (by the program alone). About ${plan.calls} model requests.`,
-                        `将核对 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，核对前 ${BOOK_CAP} 个）` : ''}，以及 ${plan.totals} 个合计行（由程序直接计算）。预计约 ${plan.calls} 次模型请求。`,
-                      )
-                    : t(
-                        `The summary sheets hold no number to check (dates, ids, web addresses and numbers inside text do not count). Only the ${plan.totals} total rows are checked, by the program alone.`,
-                        `汇总表里没有要核对的数字（日期、编号、网址和长文本里的数字不算），只由程序核对 ${plan.totals} 个合计行。`,
-                      )}
-                </p>
-              )}
-            </div>
-            <div className="file-actions">
-              <button className="text-button" onClick={() => csvInput.current?.click()}>
-                {t('Choose another workbook…', '换一个工作簿…')}
-              </button>
-              <button className="text-button" onClick={() => reportInput.current?.click()}>
-                {t('Report in another file…', '报告在另一个文件里…')}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-        <div className="input-file">
-          <span className="file-kind">{!hasReport ? '—' : mat.reportSheet !== undefined ? csvKind : reportKind}</span>
-          <div>
-            <h2>{hasReport ? mat.reportName : t('No report yet', '还没有选择报告')}</h2>
-            <p>
-              {reportBook
-                ? t('A table to check against the data', '要核对的表格 · 和数据一栏的原始数据核对')
-                : t(
-                    'Report or table to check · Word, PDF, Excel, PowerPoint, web page or text',
-                    '报告或要核对的表格 · Word、PDF、Excel、PPT、网页或文本',
-                  )}
-            </p>
-            {reportBook && reportBook.sheets.length > 1 && (
-              <label className="file-option">
-                {t('Worksheet', '工作表')}
-                <select value={reportBook.sheet} disabled={reading} onChange={(e) => void pickTableSheet(Number(e.target.value))}>
-                  {reportBook.sheets.map((s, i) => (
-                    <option key={i} value={i} disabled={!s.rows.length}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            ) : (
+              <p>
+                {t(
+                  'Reports (Word, PDF, PowerPoint, web page or text) and tables (Excel, OpenDocument or CSV); drop them here.',
+                  '报告（Word、PDF、PPT、网页或文本）和表格（Excel、OpenDocument 表格或 CSV），也可以直接拖到这里。',
+                )}
+              </p>
             )}
+            {whole && skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
             {mat.reportSource && mat.reportSource.encoding !== 'utf-8' && encodingPicker('report', mat.reportSource.encoding)}
-            {whole && (mat.reportSheet !== undefined || !hasReport) && (
-              <label className="file-option">
-                {t('Report worksheet', '报告所在工作表')}
-                <select value={mat.reportSheet ?? ''} disabled={reading} onChange={(e) => void pickReportSheet(Number(e.target.value))}>
-                  {mat.reportSheet === undefined && (
-                    <option value="" disabled>
-                      {t('Choose…', '请选择')}
-                    </option>
-                  )}
-                  {whole.sheets.map((s, i) => (
-                    <option key={i} value={i} disabled={!s.rows.length}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {mat.csvSource?.kind === 'text' && mat.csvSource.encoding !== 'utf-8' && encodingPicker('csv', mat.csvSource.encoding)}
           </div>
           <div className="file-actions">
-            <button className="text-button" onClick={() => reportInput.current?.click()}>
-              {t('Choose file…', '选择文件…')}
+            <button className="text-button" disabled={reading} onClick={() => input.current?.click()}>
+              {files.length ? t('Add a file…', '再添加文件…') : t('Choose files…', '选择文件…')}
             </button>
+            {files.length > 0 && !sample && (
+              <button className="text-button" disabled={reading} onClick={clear}>
+                {t('Start over', '重新选择')}
+              </button>
+            )}
             {sample && (
               <button className="text-button" onClick={() => download(sample.reportName, sample.report, 'text/markdown;charset=utf-8')}>
                 {t('Download example ↓', '下载示例报告 ↓')}
@@ -404,61 +363,6 @@ export function StartView(p: Props) {
             )}
           </div>
         </div>
-        <div className="input-file">
-          <span className="file-kind">{hasData ? csvKind : '—'}</span>
-          <div>
-            <h2>{hasData ? mat.csvName : t('No data yet', '还没有选择数据')}</h2>
-            <p>
-              {book && hasData
-                ? t(
-                    `${tables.length} tables · ${tables
-                      .slice(0, 4)
-                      .map((x) => x.name)
-                      .join(' / ')}`,
-                    `${tables.length} 张数据表 · ${tables
-                      .slice(0, 4)
-                      .map((x) => x.name)
-                      .join(' / ')}${tables.length > 4 ? ' 等' : ''}`,
-                  )
-                : hasData
-                  ? t(
-                      `${lines} rows · ${cols.length} columns · ${cols.slice(0, 4).join(' / ')}`,
-                      `${lines} 行数据 · ${cols.length} 列 · ${cols.slice(0, 4).join(' / ')}`,
-                    )
-                  : t(
-                      'Data · the table the report cites: Excel, OpenDocument or CSV',
-                      '数据 · 报告引用的表格：Excel、OpenDocument 表格或 CSV',
-                    )}
-            </p>
-            {whole && skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
-            {mat.csvSource?.kind === 'text' && mat.csvSource.encoding !== 'utf-8' && encodingPicker('csv', mat.csvSource.encoding)}
-            {mat.csvSource?.kind === 'xlsx' && mat.csvSource.sheets.length > 1 && (
-              <label className="file-option">
-                {t('Data', '数据范围')}
-                <select value={mat.csvSource.sheet} disabled={reading} onChange={(e) => void pickSheet(Number(e.target.value))}>
-                  <option value={WHOLE}>{t('All data tables', '全部数据表')}</option>
-                  {mat.csvSource.sheets.map((s, i) => (
-                    <option key={i} value={i} disabled={s.rows.length < 2}>
-                      {t(`Only ${s.name}`, `只用「${s.name}」`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-          <div className="file-actions">
-            <button className="text-button" onClick={() => csvInput.current?.click()}>
-              {t('Choose file…', '选择文件…')}
-            </button>
-            {sample && (
-              <button className="text-button" onClick={() => download(sample.csvName, sample.csv, 'text/csv;charset=utf-8')}>
-                {t('Download example CSV ↓', '下载示例 CSV ↓')}
-              </button>
-            )}
-          </div>
-        </div>
-          </>
-        )}
         <div className="input-note">
           <b>{sample ? t('Using an example', '当前为示例') : t('Using your files', '当前为你的文件')}</b>
           <p>
@@ -470,12 +374,18 @@ export function StartView(p: Props) {
                     `没有报告，所以只核对表内的 ${aloneTotals} 个合计行和小计行（由程序直接计算），并说明这份数据；也可以就它提问。`,
                   )
               : !hasReport
-              ? t('Choose the report to check.', '还差报告：选择要核验的报告。')
+              ? t('Add a report, a table, or both.', '放入报告、表格，或者两样都放。')
+              : ownMode
+                ? plan
+                  ? plan.checked
+                    ? t(
+                        `Checks ${plan.checked} numbers of the report${plan.numbers > plan.checked ? ` (of ${plan.numbers}; the key numbers first)` : ''}. There is no data file, so the report is checked against itself: parts against totals, shares, the same number written twice${own?.tables.length ? `, and the ${own.tables.length} tables in it` : ''}. A number that needs outside data says so. About ${plan.calls} model requests.`,
+                        `将核对报告里的 ${plan.checked} 个数字${plan.numbers > plan.checked ? `（共 ${plan.numbers} 个，先核重点数字）` : ''}。没有数据表，先检查报告内部是否自洽：分项和总数、占比、前后同一个数${own?.tables.length ? `，以及报告自带的 ${own.tables.length} 张表` : ''}；需要外部数据才能核的数会写明原因。预计约 ${plan.calls} 次模型请求。`,
+                      )
+                    : t('The report has no numbers to check; it is summarised and can be asked about.', '报告里没有要核对的数字；会写出摘要，也可以就它提问。')
+                  : t('Counting the numbers of the report…', '正在数报告里要核对的数字……')
               : !hasData
-                ? t(
-                    'Choose the data the report cites; its numbers are checked against it.',
-                    '还差数据：选择报告引用的表格，报告里的数字会和它核对。',
-                  )
+                ? t('Add a report, a table, or both.', '放入报告、表格，或者两样都放。')
                 : reportBook
                   ? t(
                       'The key numbers of the table are checked against the data; ask about any other number after the check.',
@@ -493,13 +403,6 @@ export function StartView(p: Props) {
               </button>
             ))}
           </div>
-          {mat.reportFile && mat.dataFile && reportBook && (
-            <p>
-              <button className="text-button" disabled={reading} onClick={() => void swap()}>
-                {t('Swap the table and the data', '表格和数据放反了？对调')}
-              </button>
-            </p>
-          )}
           {aloneMode && !(hasReport && hasData) && cutRows.length > 0 && (
             <p>
               {cutRows
@@ -526,14 +429,14 @@ export function StartView(p: Props) {
           ) : (
             <span />
           )}
-          <button className="primary" onClick={next} disabled={busy || reading || ((!hasReport || !hasData) && !aloneMode)}>
+          <button className="primary" onClick={next} disabled={busy || reading || (!(hasReport && hasData) && !aloneMode && !ownMode)}>
             {busy || reading
               ? reading || !book
                 ? t('Reading the file…', '正在读取文件…')
                 : t('Starting…', '正在开始…')
               : aloneMode && !(hasReport && hasData)
                 ? t('Open the data →', '查看这份数据 →')
-                : book
+                : book || ownMode || !(hasReport && hasData)
                 ? t('Run the check →', '开始核验 →')
                 : t('Next: confirm columns →', '下一步：确认字段 →')}
           </button>

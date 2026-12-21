@@ -5,6 +5,8 @@ import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile
 import { bookFormula, bookReason, gapText, subtotalText } from '../src/lib/booktext.ts';
 import { crashes, markFailed, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
+import { OWN, ownTable, quietIds, reportTables, tableIds } from '../src/lib/owntables.ts';
+import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -209,6 +211,53 @@ same(
   [cut.tables[0].rows.length, cut.tables[0].rows[0][1].length, cut.tables[0].totals.length, cut.kept[0]],
   [ALONE_ROWS, 301, 0, { name: '大表', rows: ALONE_ROWS + 5, kept: ALONE_ROWS }],
 );
+
+// ---- round 7: a statistical bulletin (PDF) and no data: the page asked for data and could not start
+// A table row in a PDF: items far apart on one line are cells; the row stays a line of its own.
+const item = (str, x, y) => ({ str, transform: [1, 0, 0, 1, x, y], height: 10, width: str.length * 10 });
+const pdf = pdfPagesToText([
+  [item('表1 主要农产品产量', 40, 700), item('品种', 40, 680), item('产量（万吨）', 200, 680), item('粮食', 40, 665), item('120.4', 200, 665), item('蔬菜', 40, 650), item('85.1', 200, 650), item('全年粮食产量 120.4 万吨。', 40, 620)],
+]);
+same('r7: a PDF table keeps its rows and cells', pdf.split('\n\n').slice(1, 4), ['品种\t产量（万吨）', '粮食\t120.4', '蔬菜\t85.1']);
+const bulletin =
+  '# 示例市 2025 年统计公报（编造数据）\n\n全年地区生产总值 5000.0 亿元，其中第一产业增加值 400.0 亿元。\n\n表1 主要农产品产量\n\n品种\t产量（万吨）\n\n粮食\t120.4\n\n蔬菜\t85.1\n\n水果\t40.2\n\n全年粮食产量 120.4 万吨。\n';
+const found = reportTables(bulletin);
+same(
+  'r7: the tables written in a report are its data, named by the line above',
+  found.tables.map((t) => [t.name, t.headers, t.rows.length]),
+  [['表1 主要农产品产量', ['品种', '产量（万吨）'], 3]],
+);
+const at = (lit, from = 0) => bulletin.indexOf(lit, from);
+const claimsOf = [
+  ['c1', '5000.0 亿元', at('5000.0')],
+  ['c2', '400.0 亿元', at('400.0')],
+  ['c3', '120.4', at('120.4')],
+  ['c4', '120.4 万', at('120.4', at('全年粮食'))],
+].map(([claim_id, literal, start]) => ({ claim_id, literal, location: { start, end: start + 5 }, parse_reason: null }));
+const mine = ownTable(claimsOf, new Set(), found.spans);
+same('r7: the report\'s other numbers make one more table, by id', [mine.name, mine.own, mine.rows.map((r) => r[0])], [OWN, true, ['c1', 'c2', 'c4']]);
+same('r7: numbers inside its tables are data, not checked or listed', [...tableIds(claimsOf, found.spans)], ['c3']);
+check(
+  'r7: a check of a report against itself leaves its table numbers out of the list',
+  quietIds({ report: bulletin, result: { claims: claimsOf, findings: [] }, own: { spans: found.spans } }).has('c3'),
+);
+// A browser prints a table cell gap as one space item as wide as the gap; a header that wraps is joined back.
+const wide = (str, x, y, w) => ({ str, transform: [1, 0, 0, 1, x, y], height: str.trim() ? 7 : 0, width: w });
+const printed = pdfPagesToText([
+  [
+    wide('表2 主要商品进口（编造数据）', 40, 760, 120), { ...wide('', 40, 760, 0), hasEOL: true },
+    wide('商品', 40, 748, 14), wide(' ', 54, 748, 90), wide('单位', 144, 748, 14), { ...wide('', 0, 748, 0), hasEOL: true },
+    wide('金额（亿元）', 200, 740, 42), { ...wide('', 0, 740, 0), hasEOL: true },
+    wide('大米', 40, 730, 14), wide(' ', 54, 730, 90), wide('万吨', 144, 730, 14), wide(' ', 158, 730, 40), wide('321', 200, 730, 12), { ...wide('', 0, 730, 0), hasEOL: true },
+    wide('小麦', 40, 720, 14), wide(' ', 54, 720, 90), wide('万吨', 144, 720, 14), wide(' ', 158, 720, 40), wide('210', 200, 720, 12), { ...wide('', 0, 720, 0), hasEOL: true },
+  ],
+]);
+same(
+  'r7: a printed table: wide spaces are cells, the wrapped header is joined, the title names it',
+  reportTables(printed).tables.map((t) => [t.name, t.headers, t.rows]),
+  [['表2 主要商品进口（编造数据）', ['商品', '单位', '金额（亿元）'], [['大米', '万吨', '321'], ['小麦', '万吨', '210']]]],
+);
+same('r7: what a number that needs outside data says', bookReason('book_external', { missing: '需要上一年的数' }, 'zh')?.short, '需要外部数据');
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

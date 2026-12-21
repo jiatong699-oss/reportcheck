@@ -10,7 +10,8 @@ import { errorCode } from './lib/apierror';
 import { crashes, markFailed } from './lib/enginelog';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
-import { noiseIds, readableSpans } from './lib/noise';
+import { readableSpans } from './lib/noise';
+import { quietIds } from './lib/owntables';
 import { BOOK_BATCH, BOOK_CAP } from './lib/book';
 import { withoutNoise } from './lib/xlsx';
 import records from './sample-agent-records.json';
@@ -18,7 +19,7 @@ import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 7;
+const BOOK_VERSION = 8;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -180,7 +181,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
   const summarize = async (check: Check, key: string): Promise<Summary | null> => {
     setSums((m) => ({ ...m, [check.id]: 'running' }));
     try {
-      const noise = noiseIds(check.report, check.result);
+      const noise = quietIds(check);
       const ids = check.result.claims.map((c) => c.claim_id).filter((id) => !noise.has(id));
       const out = await converse(
         (given) =>
@@ -216,7 +217,8 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
    *  that fails is tried once more; then the review goes on with the next ten. */
   const checkBook = async (check: Check, key: string, only?: string[]) => {
     const open = new Set(check.result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
-    const noise = noiseIds(check.report, check.result);
+    // Dates, codes and the like are not checked; nor, in a report checked against itself, the numbers of its tables.
+    const noise = quietIds(check);
     const keyIds = (check.summary?.key ?? []).map((k) => k.id);
     const order = [...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)];
     const chosen = [...new Set(order)].filter((id) => !noise.has(id)).slice(0, BOOK_CAP);
@@ -351,7 +353,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
       // Shown while the engine is still loading.
       if (keyIds) setProgress({ checkId: check.id, queue: [...keyIds].filter((id) => !done[id]), active: [] });
       const claims = await plan(withSummary).catch(() => []);
-      const noise = noiseIds(check.report, check.result);
+      const noise = quietIds(check);
       const ids = claims
         .filter((c) => !c.blocked && !done[c.claim_id] && !noise.has(c.claim_id) && (!keyIds || keyIds.has(c.claim_id)))
         .map((c) => c.claim_id);

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { checkOne, claimVerdict, hasNumbers, LABELS, REPO, SITE } from './lib.mjs';
 
 const site = (p) => import(pathToFileURL(path.join(SITE, p)).href);
-const { attempt } = await site('src/lib/attempt.ts');
+const { attempt, FATAL } = await site('src/lib/attempt.ts');
 const { classify } = await site('src/lib/apierror.ts');
 const { shapeProblem } = await site('worker/index.js');
 
@@ -35,11 +35,14 @@ export function freezeState() {
   return { base, head, problems };
 }
 
-/** Requests through `reply`, with the site's retries, and a dollar cap that counts the most a request could cost. */
+/** Requests through `reply`, with the site's retries, and a dollar cap that counts the most a request could cost. An
+ *  error every later request would hit too (the key, the account's usage limit or credit) stops all requests, as it
+ *  stops the page; the API's own error type and message are kept with the count. */
 export function requester(reply, cap) {
-  const use = { requests: 0, input: 0, output: 0, dollars: 0, problems: new Map() };
+  const use = { requests: 0, input: 0, output: 0, dollars: 0, problems: new Map(), stopped: null };
   const note = (p) => use.problems.set(p, (use.problems.get(p) ?? 0) + 1);
   const once = async (body) => {
+    if (use.stopped) return { error: use.stopped };
     const request = JSON.parse(body);
     const worst = body.length * PRICE.input + request.max_tokens * PRICE.output;
     if (use.dollars + worst > cap) {
@@ -59,8 +62,12 @@ export function requester(reply, cap) {
         ? worst
         : 0;
     if (r.status !== 200) {
-      note(`接口错误 ${r.status || '网络'}`);
-      return { error: r.status === 0 ? 'network' : classify(r.status, r.data?.error, false).code };
+      const e = r.data?.error;
+      const said = [e?.type, typeof e?.message === 'string' ? e.message.slice(0, 200) : ''].filter(Boolean).join(': ');
+      note(`接口错误 ${r.status || '网络'}${said ? '：' + said : ''}`);
+      const code = r.status === 0 ? 'network' : classify(r.status, e, false).code;
+      if (FATAL.has(code)) use.stopped = code;
+      return { error: code };
     }
     if (r.data.stop_reason !== 'end_turn') return { error: r.data.stop_reason === 'refusal' ? 'refused' : 'incomplete', usage: u };
     try {
@@ -114,6 +121,7 @@ export function report(rows, use, freeze, seconds) {
   out.push('', '## 费用和耗时');
   out.push(`模型请求 ${use.requests} 次，输入 ${use.input} tokens，输出 ${use.output} tokens，约 $${use.dollars.toFixed(2)}；总共 ${(seconds / 60).toFixed(1)} 分钟。`);
   for (const [p, k] of use.problems) out.push(`技术问题：${p}（${k} 次）`);
+  if (use.stopped) out.push(`中断：${use.stopped}，之后的请求都不会成功，运行停在第 ${rows.length} 条。这次结果作废。`);
   return out.join('\n');
 }
 
@@ -142,10 +150,11 @@ export async function evaluate(dir, reply, { cap = 15, strict = true, log = cons
     const item = byId.get(id);
     const out = await checkOne(item, send);
     rows.push({ id, gold: LABELS[item.label], said: claimVerdict(out), numbers: await hasNumbers(item), failed: out.failed ?? null, failures: out.failures ?? [] });
+    if (use.stopped) break;
   }
   const text = report(rows, use, freeze, (Date.now() - t0) / 1000);
   fs.writeFileSync(path.join(runs, `results-${stamp}.json`), JSON.stringify({ freeze, cap, use: { ...use, problems: [...use.problems] }, rows }, null, 1));
   fs.writeFileSync(path.join(runs, `summary-${stamp}.md`), text + '\n');
   log(text);
-  return { ok: true, rows, use, text };
+  return { ok: !use.stopped, stopped: use.stopped, rows, use, text };
 }

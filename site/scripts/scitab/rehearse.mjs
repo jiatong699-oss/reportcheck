@@ -2,7 +2,7 @@
 // dataset's shape (markers, spreads, a second header row, claims with and without numbers), the fixed split, and a run
 // with scripted replies (the summary picks every number, the agent leaves every number open, so the rules alone
 // decide). Checks that every test item is scored, that the rules settle numbers both ways, that the tables add up,
-// that the cap stops requests and that a second run is refused.
+// that the cap stops requests, that a second run is refused, and that the account's usage limit stops the run.
 //   node --experimental-strip-types --no-warnings --import ./site/scripts/scitab/register.mjs site/scripts/scitab/run.mjs --rehearse
 import fs from 'node:fs';
 import os from 'node:os';
@@ -93,6 +93,15 @@ export async function rehearse() {
     expect(capped.error === 'cap_reached' && calls === 0, '费用上限没有拦住请求');
     const again = await evaluate(dir, counted, { strict: false, log: () => {} });
     expect(!again.ok && again.refused.some((x) => x.includes('运行过')), '第二次运行没有拒绝');
+    // 6. the account's usage limit midway: one refused request stops the run, keeps the API's message, and is void
+    fs.rmSync(path.join(dir, 'runs'), { recursive: true, force: true });
+    calls = 0;
+    const limited = async (body) =>
+      ++calls > 20 ? { status: 400, data: { type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' } } } : scripted(body);
+    const cut = await evaluate(dir, limited, { strict: false, log: () => {} });
+    expect(!cut.ok && cut.stopped === 'usage_limit', '用量上限没有中断运行');
+    expect(calls === 21, `用量上限之后还在发请求：${calls}`);
+    expect(cut.rows.length < 200 && cut.text.includes('作废') && cut.text.includes('usage limits'), '中断没有写进汇总，或者没有留下接口的原话');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

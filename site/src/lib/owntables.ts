@@ -161,6 +161,23 @@ export function ownCounts(check: { report: string; result: { claims: ClaimLike[]
   return { total: base.length, lastYear, outside, waiting, quota, checked: base.length - lastYear - waiting - quota };
 }
 
+/** The numbers a review takes, in order; the first BOOK_CAP get a place. The summary's key numbers come first, since
+ *  the page shows them; then the rest in the order of the report, or, in a report checked against itself, those with
+ *  another number in their paragraph first. Dates, codes and the like take no place; nor, in a report checked against
+ *  itself, the numbers of its tables, nor those the program already said compare with last year. */
+export function reviewOrder(check: {
+  report: string;
+  result: { claims: ClaimLike[]; findings: { claim_id: string; verdict: string; reason_code?: string; book?: { missing?: string } | null }[] };
+  own?: { spans: Span[] };
+  summary?: { key: { id: string }[] } | null;
+}): string[] {
+  const noise = quietIds(check);
+  for (const f of check.result.findings) if (f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year') noise.add(f.claim_id);
+  const keys = [...new Set((check.summary?.key ?? []).map((k) => k.id))].filter((id) => !noise.has(id));
+  const rest = check.result.claims.filter((c) => !c.parse_reason && !noise.has(c.claim_id) && !keys.includes(c.claim_id)).map((c) => c.claim_id);
+  return [...keys, ...(check.own ? related(check.report, check.result.claims, rest, noise) : rest)];
+}
+
 /** Numbers in the order a review takes them, those with another number of the report in their paragraph first: a
  *  number alone in its paragraph (a total with no parts nearby) can seldom be checked from the report itself. */
 export function related(text: string, claims: ClaimLike[], order: string[], quiet: Set<string>): string[] {

@@ -11,7 +11,7 @@ import { crashes, markFailed, markStopped } from './lib/enginelog';
 import { Answers, converse, recheck, type Episode } from './lib/recheck';
 import { saveCheck } from './lib/store';
 import { readableSpans } from './lib/noise';
-import { ownStart, quietIds, related, reportTables } from './lib/owntables';
+import { ownStart, quietIds, reportTables, reviewOrder } from './lib/owntables';
 import { BOOK_BATCH, BOOK_CAP } from './lib/book';
 import { withoutNoise } from './lib/xlsx';
 import records from './sample-agent-records.json';
@@ -222,16 +222,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     const open = new Set(
       check.result.findings.filter((f) => f.reason_code === 'book_pending' || f.reason_code === 'book_quota').map((f) => f.claim_id),
     );
-    // Dates, codes and the like are not checked; nor, in a report checked against itself, the numbers of its tables,
-    // nor those the program already said compare with last year: they take none of the BOOK_CAP places.
-    const noise = quietIds(check);
-    for (const f of check.result.findings) if (f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year') noise.add(f.claim_id);
-    const keyIds = (check.summary?.key ?? []).map((k) => k.id);
-    let order = [...new Set([...keyIds, ...check.result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)])].filter((id) => !noise.has(id));
-    // A report checked against itself: numbers with another number in their paragraph first, so the places go to
-    // numbers the report can settle.
-    if (check.own) order = related(check.report, check.result.claims, order, noise);
-    const chosen = order.slice(0, BOOK_CAP);
+    const chosen = reviewOrder(check).slice(0, BOOK_CAP);
     const ids = (only ?? chosen).filter((id) => open.has(id));
     if (!ids.length || busy.current) return;
     busy.current = true;

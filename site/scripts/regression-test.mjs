@@ -1,12 +1,13 @@
 // Every way a real user's workbook went wrong in the browser code, kept as a case that must keep passing; the deploy
 // script and CI run it with the other checks. tests/test_regressions.py holds the cases in the engine. Made-up data.
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
+import fs from 'node:fs';
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
 import { averageNote, bookFormula, bookReason, gapText, rangeNote, subtotalText } from '../src/lib/booktext.ts';
 import { inWritten } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
-import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, tableIds } from '../src/lib/owntables.ts';
+import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
@@ -355,6 +356,34 @@ same(
 );
 same('r10: numbers with another number in their paragraph go first', related(text10, claims10, ['c5', 'c1', 'c3'], new Set()), ['c1', 'c3', 'c5']);
 same('r10: a request that failed says why on each number', bookReason('book_quota', { stopped: 'timeout' }, 'zh')?.headline, '请求等待太久，这个数没有核对。下次打开时会再试。');
+
+// A long report checked against itself (made-up): 30 paragraphs with two numbers each, then a key number of the
+// summary alone in its paragraph. The key numbers take the first places; before, the numbers with a neighbour went
+// first and pushed it past BOOK_CAP, so the summary showed it as not checked yet.
+const parts11 = Array.from({ length: 30 }, (_, i) => `第${i + 1}项收入 ${100 + i} 亿元，支出 ${50 + i} 亿元。`);
+const text11 = [...parts11, '全部产值 9876 亿元。', '年末网点 321 个。'].join('\n\n') + '\n';
+const claims11 = [...text11.matchAll(/\d+ (?:亿元|个)/g)].map((m, k) => ({
+  claim_id: `c${k + 1}`,
+  literal: m[0],
+  location: { start: m.index, end: m.index + m[0].length },
+  parse_reason: null,
+}));
+const key11 = claims11.find((c) => c.literal === '9876 亿元').claim_id;
+const check11 = (summary) => ({
+  report: text11,
+  result: { claims: claims11, findings: claims11.map((c) => pending10(c.claim_id)) },
+  own: { spans: [] },
+  summary,
+});
+const order11 = reviewOrder(check11({ key: [{ id: key11 }, { id: 'c1' }] }));
+same('r11: the summary\'s key numbers take the first places', [order11.slice(0, BOOK_CAP).includes(key11), order11[0], order11[1]], [true, key11, 'c1']);
+same('r11: the rest keep the paragraph order', [order11.length, order11[2], order11.at(-1)], [claims11.length, 'c2', claims11.at(-1).claim_id]);
+same('r11: without a summary, numbers with a neighbour go first', reviewOrder(check11(null)).slice(0, BOOK_CAP).includes(key11), false);
+same(
+  'r11: a key number always gets a place: the summary picks fewer numbers than BOOK_CAP',
+  Number(/^KEY_NUMBERS = (\d+)/m.exec(fs.readFileSync(new URL('../engine-py/rcsum.py', import.meta.url), 'utf8'))?.[1]) <= BOOK_CAP,
+  true,
+);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

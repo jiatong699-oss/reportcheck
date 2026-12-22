@@ -197,6 +197,8 @@ export type BookTable = {
   totals?: BookTotal[];
   /** The report's own numbers by id, when a report with no data is checked against itself. */
   own?: boolean;
+  /** The lines above the column names: the table's title and unit (£ million, per cent). */
+  title?: string[];
 };
 export type BookTotal = { label: string; cells: string[]; from: number; to: number };
 

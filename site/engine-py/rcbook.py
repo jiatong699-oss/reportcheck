@@ -335,6 +335,8 @@ class Table:
         self._numbers = {}
         # The report's own numbers, when there is no data: row k is the number whose id is rows[k][0].
         self.own = bool(raw.get('own'))
+        # The lines above the table's column names: its title and unit ("£ million", "per cent").
+        self.title = [str(x)[:120] for x in raw.get('title') or []][:4]
 
     def numbers(self, column):
         """(row index, value) of every cell of a number column that holds a number."""
@@ -372,7 +374,16 @@ class Table:
 
     def describe(self, report, most):
         """Columns, and the text values worth naming: those that repeat like categories, and those the report mentions.
-        Free text and one-off values (order numbers, notes) are never listed."""
+        Free text and one-off values (order numbers, notes) are never listed. A value counts as mentioned when the report
+        names it, also without the numbering and footnote marks a published table adds (4. Housing, Total(5))."""
+        lowered = report.lower()
+
+        def mentioned(v):
+            if len(v) >= 2 and v in report:
+                return True
+            core = label_core(v)
+            return len(core) >= 3 and core != v and core.lower() in lowered
+
         columns = []
         for i, h in enumerate(self.headers):
             kind = self.kinds[h]
@@ -393,16 +404,26 @@ class Table:
                     if r[i].strip():
                         counts[r[i].strip()] = counts.get(r[i].strip(), 0) + 1
                 category = len(counts) <= most and sum(counts.values()) >= 3 * len(counts)
-                values = [v for v in counts if len(v) <= 60 and (category or (len(v) >= 2 and v in report))]
+                values = [v for v in counts if len(v) <= 60 and (category or mentioned(v))]
                 if values:
                     column['values'] = values[:most]
                 if len(counts) > len(values[:most]):
                     column['other_values'] = True
             columns.append(column)
-        return {'name': self.name, 'rows': len(self.rows), 'columns': columns, **({'own': True} if self.own else {})}
+        out = {'name': self.name, 'rows': len(self.rows), 'columns': columns, **({'own': True} if self.own else {})}
+        return {**out, 'title': self.title} if self.title else out
 
 
 MAX_FACTOR = 1000  # a rate or unit factor; larger decimal figures are amounts, never offered for converting
+
+# A row label as published tables write it: numbered in front ("4. Housing"), footnotes behind ("Total(5)", "Transport
+# (3), (4)", "Defence [note 2]"). The report names the item without them.
+_LABEL_NUMBER = re.compile(r'^\s*\d{1,3}[.)]\s+')
+_LABEL_NOTE = re.compile(r'(?:\s*(?:\(\d{1,2}\)|\[\s*(?:note|notes|注)\s*\d{1,3}\s*\]|[*†‡]+)\s*,?)+\s*$', re.I)
+
+
+def label_core(value):
+    return _LABEL_NOTE.sub('', _LABEL_NUMBER.sub('', value)).strip()
 
 
 def hide_figures(text, claims, ids, spans, factors=None, named=()):

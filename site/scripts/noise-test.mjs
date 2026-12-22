@@ -78,6 +78,15 @@ check(
 );
 check('no result, nothing dropped', noiseIds(text, null).size === 0);
 
+// Fiscal and school years (made-up table): a period like a date, not two numbers; a range of amounts stays.
+const fiscal = '\t2012-13\t2013/14\t2019–2020\tFY25\tFY 2024/25\n支出\t1288.4\t2000-2500\t2014-17\t2025-11\n';
+k = kinds(fiscal, ['2012', '13', '2013', '14', '2019', '2020', 'FY25', '2024', '25', '1288.4', '2000', '2500', '2014', '17']);
+check(
+  'fiscal years are periods; amounts and ranges stay',
+  same(k, ['date', 'date', 'date', 'date', 'date', 'date', 'date', 'date', 'date', null, null, null, null, null]),
+  JSON.stringify(k),
+);
+
 const ok = results.every(Boolean);
 console.log(ok ? 'NOISE_TEST_OK' : 'NOISE_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

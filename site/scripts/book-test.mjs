@@ -1,7 +1,7 @@
 // Checks how a whole workbook is read (site/src/lib/book.ts): the report sheet, the tables without titles, totals and
 // notes, and a second table further down a sheet; and how a calculation is written out (booktext.ts). No network.
 //   node --experimental-strip-types --no-warnings site/scripts/book-test.mjs
-import { isTotal, oneWorkbook, readBook, readsAsReport, reportSheetOf, sameFile, sheetText, skippedText, tablesOf, WHOLE } from '../src/lib/book.ts';
+import { isTotal, oneWorkbook, readBook, readsAsReport, reportSheetOf, restating, sameFile, sheetText, skippedText, tablesOf, WHOLE } from '../src/lib/book.ts';
 import { bookFormula, bookReason, gapText, termText } from '../src/lib/booktext.ts';
 
 const results = [];
@@ -277,6 +277,31 @@ same(
   bookReason('book_rounding', { rounding: { value: n(3) } }, 'zh')?.short,
   '舍入方式不同',
 );
+
+// A workbook of published tables keeps values, not formulas (made-up): the summary is the short sheet whose figures
+// are written again in two or more of the other sheets. Picked only when no sheet reads as a summary.
+const yearsR = ['2021-22', '2022-23', '2023-24'];
+const regionR = (name, base) => ({
+  name,
+  rows: [['£ million', '', '', ''], ['Service', ...yearsR], ...['Health', 'Education', 'Transport', 'Housing', 'Defence'].map((s, i) => [s, ...yearsR.map((_, y) => (base + 101.3 * i + 37.7 * y).toFixed(1))]), ['Total', ...yearsR.map((_, y) => (5 * base + 1013 + 188.5 * y).toFixed(1))]],
+});
+const northR = regionR('A.2', 1204.5);
+const southR = regionR('A.3', 2310.9);
+const overallR = {
+  name: 'A.1',
+  rows: [['£ million', '', '', ''], ['Region', ...yearsR], ['North', ...northR.rows.at(-1).slice(1)], ['South', ...southR.rows.at(-1).slice(1)], ...northR.rows.slice(2, 6).map((r) => ['North ' + r[0], ...r.slice(1)]), ...southR.rows.slice(2, 4).map((r) => ['South ' + r[0], ...r.slice(1)])],
+};
+const otherR = { name: 'A.4', rows: [['Item', ...yearsR], ['Pay', '512.3', '530.8', '547.1'], ['Pensions', '210.4', '219.9', '228.0']] };
+same('restated: the sheet that repeats the others is the summary', restating([northR, overallR, southR, otherR]), 1);
+same('restated: readBook takes it as the report', readBook([northR, overallR, southR, otherR]).reports, [1]);
+same('restated: copies of one sheet only are not a summary', restating([northR, { ...northR, name: 'A.2 (copy)' }, otherR]), null);
+same('restated: unrelated tables have none', restating([northR, southR, otherR]), null);
+const writtenR = { name: '汇总', rows: [['项目', '金额'], ['合计', '100.5']] };
+same('restated: a sheet that reads as a summary comes first', readBook([northR, overallR, southR, writtenR]).reports, [3]);
+
+// A published table states its title and unit above the column names (made-up); the table keeps them for the model.
+const titled = { name: 'T3', rows: [['Table 3 Spending by service, 2023-24 to 2024-25'], ['Official statistics'], ['£ billion'], ['', '2023-24', '2024-25'], ['4. Housing', '201.3', '210.8'], ['Total(5)', '376.9', '395.3']] };
+same('a table keeps its title and unit lines', tablesOf(titled).map((t) => t.title), [['Table 3 Spending by service, 2023-24 to 2024-25', 'Official statistics', '£ billion']]);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'BOOK_TEST_OK' : 'BOOK_TEST_FAIL', results.length);

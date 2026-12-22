@@ -13,7 +13,9 @@ Round 6: one data file and no report: its total rows, a summary and questions, w
 Round 7: a report and no data (a statistical bulletin): checked against its own numbers and the tables written in it.
 Round 8: a written 0.00 that stopped a review; equal numbers of different items; percentage points read as three terms.
 Round 9 (site only, site/scripts/regression-test.mjs): numbers the free daily allowance did not reach.
-Round 10: a figure per head divided by the population at the end of the year; ratio readings of an official report."""
+Round 10: a figure per head divided by the population at the end of the year; ratio readings of an official report.
+Round 12 (after the workbook holdout): published tables whose row labels carry numbering and footnote marks, and
+whose unit is written above the column names."""
 
 import json
 import sys
@@ -691,3 +693,66 @@ class Round11(TestCase):
         found = {f['claim_id']: f['verdict'] for f in out['ok']['result']['findings']}
         verdicts = {lit: found[ids[lit]] for lit in readings}
         self.assertEqual(verdicts, {**{lit: 'match' for lit in readings}, '1,650 元': 'mismatch'})
+
+
+class Round12(TestCase):
+    """A summary of published tables (made-up): its rows name "Housing" and "Total spending", while the data table writes
+    "4. Housing" and "Total spending(5)", and states its unit on a line above the column names. Only values the report
+    named were listed, so the model could not see these rows and had to guess their exact labels."""
+
+    TABLE = {
+        'name': 'Table_3',
+        'title': ['Table 3 Spending by service', '£ billion'],
+        'headers': ['#1', '2023-24', '2024-25'],
+        'rows': [
+            ['1. General public services', '120.4', '125.9'],
+            ['2. Defence(1)', '55.2', '58.6'],
+            ['4. Housing', '201.3', '210.8'],
+            ['of which: hospitals', '150.2', '155.1'],
+            ['Total spending(5)', '376.9', '395.3'],
+        ],
+    }
+    REPORT = 'Spending by function\n\n£ billion\n\n\t2023-24\t2024-25\n\nHousing\t201.3\t210.8\n\nTotal spending\t376.9\t395.3\n'
+
+    def test_r12_label_core(self):
+        self.assertEqual(
+            [
+                rcbook.label_core(v)
+                for v in ['4. Housing', 'Total spending(5)', 'transport (3), (4)', 'Defence [note 2]', 'of which: hospitals']
+            ],
+            ['Housing', 'Total spending', 'transport', 'Defence', 'of which: hospitals'],
+        )
+
+    def test_r12_rows_the_report_names_are_listed_with_the_title(self):
+        table = rcbook.Table(self.TABLE)
+        described = table.describe(self.REPORT, 15)
+        self.assertEqual(described['title'], ['Table 3 Spending by service', '£ billion'])
+        labels = next(c for c in described['columns'] if c['type'] == 'text')['values']
+        self.assertEqual(labels, ['4. Housing', 'Total spending(5)'])
+
+    def test_r12_a_row_found_by_its_label_is_checked(self):
+        start = json.loads(rcweb.book_start(self.REPORT.encode()))
+        ids = {c['literal']: c['claim_id'] for c in start['claims']}
+        reading = lambda lit, label, year: {  # noqa: E731
+            'id': ids[lit],
+            'reading': 'it',
+            'kind': 'amount',
+            'add': [
+                {'sign': 'plus', 'table': 'Table_3', 'function': 'sum', 'column': year, 'filters': [{'column': '#1', 'values': [label]}]}
+            ],
+            'divide_by': [],
+            'convert': None,
+        }
+        numbers = [reading('201.3', '4. Housing', '2023-24'), reading('395.3', 'Total spending(5)', '2024-25')]
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(),
+                json.dumps(start),
+                json.dumps([self.TABLE]),
+                json.dumps([n['id'] for n in numbers]),
+                '[]',
+                json.dumps([{'numbers': numbers}]),
+            )
+        )
+        found = {f['claim_id']: f['verdict'] for f in out['ok']['result']['findings']}
+        self.assertEqual([found[n['id']] for n in numbers], ['match', 'match'])

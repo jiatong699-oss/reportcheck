@@ -10,6 +10,9 @@
 //
 // A sheet of text (ids, titles, web addresses, long text) read as a report brings numbers that are no statistics: the
 // digits of a web address, numbers inside a long text cell, and a row's number or id in its first cell.
+//
+// A fiscal or school year (2012-13, 2012/13, 2012-2013, FY25, FY2024/25) is a period like a date: not a figure to
+// check, and left readable so the model can tell which column of a table a figure belongs to.
 
 export type Noise = 'date' | 'code' | 'list' | 'rate' | 'note' | 'text';
 /** Kinds that only leave a number out; the workbook check still hides them like any figure (a rate can then be used). */
@@ -44,6 +47,8 @@ const PATTERNS: [RegExp, Noise][] = [
   [new RegExp(`\\b(?:${MONTHS})\\.?\\s+(?:19|20)\\d{2}\\b`, 'g'), 'date'],
   // Q3 2025, H1 2025, FY 2025
   [/\b(?:Q[1-4]|H[12]|FY)\s*(?:19|20)\d{2}\b/g, 'date'],
+  // FY25, FY 2024/25, FY24-25
+  [/\bFY\s*'?(?:19|20)?\d{2}(?:\s*[-–/]\s*(?:19|20)?\d{2})?\b/g, 'date'],
   // Order and phone style numbers: 114-1234567-1234567
   [/(?<![\d,.])\d{2,}(?:-\d{2,}){2,}(?![\d%])/g, 'code'],
   // List numbering at the start of a line: 1. 1、 (1) （一）; 第 3 条
@@ -106,6 +111,20 @@ const LABEL = /(?:#|No\.?|编号|单号|订单号|运单号|追踪号|ID|SKU|ASI
 
 let cache: { text: string; spans: Span[] } | null = null;
 
+// 2012-13, 2012/13, 2012–2013: two years in a row (the second written in full or by its last two digits), so a range
+// of amounts such as 2000-2500 is not taken for one.
+const YEARS = /(?<![\d,.])((?:19|20)\d{2})\s*[-–/]\s*(\d{2}|(?:19|20)\d{2})(?![\d%.,])/g;
+function years(text: string): Span[] {
+  const out: Span[] = [];
+  YEARS.lastIndex = 0;
+  for (let m = YEARS.exec(text); m; m = YEARS.exec(text)) {
+    const first = Number(m[1]);
+    const next = m[2].length === 2 ? (first + 1) % 100 : first + 1;
+    if (Number(m[2]) === next) out.push({ start: m.index, end: m.index + m[0].length, kind: 'date' });
+  }
+  return out;
+}
+
 /** Dates, times, codes and list numbers in the text. */
 export function spansOf(text: string): Span[] {
   if (cache?.text === text) return cache.spans;
@@ -117,7 +136,7 @@ export function spansOf(text: string): Span[] {
       if (m[0].length === 0) re.lastIndex++;
     }
   }
-  spans.push(...notes(text), ...cells(text));
+  spans.push(...years(text), ...notes(text), ...cells(text));
   cache = { text, spans };
   return spans;
 }

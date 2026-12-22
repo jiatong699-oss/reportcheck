@@ -75,9 +75,18 @@ function headedTables(sheet: Sheet): BookTable[] {
     // Data under a column without a name is kept under its position, so no cell is lost.
     const headers = uniqueNames(grid[0]);
     const cells = (r: string[]) => headers.map((_, i) => r[i] ?? '');
+    // The lines above the column names: the table's title (the first) and the unit it is in, just above (£ million,
+    // per cent, 万元).
+    const lines = rest
+      .slice(0, at)
+      .map((r) => filled(r).join(' ').trim())
+      .filter((x) => x && !/^[\d\s.,%-]+$/.test(x))
+      .map((x) => x.slice(0, 120));
+    const title = [...new Set([...lines.slice(0, 1), ...lines.slice(-3)])];
     if (kept.length >= 1) {
       out.push({
         name: out.length ? `${sheet.name} (${out.length + 1})` : sheet.name,
+        ...(title.length ? { title } : {}),
         headers,
         rows: grid.slice(1, 1 + kept.length).map(cells),
         ...(totalRows.length
@@ -112,6 +121,42 @@ export function readsAsReport(sheet: Sheet): boolean {
   if (sections < 2 || sections * 4 < single.filter((x) => !x).length) return false;
   const headed = headedTables(sheet);
   return !(headed.length === 1 && headed[0].headers.length >= 3);
+}
+
+/** Figures that say something when they recur in another sheet: with decimals, or four digits or more. */
+const telling = (x: string) => /^-?\d+\.\d+$|^-?\d{4,}$/.test(x.trim().replace(/,/g, ''));
+const figuresOf = (sheet: Sheet) => new Set(sheet.rows.flat().filter(telling).map((x) => x.trim().replace(/,/g, '')));
+/** Share of a sheet's telling figures that must recur in other sheets, and the fewest figures that counts for. */
+const RESTATED = 0.9;
+const FEWEST = 12;
+
+/**
+ * When no sheet reads as a summary: the short sheet whose figures are nearly all written again in two or more other
+ * sheets, as a summary of published tables is (such workbooks keep values, not the formulas that would say so). The
+ * one that restates the most; the first of equals. Null when none does.
+ */
+export function restating(sheets: Sheet[]): number | null {
+  const sets = sheets.map(figuresOf);
+  let best: number | null = null;
+  let most = 0;
+  for (let i = 0; i < sheets.length; i++) {
+    const mine = [...sets[i]];
+    const rows = sheets[i].rows.filter((r) => r.some(isNumber)).length;
+    if (mine.length < FEWEST || rows > SHORT) continue;
+    const from = new Set<number>();
+    let found = 0;
+    for (const v of mine) {
+      const where = sets.flatMap((o, j) => (j !== i && o.has(v) ? [j] : []));
+      if (where.length) found++;
+      where.forEach((j) => from.add(j));
+    }
+    const share = found / mine.length;
+    if (share >= RESTATED && from.size >= 2 && share > most) {
+      best = i;
+      most = share;
+    }
+  }
+  return best;
 }
 
 /** The sheet as report text: one paragraph per row, cells separated by tabs, numbers as the sheet shows them. */
@@ -153,7 +198,9 @@ export type Book = { report: number | null; reports: number[]; tables: BookTable
  *  sheet that reads as a report is never data: its numbers are statements, not the source. Every other sheet that
  *  gives no table is listed with the reason. */
 export function readBook(sheets: Sheet[], chosen?: number | null): Book {
-  const reports = sheets.flatMap((s, i) => (readsAsReport(s) ? [i] : []));
+  const written = sheets.flatMap((s, i) => (readsAsReport(s) ? [i] : []));
+  const restated = written.length ? null : restating(sheets);
+  const reports = restated === null ? written : [restated];
   const fullest = [...reports].sort((a, b) => sheetText(sheets[b]).length - sheetText(sheets[a]).length)[0] ?? null;
   const report = chosen === undefined ? fullest : chosen;
   const tables: BookTable[] = [];

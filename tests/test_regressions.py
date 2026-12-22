@@ -22,7 +22,9 @@ Round 14: a ledger of Chinese text with long English product names, read by the 
 thousands separators came out in pieces; a count whose first reading missed a filter and whose second reading
 gave it exactly.
 Round 15: a figure typed into a ledger whose section names a source outside the workbook (another system, a
-person's confirmation), which no table holds: it needs outside data, not a calculation that fails."""
+person's confirmation), which no table holds: it needs outside data, not a calculation that fails.
+Round 16: the same figure, said once to come from outside and then, asked again, given a calculation whose filter
+value no column holds: the calculation that failed replaced the answer."""
 
 import json
 import sys
@@ -440,11 +442,11 @@ class Round7(TestCase):
         first = [
             self.reading(gdp, [self.mine('400.0 亿元', '1799.9 亿元', '2800.0 亿元')]),
             self.reading(share, [self.mine('2800.0 亿元')], [self.mine('5000.0 亿元')]),
-            {'id': growth, 'reading': 'growth', 'missing': 'needs last year'},
+            {'id': growth, 'reading': 'growth', 'missing': 'needs last year', 'outside': False},
             self.reading(pair, [self.mine('400.0 亿元', '1799.9 亿元')]),
             self.reading(grain, [term(TABLE7['name'], '产量（万吨）', 品种=['粮食'])]),
         ]
-        again = [{'id': growth, 'reading': 'growth', 'missing': 'needs last year'}]
+        again = [{'id': growth, 'reading': 'growth', 'missing': 'needs last year', 'outside': False}]
         found = self.run_book([gdp, share, growth, pair, grain], [{'numbers': first}, {'numbers': again}, {'numbers': [first[3]]}])
         # The parts are rounded as written: 400.0 + 1799.9 + 2800.0 is within their rounding of 5000.0.
         self.assertEqual((found[gdp]['verdict'], found[gdp]['warnings']), ('match', ['own_rounding']))
@@ -934,13 +936,22 @@ class Round15(TestCase):
 
     def test_r15_a_figure_from_outside_the_workbook_needs_outside_data(self):
         outside = {'reading': '本地抽检不良', 'missing': '来自外部系统和业务确认，表里没有本地抽检的数据', 'outside': True}
-        found = self.run_book([outside, outside])
+        found = self.run_book([outside])
         self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_external'))
         self.assertTrue(found['book']['outside'])
 
     def test_r15_a_missing_calculation_is_still_one(self):
         # The tables should hold it and the model found no way: no outside source named, still 没找到算法.
-        missing = {'reading': '本地抽检不良', 'missing': '表里没有抽检结果这一列'}
+        missing = {'reading': '本地抽检不良', 'missing': '表里没有抽检结果这一列', 'outside': False}
         found = self.run_book([missing, missing])
         self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_missing'))
         self.assertNotIn('outside', found['book'])
+
+    def test_r16_a_calculation_made_up_when_asked_again_does_not_replace_the_answer(self):
+        # Not said to be from outside, asked again, a calculation whose filter value no column holds: still 没找到算法,
+        # never 没能算出; and a filter that keeps no rows never makes a 0 agree.
+        missing = {'reading': '本地抽检不良', 'missing': '表里没有抽检结果这一列', 'outside': False}
+        for made_up in ({'订单类型': '本地'}, {'订单类型': '清算', '库存属性': '不可售'}):
+            tried = Round14.reading(**made_up)
+            found = self.run_book([missing, tried])
+            self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_missing'))

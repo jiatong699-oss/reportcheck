@@ -288,7 +288,11 @@ class BookTests(TestCase):
         work = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])['book']
         self.assertEqual(work['other']['value'], {'numerator': '9', 'denominator': '1'})
         gone = self.step(
-            ['24'], [wrong, {'numbers': [{'id': self.ids['24'], 'reading': 'items written off', 'missing': 'not in the tables'}]}]
+            ['24'],
+            [
+                wrong,
+                {'numbers': [{'id': self.ids['24'], 'reading': 'items written off', 'missing': 'not in the tables', 'outside': False}]},
+            ],
         )
         self.assertEqual(self.verdict(gone, '24'), ('unresolved', 'book_unclear'))
 
@@ -372,7 +376,11 @@ class BookTests(TestCase):
 
     def test_a_number_the_tables_do_not_hold_stays_open_with_the_reason(self):
         self.start()
-        gave_up = {'numbers': [{'id': self.ids['24'], 'reading': 'items written off', 'missing': 'No table lists ⟦c9⟧ write-offs.'}]}
+        gave_up = {
+            'numbers': [
+                {'id': self.ids['24'], 'reading': 'items written off', 'missing': 'No table lists ⟦c9⟧ write-offs.', 'outside': False}
+            ]
+        }
         again = json.loads(json.loads(self.step(['24'], [gave_up])['request'])['messages'][0]['content'])
         self.assertEqual(again['history'][0]['result']['errors'], [{'id': self.ids['24'], 'error': 'reconsider'}])
         found = self.step(['24'], [gave_up, self.reply({'24': RIGHT['24']})])

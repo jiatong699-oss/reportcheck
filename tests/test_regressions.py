@@ -24,7 +24,9 @@ gave it exactly.
 Round 15: a figure typed into a ledger whose section names a source outside the workbook (another system, a
 person's confirmation), which no table holds: it needs outside data, not a calculation that fails.
 Round 16: the same figure, said once to come from outside and then, asked again, given a calculation whose filter
-value no column holds: the calculation that failed replaced the answer."""
+value no column holds: the calculation that failed replaced the answer.
+Round 17: a figure per head whose words were cut off a printed page ("…总值 49505 元"): divided by the population at
+the year's end, though the report states its change and so the average."""
 
 import json
 import sys
@@ -955,3 +957,47 @@ class Round15(TestCase):
             tried = Round14.reading(**made_up)
             found = self.run_book([missing, tried])
             self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_missing'))
+
+
+class Round17(TestCase):
+    """A bulletin printed from a web page (made-up) lost the words before a figure per head at the edge of the paper.
+    The program tells a figure per head by those words, so it divided by the population at the year's end and the
+    figure had no verdict, though the report states the change in population. The model's reading says per head."""
+
+    CUT = '全年地区生产总值 5000.0 亿元。\n\n年末常住人口 1000 万人，比上年末减少 20 万人。\n\n全年经济稳定，增长较快⟨…⟩总值 49505 元。\n'
+    NO_CHANGE = '全年地区生产总值 5000.0 亿元。\n\n年末常住人口 1000 万人。\n\n全年经济稳定，增长较快⟨…⟩总值 49505 元。\n'
+
+    def check(self, text, reading):
+        start = json.loads(rcweb.book_start(text.encode()))
+        ids = {c['literal']: c['claim_id'] for c in start['claims']}
+        mine = lambda lit: term('报告里的数', '数值', 编号=[ids[lit]])  # noqa: E731
+        number = {
+            'id': ids['49505 元'],
+            'reading': reading,
+            'kind': 'amount',
+            'add': [mine('5000.0 亿元')],
+            'divide_by': [mine('1000 万')],
+            'convert': None,
+        }
+        out = json.loads(
+            rcweb.book_next(
+                text.encode(),
+                json.dumps(start),
+                json.dumps([own_table(start)]),
+                json.dumps([number['id']]),
+                '[]',
+                json.dumps([{'numbers': [number]}] * 3),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        f = next(f for f in out['ok']['result']['findings'] if f['claim_id'] == number['id'])
+        return f['verdict'], f['reason_code']
+
+    def test_r17_a_figure_per_head_by_its_reading_uses_the_derived_average(self):
+        # 5000.0 亿 / ((1000 + 1020) / 2 万) = 49504.95: agrees.
+        self.assertEqual(self.check(self.CUT, '人均地区生产总值'), ('match', 'consistent'))
+        # Read as a plain division by the year-end population it does not come out, and that is no verdict either way.
+        self.assertEqual(self.check(self.CUT, '地区生产总值除以人口'), ('unresolved', 'book_own_unclear'))
+
+    def test_r17_without_the_change_the_average_needs_outside_data(self):
+        self.assertEqual(self.check(self.NO_CHANGE, '人均地区生产总值'), ('unresolved', 'book_per_capita'))

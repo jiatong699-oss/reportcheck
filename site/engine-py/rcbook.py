@@ -34,7 +34,10 @@ OWN_NOTE = (
     'tables are the tables written in the report. Check a number against other numbers of the report and those tables: '
     'parts against their total, a share as one number divided by another, the same item written twice. A number never '
     'uses its own row. A number that needs data the report does not give (last year\'s value for a growth rate, '
-    'say) is missing: say what that number itself needs. A change in percentage points is one rate minus another, both written in the '
+    'say) is missing: say what that number itself needs. Before that, use what the report states indirectly: a level '
+    'at the start of the year as the level at its end and the change in it the report gives as an amount, a part as '
+    'the total minus the other parts. Never work last year\'s level back from a growth rate to check that same rate. '
+    'A figure per head divides by the population; say per head in its reading. A change in percentage points is one rate minus another, both written in the '
     'report; a change against last year is missing. A number equal to another is the same item only when both are '
     'written after the same words.'
 )
@@ -643,7 +646,8 @@ class BookEnv:
                 raise CheckError('divided_by_zero')
             value /= totals['divide_by']
             # A figure per head is divided by the average population over the year, not the population at its end.
-            if self.own and _PER_HEAD.search(self._label(number['id'])):
+            # Said before the number, or by the reading when those words were lost (a line a printed page cut off).
+            if self.own and (_PER_HEAD.search(self._label(number['id'])) or _PER_HEAD.search(number.get('reading') or '')):
                 per_capita = self.average_population(terms['divide_by'])
                 if per_capita and per_capita.get('average'):
                     value = totals['add'] / Fraction(int(per_capita['average']['numerator']), int(per_capita['average']['denominator']))

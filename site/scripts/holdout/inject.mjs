@@ -1,5 +1,5 @@
-// Holdout step 2 (docs/holdout.md): injected copies of the public workbooks. With the seed the person types, picks 2 or
-// 3 numbers per workbook whose label is 一致, on different rows where it can, and writes a wrong value into each: sign
+// Holdout step 3 (docs/holdout.md): injected copies of the public workbooks. With the seed the person types, picks 2 or
+// 3 numbers per workbook, among those on the list (picked.json) whose label is 一致, on different rows where it can, and writes a wrong value into each: sign
 // reversed, a small amount too much, two digits swapped, the decimal point moved; in a workbook in two currencies, one
 // converted number is replaced by the number it was converted from (漏乘汇率). The copies are not saved as files: the
 // record <dir>/injected.json says which cells to change, and the evaluation applies it to the cells as it reads the
@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { convertedPairs, mutate, parseNumber, paths, pick, readCsv, readWorkbook, seeded, shuffle, workbooksIn, keyOf } from './lib.mjs';
+import { convertedPairs, mutate, onList, parseNumber, paths, pick, readCsv, readPicked, readWorkbook, seeded, shuffle, workbooksIn, keyOf } from './lib.mjs';
 
 const PLAIN_TYPES = ['符号反转', '多写小额', '数位颠倒', '小数点移位'];
 
@@ -27,11 +27,15 @@ export async function injectAll(dir, seed, log = console.log) {
   if (ranAlready(dir)) throw new Error('评测已经运行过，不能再注入');
   const gold = await labelsOf(dir);
   const files = workbooksIn(p.real);
+  const { picked, problems } = readPicked(dir, files);
+  if (problems.length) throw new Error(problems.join('；'));
   const records = [];
   for (const f of files) {
     const bytes = fs.readFileSync(path.join(p.real, f));
     const book = await readWorkbook(bytes, f);
-    const listed = book.numbers.filter((n) => !n.blocked);
+    const list = onList(book, picked.get(f));
+    if (!list) throw new Error(`${f}：名单里有的数在工作簿里找不到了，请重新定名单`);
+    const listed = list.filter((n) => !n.blocked);
     const missing = listed.filter((n) => !['一致', '不一致', '待确认'].includes(gold.get(n.key) ?? '')).length;
     if (missing) throw new Error(`${f} 还有 ${missing} 个数没有金标（或写的不是 一致 / 不一致 / 待确认），先填完再注入`);
     const ok = listed.filter((n) => gold.get(n.key) === '一致' && n.cell === n.literal && parseNumber(n.literal));

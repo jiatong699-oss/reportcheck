@@ -14,6 +14,7 @@ const { xlsxSheets } = await site('src/lib/xlsx.ts');
 const { readEntry } = await site('src/lib/zip.ts');
 const { defaultRoles, byRoles } = await site('src/lib/book.ts');
 const { noiseIds } = await site('src/lib/noise.ts');
+const { reviewOrder } = await site('src/lib/owntables.ts');
 export const { BOOK_CAP, BOOK_BATCH } = await site('src/lib/book.ts');
 
 /** The judgment code this evaluation is frozen at, and the version of the workbook check in it. */
@@ -177,6 +178,39 @@ export async function readWorkbook(bytes, name, injections = []) {
 }
 export const keyOf = (workbook, sheet, address) => `${workbook}|${sheet}|${address}`;
 
+/** The numbers a full review checks, as the page takes them (site/src/lib/owntables.ts reviewOrder): the summary's
+ *  key numbers first, then the rest in report order, the first BOOK_CAP. Claim ids of book.result. */
+export const reviewIds = (book, keyIds) =>
+  reviewOrder({ report: book.text, result: book.result, summary: { key: keyIds.map((id) => ({ id })) } }).slice(0, BOOK_CAP);
+
+// ---- the list of numbers to label and check (the pick step, docs/holdout.md)
+export const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+
+/** The list the pick step fixed, checked against the workbooks now in real: the entry of each workbook by name, and
+ *  what does not match (no list, a workbook added, removed or changed since). */
+export function readPicked(dir, files) {
+  const p = paths(dir);
+  if (!fs.existsSync(p.picked)) return { picked: null, problems: ['没有 picked.json，先运行定名单脚本'] };
+  const list = JSON.parse(fs.readFileSync(p.picked, 'utf8'));
+  const picked = new Map(list.workbooks.map((w) => [w.workbook, w]));
+  const problems = [];
+  for (const f of files) {
+    const w = picked.get(f);
+    if (!w) problems.push(`${f} 不在名单里（定名单之后才放进 real？），请重新定名单`);
+    else if (w.sha256 !== sha256(fs.readFileSync(path.join(p.real, f)))) problems.push(`${f} 在定名单之后改过，请重新定名单`);
+  }
+  for (const w of picked.keys()) if (!files.includes(w)) problems.push(`名单里的 ${w} 不在 real 里了，请重新定名单`);
+  return { picked, problems };
+}
+
+/** The numbers of a workbook that are on its list, in the list's order; null when one of them is not among the
+ *  workbook's numbers any more. */
+export function onList(book, entry) {
+  const byKey = new Map(book.numbers.map((n) => [n.key, n]));
+  const out = entry.numbers.map((x) => byKey.get(keyOf(book.name, x.sheet, x.address)));
+  return out.every(Boolean) ? out : null;
+}
+
 // ---- injected errors
 function inject(sheets, refs, x) {
   const s = sheets.findIndex((t) => t.name === x.sheet);
@@ -301,6 +335,7 @@ export function shuffle(rng, list) {
 export const paths = (dir) => ({
   real: path.join(dir, 'real'),
   labels: path.join(dir, 'labels.csv'),
+  picked: path.join(dir, 'picked.json'),
   injected: path.join(dir, 'injected.json'),
   synth: path.join(dir, 'synth'),
   synthLabels: path.join(dir, 'synth-labels.csv'),

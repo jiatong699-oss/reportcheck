@@ -2,11 +2,12 @@
 // request, a full review of each workbook the way the page runs it, and the aggregate tables.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import readline from 'node:readline';
+import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import {
-  BOOK_BATCH, BOOK_CAP, FROZEN, FROZEN_BOOK_VERSION, FROZEN_PATHS, GOLD, REPO, SITE, SOURCES, TYPES,
-  engine, enc, keyOf, paths, readCsv, readWorkbook, workbooksIn,
+  BOOK_BATCH, FROZEN, FROZEN_BOOK_VERSION, FROZEN_PATHS, GOLD, REPO, SITE, SOURCES, TYPES,
+  engine, enc, keyOf, onList, paths, readCsv, readPicked, readWorkbook, reviewIds, workbooksIn,
 } from './lib.mjs';
 import { ranAlready } from './inject.mjs';
 
@@ -21,6 +22,26 @@ const { shapeProblem } = await site('worker/index.js');
 const PRICE = { input: 4e-6, output: 20e-6, cacheWrite: 5e-6, cacheRead: 0.4e-6 };
 const WORKBOOKS_AT_ONCE = 3;
 const PROTOCOL = 'docs/holdout.md';
+
+/** Replies from a sender process (one JSON line per request in and out), as the other paid scripts use. */
+export function senderReply(command) {
+  const [cmd, ...args] = JSON.parse(command);
+  const child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'inherit'] });
+  const waiting = new Map();
+  let seq = 0;
+  readline.createInterface({ input: child.stdout }).on('line', (line) => {
+    const r = JSON.parse(line);
+    waiting.get(r.id)?.(r);
+    waiting.delete(r.id);
+  });
+  const reply = (body) =>
+    new Promise((ok) => {
+      const id = ++seq;
+      waiting.set(id, ok);
+      child.stdin.write(JSON.stringify({ id, body }) + '\n');
+    });
+  return { reply, close: () => child.stdin.end() };
+}
 
 /** The commit the protocol was added in, and whether the frozen paths still equal it. */
 export function freezeState() {
@@ -48,6 +69,9 @@ export async function load(dir) {
   if (ranAlready(dir)) problems.push('评测已经运行过一次（runs 里有结果），按协议不再运行');
   const files = workbooksIn(p.real);
   if (!files.length) problems.push('real 里没有工作簿');
+  // A and B check the numbers on the list fixed before labelling; it must still match the workbooks.
+  const { picked, problems: listed } = readPicked(dir, files);
+  problems.push(...listed);
   const gold = fs.existsSync(p.labels) ? new Map(readCsv(p.labels).map((r) => [keyOf(r['工作簿'], r['表'], r['单元格']), r['金标']])) : null;
   if (!gold) problems.push('没有 labels.csv，先运行准备脚本并填金标');
   const injected = fs.existsSync(p.injected) ? JSON.parse(fs.readFileSync(p.injected, 'utf8')).injections : null;
@@ -67,19 +91,26 @@ export async function load(dir) {
   for (const f of files) {
     const bytes = fs.readFileSync(path.join(p.real, f));
     const book = await readWorkbook(bytes, f);
+    const entry = picked?.get(f);
+    const list = entry ? onList(book, entry) : null;
+    if (entry && !list) problems.push(`${f}：名单里有的数在工作簿里找不到了，请重新定名单`);
     const labels = new Map();
-    for (const n of book.numbers.filter((x) => !x.blocked)) {
+    for (const n of (list ?? []).filter((x) => !x.blocked)) {
       const g = gold?.get(n.key) ?? '';
       label(g);
       labels.set(n.key, { gold: g });
     }
-    jobs.push({ source: 'real', name: f, bytes, injections: [], labels });
+    const keys = (entry?.numbers ?? []).map((x) => keyOf(f, x.sheet, x.address));
+    jobs.push({ source: 'real', name: f, bytes, injections: [], labels, keys });
     const mine = (injected ?? []).filter((x) => x.workbook === f);
     if (!mine.length) continue;
+    if (mine.some((x) => !keys.includes(keyOf(f, x.sheet, x.address)))) problems.push(`${f}：注入处不在名单里，请重新运行注入脚本`);
+    const changedBook = await readWorkbook(bytes, f, mine).catch((e) => (problems.push(e.message), null));
+    if (entry && changedBook && !onList(changedBook, entry)) problems.push(`${f}：注入之后名单里有的数找不到了，请重新运行注入脚本`);
     if (mine.some((x) => labels.get(keyOf(f, x.sheet, x.address))?.gold !== '一致')) problems.push(`${f}：注入处的金标已不是「一致」（注入之后改过标注？），请重新运行注入脚本`);
     const changed = new Map([...labels].map(([k, v]) => [k, { ...v }]));
     for (const x of mine) changed.set(keyOf(f, x.sheet, x.address), { gold: '不一致', type: x.type });
-    jobs.push({ source: 'injected', name: f, bytes, injections: mine, labels: changed });
+    jobs.push({ source: 'injected', name: f, bytes, injections: mine, labels: changed, keys });
   }
   const lost = new Set((injected ?? []).map((x) => x.workbook).filter((w) => !files.includes(w)));
   if (lost.size) problems.push(`注入记录里的工作簿不在 real 里了：${[...lost].join('、')}`);
@@ -152,20 +183,25 @@ async function review(job, send) {
   const out = { source: job.source, name: job.name, found: !!book.result, listed: book.numbers.length, scored: [], failures: [] };
   if (!book.result) return { ...out, seconds: 0 };
   let result = book.result;
-  const noise = noiseIds(book.text, result);
   const answers = new Answers();
-  // The summary first: its key numbers are checked first.
-  const shown = result.claims.map((c) => c.claim_id).filter((id) => !noise.has(id));
-  const tables = JSON.stringify(book.tables.map((t) => ({ name: t.name, columns: t.headers })));
-  const summary = await converse(
-    (given) => JSON.parse(rc.summary_next(enc(book.text), JSON.stringify(result), JSON.stringify(shown), JSON.stringify(given), tables)),
-    send,
-    answers,
-  );
-  if (summary.error) out.failures.push('摘要：' + summary.error);
-  const key = summary.error ? [] : (summary.value.summary.key ?? []).map((k) => k.id);
-  const order = [...key, ...result.claims.filter((c) => !c.parse_reason).map((c) => c.claim_id)];
-  const chosen = [...new Set(order)].filter((id) => !noise.has(id)).slice(0, BOOK_CAP);
+  let chosen;
+  if (job.keys) {
+    // A and B: the numbers on the list fixed before labelling, in its order (the pick step asked for the summary).
+    const byKey = new Map(book.numbers.map((n) => [n.key, n.id]));
+    chosen = job.keys.map((k) => byKey.get(k));
+  } else {
+    // C: the summary first, as the page asks for it; its key numbers are checked first.
+    const noise = noiseIds(book.text, result);
+    const shown = result.claims.map((c) => c.claim_id).filter((id) => !noise.has(id));
+    const tables = JSON.stringify(book.tables.map((t) => ({ name: t.name, columns: t.headers })));
+    const summary = await converse(
+      (given) => JSON.parse(rc.summary_next(enc(book.text), JSON.stringify(result), JSON.stringify(shown), JSON.stringify(given), tables)),
+      send,
+      answers,
+    );
+    if (summary.error) out.failures.push('摘要：' + summary.error);
+    chosen = reviewIds(book, summary.error ? [] : (summary.value.summary.key ?? []).map((k) => k.id));
+  }
   const open = new Set(result.findings.filter((f) => f.reason_code === 'book_pending').map((f) => f.claim_id));
   const ids = chosen.filter((id) => open.has(id));
   const spans = readableSpans(book.text);
@@ -247,7 +283,7 @@ export function report(reviews, use, freeze, wall) {
   const secs = reviews.filter((r) => r.found).map((r) => r.seconds).sort((a, b) => a - b);
   const median = secs.length ? secs[Math.floor((secs.length - 1) / 2)] : 0;
   lines.push(`模型请求 ${use.requests} 次，输入 ${use.input} tokens，输出 ${use.output} tokens，约 $${use.dollars.toFixed(2)}（claude-opus-5-5，每百万输入 $4、输出 $20）。`);
-  lines.push(`每个工作簿从摘要到核对完：中位 ${median.toFixed(0)} 秒，最长 ${(secs.at(-1) ?? 0).toFixed(0)} 秒；同时跑 ${WORKBOOKS_AT_ONCE} 个工作簿，总共 ${(wall / 60).toFixed(1)} 分钟。`);
+  lines.push(`每个工作簿从开始到核对完：中位 ${median.toFixed(0)} 秒，最长 ${(secs.at(-1) ?? 0).toFixed(0)} 秒；同时跑 ${WORKBOOKS_AT_ONCE} 个工作簿，总共 ${(wall / 60).toFixed(1)} 分钟。`);
   const failures = new Map();
   for (const r of reviews) for (const f of r.failures) failures.set(f, (failures.get(f) ?? 0) + 1);
   for (const [p, n] of [...failures, ...use.problems]) lines.push(`技术问题：${p}（${n} 次）`);

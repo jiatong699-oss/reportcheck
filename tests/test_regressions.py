@@ -17,7 +17,10 @@ Round 10: a figure per head divided by the population at the end of the year; ra
 Round 12 (after the workbook holdout): published tables whose row labels carry numbering and footnote marks, and
 whose unit is written above the column names.
 Round 13: a figure written with the wrong sign, read once with plus and once with minus alone; a table in per cent
-by its unit line."""
+by its unit line.
+Round 14: a ledger of Chinese text with long English product names, read by the English rules, whose numbers with
+thousands separators came out in pieces; a count whose first reading missed a filter and whose second reading
+gave it exactly."""
 
 import json
 import sys
@@ -823,3 +826,81 @@ class Round13(TestCase):
         alone = [self.reading('-46.7', 'Table_2', '1. Defence(1)', sign='minus'), self.reading('3.4%', 'Table_2b', 'Total spending(2)')]
         defence, _ = self.run_book([alone, [alone[0]]])
         self.assertEqual((defence['verdict'], defence['reason_code']), ('mismatch', 'sign_differs'))
+
+
+class Round14(TestCase):
+    """A ledger (made-up): Chinese headings and notes, rows of products with long English names, and a removal detail.
+    The English rules read "1,250件" as 1, so a heading gave a number 1 that was matched to the total in thousands. A
+    count of cleared stock was read once over the saleable rows (one filter too few) and once over the clearance
+    orders, which gives the reported number: called uncertain, though the second reading found it in the tables."""
+
+    NAMES = ' '.join(['Soft Bristle Toothbrush for Small Dogs, Gentle Daily Care, Curved Handle, Easy Grip'] * 3)
+    REPORT = (
+        '一、买家退货 1,250件（US/CA 1,240件 + AU 10件）\n\n'
+        '（一）退回明细\n\n第一部分 处理\n\n'
+        '处理情况\t数量\n\n清算·可售\t743\n\n' + f'K-1\t{NAMES}\t1\n\nK-2\t{NAMES}\t2\n\nK-3\t{NAMES}\t3\n\n'
+    )
+    TABLE = {
+        'name': '移除订单',
+        'headers': ['订单类型', '库存属性', '发货数量'],
+        'rows': [['清算', '可售', '300'], ['清算', '可售', '443'], ['退回', '可售', '5'], ['退回', '不可售', '12']],
+    }
+
+    def test_r14_pieces_of_a_number_and_no_ordinals(self):
+        start = json.loads(rcweb.book_start(self.REPORT.encode()))
+        units = self.REPORT.encode('utf-16-le')
+        head = [c for c in start['claims'] if units[: 2 * c['location']['start']].decode('utf-16-le').count('\n') == 0]
+        # The English rules leave a piece of each number with thousands separators (site/src/lib/noise.ts drops it:
+        # a digit and a comma before it, or a comma and three digits after); an ordinal is never a number.
+        self.assertEqual([c['literal'] for c in head], ['1', '1'])
+        for c in head:
+            after = units[2 * c['location']['end'] :].decode('utf-16-le')
+            self.assertRegex(after, r'^,\d{3}(?!\d)')
+        lines = [units[: 2 * c['location']['start']].decode('utf-16-le').count('\n') for c in start['claims']]
+        self.assertFalse({2, 4} & set(lines))
+
+    def run_book(self, replies):
+        start = json.loads(rcweb.book_start(self.REPORT.encode()))
+        cid = next(c['claim_id'] for c in start['claims'] if c['literal'] == '743')
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(),
+                json.dumps(start),
+                json.dumps([self.TABLE]),
+                json.dumps([cid]),
+                '[]',
+                json.dumps([{'numbers': [{**r, 'id': cid}]} for r in replies]),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return next(f for f in out['ok']['result']['findings'] if f['claim_id'] == cid)
+
+    @staticmethod
+    def reading(**filters):
+        return {
+            'reading': 'cleared',
+            'kind': 'amount',
+            'add': [
+                {
+                    'sign': 'plus',
+                    'table': '移除订单',
+                    'function': 'sum',
+                    'column': '发货数量',
+                    'filters': [{'column': c, 'values': [v]} for c, v in filters.items()],
+                }
+            ],
+            'divide_by': [],
+            'convert': None,
+        }
+
+    def test_r14_a_second_reading_that_gives_the_number_is_a_match(self):
+        found = self.run_book([self.reading(库存属性='可售'), self.reading(订单类型='清算')])
+        self.assertEqual((found['verdict'], found['reason_code']), ('match', 'consistent'))
+        self.assertEqual(found['book']['add'][0]['filters'], [{'column': '订单类型', 'values': ['清算']}])
+
+    def test_r14_two_readings_that_differ_and_miss_stay_uncertain(self):
+        found = self.run_book([self.reading(库存属性='可售'), self.reading()])
+        self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_unclear'))
+        # Two readings that agree on another number: a mismatch.
+        found = self.run_book([self.reading(库存属性='可售'), self.reading(库存属性='可售')])
+        self.assertEqual((found['verdict'], found['reason_code']), ('mismatch', 'value_differs'))

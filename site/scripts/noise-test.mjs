@@ -87,6 +87,27 @@ check(
   JSON.stringify(k),
 );
 
+// A report read as English (made-up): Chinese text touching a number with thousands separators leaves the rules a
+// piece of it, "1" of "1,250件" and "705" of "完成4,705". The pieces go; the whole numbers and the others stay.
+const glued = '一、买家退货 1,250件（US/CA 1,240件 + AU 10件）\n完成4,705 = 弃置412+清货4,293\t4705\t2,640 units';
+const at = (n, from = 0) => glued.indexOf(n, from);
+const piece = (n, from) => noiseOf(glued, at(n, from), at(n, from) + n.length);
+k = [
+  piece('1', at('1,250')),
+  piece('1', at('1,240')),
+  piece('705', at('4,705')),
+  piece('293', at('4,293')),
+  piece('1,250'),
+  piece('412'),
+  piece('4705', at('\t4705')),
+  piece('2,640'),
+];
+check(
+  'pieces of a number with thousands separators go',
+  same(k, ['part', 'part', 'part', 'part', null, null, null, null]),
+  JSON.stringify(k),
+);
+
 const ok = results.every(Boolean);
 console.log(ok ? 'NOISE_TEST_OK' : 'NOISE_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

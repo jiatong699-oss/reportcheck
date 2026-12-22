@@ -276,10 +276,17 @@ class BookTests(TestCase):
     def test_one_wrong_reading_does_not_make_a_mismatch(self):
         self.start()
         wrong = self.reply({'24': ([term('Repairs', 'count', Outcome='refused')], [])})
+        # The second reading, blind to the report's figures, gives 24: the number agrees with the tables.
         done = self.step(['24'], [wrong, self.reply({'24': RIGHT['24']})])
+        self.assertEqual(self.verdict(done, '24'), ('match', 'consistent'))
+        work = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])['book']
+        self.assertEqual(work['add'][1]['filters'], [{'column': 'Fate', 'values': ['scrapped']}])
+        # Two readings that differ, neither giving 24: uncertain, with the other reading shown.
+        other = self.reply({'24': ([term('Returns', 'sum', 'Units', Fate='scrapped')], [])})
+        done = self.step(['24'], [wrong, other])
         self.assertEqual(self.verdict(done, '24'), ('unresolved', 'book_unclear'))
         work = next(f for f in done['result']['findings'] if f['claim_id'] == self.ids['24'])['book']
-        self.assertEqual(work['other']['value'], {'numerator': '24', 'denominator': '1'})
+        self.assertEqual(work['other']['value'], {'numerator': '9', 'denominator': '1'})
         gone = self.step(
             ['24'], [wrong, {'numbers': [{'id': self.ids['24'], 'reading': 'items written off', 'missing': 'not in the tables'}]}]
         )

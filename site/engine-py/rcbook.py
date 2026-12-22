@@ -1154,6 +1154,13 @@ def run_book(env, call, max_calls=MAX_CALLS):
         _, again = ask(differ, [], second=True)
         for i in differ:
             if again[i].get('value') != outcomes[i]['value']:
+                # The report's figures are hidden from every reading, so one that gives the reported number found it in
+                # the tables: a match, as it would be had it come first. Two readings that differ and neither gives
+                # the reported number stay uncertain.
+                second = env.safe_finding(i, again[i]) if 'value' in again[i] else None
+                if second and second['verdict'] == 'match':
+                    findings[i] = second
+                    continue
                 findings[i] = {**findings[i], 'verdict': 'unresolved', 'reason_code': 'book_unclear', 'steps': []}
                 if 'book' in again[i]:
                     other = {**again[i]['book'], 'value': exact(again[i]['value'])}

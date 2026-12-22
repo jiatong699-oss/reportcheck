@@ -9,7 +9,7 @@ import { inWritten } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
-import { pdfPagesToText } from '../src/lib/pdftext.ts';
+import { isClipped, pdfPagesToText } from '../src/lib/pdftext.ts';
 import { sheetTables } from '../src/startdata.ts';
 import { listedOf, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
@@ -456,6 +456,35 @@ same(
 const en13 = outsideApart(checkDoc(model13, null, 'en'), items13, 'en');
 same('r13: in English too', en13.blocks[en13.blocks.findIndex((b) => b.heading === 'Numbers checked') + 1].text, '5 numbers: 1 mismatch, 1 need review, 2 need outside data, 1 match.');
 same('r13: the verdicts themselves are unchanged', items13.map((i) => i.verdict), ['match', 'unresolved', 'unresolved', 'unresolved', 'mismatch']);
+
+// ---- round 16: a web page printed wider than the paper (made-up): the browser cut every full line at the printable
+// edge, where the page number of the footer ends. "从业人员1885" was the start of a larger figure, and a total checked
+// against it came out 不一致.
+const at16 = (str, x, y, w) => ({ str, transform: [1, 0, 0, 1, x, y], height: 16, width: w, hasEOL: true });
+const census = (ends) =>
+  pdfPagesToText([
+    [
+      at16('全国法人单位从业人员31250.6万人，第二产业从业人员12400.2万人；第三产业从业人员1885', 187.5, 800, ends[0] - 187.5),
+      at16('个体经营户从业人员9012.7万人，其中女性从业人员4120.3万人，这一行也到了纸', 187.5, 783, ends[1] - 187.5),
+      at16('最后一行没有到边。', 187.5, 766, 100),
+      at16('2026/12/22 20:27 示例普查公报（编造） - 示例网站', 24, 819, 400),
+      at16('https://example.org/a.html 2/3', 24, 16, 546),
+    ],
+  ]);
+const cut16 = census([573.5, 572.5]);
+same(
+  'r16: lines that run past the printed edge are marked where they were cut; the header and footer go',
+  cut16,
+  '全国法人单位从业人员31250.6万人，第二产业从业人员12400.2万人；第三产业从业人员1885⟨…⟩个体经营户从业人员9012.7万人，其中女性从业人员4120.3万人，这一行也到了纸⟨…⟩最后一行没有到边。\n',
+);
+const at16n = (n) => cut16.indexOf(n);
+same(
+  'r16: digits cut at the edge are a piece of a number; whole numbers stay',
+  ['1885', '12400.2', '31250.6'].map((n) => noiseOf(cut16, at16n(n), at16n(n) + n.length)),
+  ['part', null, null],
+);
+same('r16: the page says the lines were cut', [isClipped(cut16), isClipped(census([569, 565]))], [true, false]);
+same('r16: a print whose lines stay inside the edge is left as it is', census([569, 565]).includes('⟨…⟩'), false);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

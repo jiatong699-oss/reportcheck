@@ -13,6 +13,7 @@
 //
 // A fiscal or school year (2012-13, 2012/13, 2012-2013, FY25, FY2024/25) is a period like a date: not a figure to
 // check, and left readable so the model can tell which column of a table a figure belongs to.
+import { CLIPPED } from './pdftext.ts';
 
 export type Noise = 'date' | 'code' | 'list' | 'rate' | 'note' | 'text' | 'part';
 /** Kinds that only leave a number out; the workbook check still hides them like any figure (a rate can then be used). */
@@ -158,6 +159,9 @@ export function noiseOf(text: string, start: number, end: number): Noise | null 
   // A piece of a number written with thousands separators: a report the rules read as English (long English product
   // names) gives "1,250件" as 1 and "完成4,705" as 705, since Chinese text touches the number. Not a figure.
   if (/\d,$/.test(text.slice(Math.max(0, start - 2), start)) || /^,\d{3}(?!\d)/.test(text.slice(end, end + 5))) return 'part';
+  // Digits at the end of a line a printed web page cut off (pdftext.ts marks it): the rest of the number is not in the
+  // file. A number whose unit word was reached ("1288亿") is whole.
+  if (text.startsWith(CLIPPED, end) && /[\d.]$/.test(lit)) return 'part';
   return null;
 }
 

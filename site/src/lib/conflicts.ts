@@ -67,9 +67,11 @@ export function conflicts(claims: Claim[], findings: Finding[]): Conflict[] {
     if (!f || !key || !at || (c.approximation ?? 'none') !== 'none' || (c.comparator ?? 'eq') !== 'eq') continue;
     groups.set(key, [...(groups.get(key) ?? []), { place: { id: c.claim_id, literal: c.literal, verdict: f.verdict }, at }]);
   }
-  return [...groups.values()]
-    // Numbers that each agree with the data do not contradict one another, whatever they were traced to.
-    .filter((g) => g.some((x) => x.place.verdict !== 'match'))
-    .filter((g) => g.some((a, i) => g.slice(i + 1).some((b) => !compatible(a.at, b.at))))
-    .map((g) => ({ places: g.map((x) => x.place) }));
+  return (
+    [...groups.values()]
+      // Numbers that each agree with the data do not contradict one another, whatever they were traced to.
+      .filter((g) => g.some((x) => x.place.verdict !== 'match'))
+      .filter((g) => g.some((a, i) => g.slice(i + 1).some((b) => !compatible(a.at, b.at))))
+      .map((g) => ({ places: g.map((x) => x.place) }))
+  );
 }

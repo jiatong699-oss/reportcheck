@@ -334,7 +334,10 @@ check(
 // Three counts of one sentence (made-up), each agreeing with the data: not the report saying one thing two ways.
 check(
   'numbers that each agree with the data do not conflict',
-  pairs([claim('a', '6'), claim('b', '6'), claim('c', '58')], [value('a', 6, 1, north), value('b', 6, 1, north), value('c', 58, 1, north)]) === '',
+  pairs(
+    [claim('a', '6'), claim('b', '6'), claim('c', '58')],
+    [value('a', 6, 1, north), value('b', 6, 1, north), value('c', 58, 1, north)],
+  ) === '',
 );
 const book = (id, n, kind, verdict = 'mismatch') => ({
   ...value(id, n, 1, null, 1, verdict),

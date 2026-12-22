@@ -15,7 +15,14 @@ const PAGE_NUMBER =
 const PRINTED_HEADER = /^\d{4}[/-]\d{1,2}[/-]\d{1,2}\s+\d{1,2}:\d{2}(?::\d{2})?\s/;
 const PRINTED_FOOTER = /^(?:https?|file):\/\/\S+\s+\d+\s*\/\s*\d+$/;
 
-type Line = { text: string; y: number; h: number };
+/** x1: where the line ends on the page, when pdf.js gives the widths of its items. */
+type Line = { text: string; y: number; h: number; x1?: number };
+
+/** Marks the end of a line a browser cut off at the edge of the page: the rest of that line is not in the file. */
+export const CLIPPED = '⟨…⟩';
+
+/** Whether a report read from a PDF has lines the printing cut off: the page says so once, plainly. */
+export const isClipped = (report: string) => report.split(CLIPPED).length > 2;
 
 function lines(items: PdfItem[]): Line[] {
   const out: Line[] = [];
@@ -27,9 +34,10 @@ function lines(items: PdfItem[]): Line[] {
   let end = 0;
   const flush = () => {
     const clean = text.replace(/[^\S\t]+/g, ' ').replace(/ ?\t[\t ]*/g, '\t').trim();
-    if (clean) out.push({ text: clean, y, h });
+    if (clean) out.push({ text: clean, y, h, ...(end ? { x1: end } : {}) });
     text = '';
     open = false;
+    end = 0;
   };
   for (const it of items) {
     const iy = it.transform?.[5] ?? 0;
@@ -61,10 +69,23 @@ function join(a: string, b: string): string {
 /** One string for the whole document: paragraphs separated by a blank line, as the report reader expects. */
 export function pdfPagesToText(pages: PdfItem[][]): string {
   const paragraphs: string[] = [];
-  for (const items of pages) {
-    const ls = lines(items);
-    while (ls.length && (PAGE_NUMBER.test(ls[0].text) || PRINTED_HEADER.test(ls[0].text))) ls.shift();
-    while (ls.length && (PAGE_NUMBER.test(ls[ls.length - 1].text) || PRINTED_FOOTER.test(ls[ls.length - 1].text))) ls.pop();
+  const all = pages.map(lines);
+  // A web page printed wider than the paper: the browser cuts every line at the printable edge, where the page number
+  // of its footer ends, and leaves the rest out of the file. Lines that run past that edge show the cut; then every
+  // line that reaches it, to within a character, lost its end.
+  const edgeOf = (ls: Line[]) => ls.find((l) => PRINTED_FOOTER.test(l.text))?.x1;
+  const furniture = (l: Line) => PRINTED_HEADER.test(l.text) || PRINTED_FOOTER.test(l.text);
+  const cut = all.some((ls) => {
+    const edge = edgeOf(ls);
+    return edge !== undefined && ls.filter((l) => !furniture(l) && l.x1 !== undefined && l.x1 > edge + 0.5).length >= 2;
+  });
+  for (const found of all) {
+    const edge = edgeOf(found);
+    // The date and title a browser prints at the top of a page and the address at the bottom, wherever pdf.js puts them.
+    const ls = found.filter((l) => !furniture(l));
+    if (cut && edge !== undefined) for (const l of ls) if (l.x1 !== undefined && l.x1 >= edge - l.h) l.text += CLIPPED;
+    while (ls.length && PAGE_NUMBER.test(ls[0].text)) ls.shift();
+    while (ls.length && PAGE_NUMBER.test(ls[ls.length - 1].text)) ls.pop();
     // A paragraph ends where the gap to the next line is clearly larger than this page's usual line spacing or
     // than two font sizes, where the font size changes (headings), or where the text jumps back up (columns).
     const gaps = ls

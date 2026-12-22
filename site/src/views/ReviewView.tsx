@@ -10,6 +10,7 @@ import { colLetter, csvLine, type Item } from '../lib/model';
 import { bucketOf, groupRepeats } from '../lib/review';
 import { BOOK_CAP } from '../lib/book';
 import { ownCounts } from '../lib/owntables';
+import { isClipped } from '../lib/pdftext';
 import { Conflicts } from './Conflicts';
 import { Evidence } from './Evidence';
 import { Paper, type PaperTools } from './Paper';
@@ -385,6 +386,16 @@ export function ReviewView(p: WithModel) {
         </button>
       </div>
       <ReportSummary model={model} sum={sum} select={(id) => select(id)} />
+      {isClipped(model.check.report) && (
+        <section className="ws-card ws-clipped">
+          <p>
+            {t(
+              'The ends of this PDF’s lines were cut off when the page was printed (marked ⟨…⟩): that text is not in the file, and numbers cut there are not checked. Download the original file, or save the page’s text, and check that instead.',
+              '这份 PDF 的行尾在打印网页时被截掉了（文中标 ⟨…⟩ 处），这部分文字不在文件里，被截断的数字不核对。建议下载原文件或另存网页正文再核对。',
+            )}
+          </p>
+        </section>
+      )}
       <Conflicts model={model} select={(id) => select(id)} />
       {model.check.subtotals?.length ? <Subtotals checks={model.check.subtotals} /> : null}
       <div className="summary" aria-label={t('Check counts', '核验项统计')}>

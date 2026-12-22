@@ -42,7 +42,9 @@ OWN_NOTE = (
 BOOK_SYSTEM = (
     'You work out how numbers in a report are calculated from the tables of a workbook. You get the report text with '
     'every figure hidden: \u27e6c12\u27e7 is the number with id c12, \u27e6f3\u27e7 is a figure with id f3 that a number '
-    'may be converted with, \u27e6#\u27e7 is any other figure. You also get the tables: their columns, which columns hold '
+    'may be converted with, \u27e6#\u27e7 is any other figure; \u27e8\u2026\u27e9 marks where a printed page cut a line '
+    'off and its text is lost, so parts and totals that run across it are not all there. You also get the tables: '
+    'their columns, which columns hold '
     'numbers, and values that occur in the text columns (other_values: there are more than those listed). You do not need '
     'the figures: say which calculation gives each number, and the program computes it and compares the result.\n'
     'For each id in numbers return, in this order: reading, what the number measures, in one short sentence in the '

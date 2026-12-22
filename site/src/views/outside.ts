@@ -6,8 +6,10 @@ import type { Block, Doc } from '../lib/docwrite';
 
 type ItemLike = { verdict: string; finding: { reason_code?: string | null } };
 
-/** The program (a comparison with last year) or the model said the number needs data from outside the report. */
-export const needsOutside = (i: ItemLike) => i.verdict === 'unresolved' && i.finding.reason_code === 'book_external';
+/** The program (a comparison with last year) or the model said the number needs data from outside the report; or a
+ *  figure per head the report gives only the year-end population for, when its definition takes the year's average. */
+export const needsOutside = (i: ItemLike) =>
+  i.verdict === 'unresolved' && (i.finding.reason_code === 'book_external' || i.finding.reason_code === 'book_per_capita');
 
 /** How a number is shown: match, mismatch, unresolved, or outside. */
 export const shownOf = (i: ItemLike) => (needsOutside(i) ? 'outside' : i.verdict);

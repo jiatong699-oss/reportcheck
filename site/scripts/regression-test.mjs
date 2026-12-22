@@ -433,6 +433,13 @@ const items13 = [
 ];
 same('r13: how each number is shown', items13.map(shownOf), ['match', 'outside', 'unresolved', 'outside', 'mismatch']);
 same('r13: counted apart', shownCounts(items13), { match: 1, mismatch: 1, unresolved: 1, outside: 2 });
+// r17: a figure per head whose report gives the population only at the year's end needs the average from outside; a
+// reading that does not come out through a ratio (口径可能不同) stays to be confirmed.
+same(
+  'r17: per head with the year-end population only needs outside data',
+  [item13('9.8 万元', 'unresolved', 'book_per_capita'), item13('3.2 万吨', 'unresolved', 'book_own_unclear')].map(shownOf),
+  ['outside', 'unresolved'],
+);
 // r14: a bulletin checked against its own tables, the page narrowed to its key numbers: the first box said 10 numbers
 // checked while the others counted all 40. Every box counts the same numbers.
 const key14 = items13.slice(0, 2);

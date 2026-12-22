@@ -155,7 +155,7 @@ export function ownCounts(check: { report: string; result: { claims: ClaimLike[]
   const base = check.result.claims.filter((c) => !quiet.has(c.claim_id) && !c.parse_reason).map((c) => byId.get(c.claim_id));
   const n = (test: (f: FindingOf) => boolean) => base.filter((f) => f && test(f)).length;
   const lastYear = n((f) => f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year');
-  const outside = n((f) => f.reason_code === 'book_external') - lastYear;
+  const outside = n((f) => f.reason_code === 'book_external' || f.reason_code === 'book_per_capita') - lastYear;
   const waiting = n((f) => f.reason_code === 'book_pending');
   const quota = n((f) => f.reason_code === 'book_quota');
   return { total: base.length, lastYear, outside, waiting, quota, checked: base.length - lastYear - waiting - quota };

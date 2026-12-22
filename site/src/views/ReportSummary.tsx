@@ -55,7 +55,7 @@ export function ReportSummary({
   const running = agent.progress?.checkId === model.check.id ? agent.progress : null;
   const all = sum.key.map((k) => ({ ...k, item: model.items.find((i) => i.id === k.id) })).filter((k) => k.item);
   // A report checked against itself: a key number that needs outside data gets no card; they are named in one line.
-  const outsideKeys = model.check.own ? all.filter((k) => k.item!.finding.reason_code === 'book_external') : [];
+  const outsideKeys = model.check.own ? all.filter((k) => needsOutside(k.item!)) : [];
   const keys = all.filter((k) => !outsideKeys.includes(k));
   const status = (i: Item) => {
     if (i.verdict !== 'unresolved') return <span className={'tag ' + i.verdict}>{labelOf(t, i.verdict)}</span>;

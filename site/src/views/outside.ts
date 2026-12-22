@@ -35,6 +35,13 @@ export function stripCounts(items: ItemLike[], visible: ItemLike[], book: boolea
   return { ...shownCounts(counted), all: counted.length };
 }
 
+/** The numbers the list shows under a count box: the numbers that box counts. All of them under the first box is the
+ *  numbers shown (the key numbers first when the page is narrowed to them). */
+export function listedOf<T extends ItemLike>(items: T[], visible: T[], book: boolean, filter: string): T[] {
+  if (filter === 'all') return visible;
+  return (book ? items : visible).filter((i) => shownOf(i) === filter);
+}
+
 /** The export of a check (lib/exports.ts checkDoc) with the numbers that need outside data shown as on the page: their
  *  verdict cell says 需外部数据, and the count line counts them apart from 待确认. The rows of the export's table follow
  *  model.items, one row each. */

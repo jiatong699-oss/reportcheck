@@ -16,7 +16,7 @@ import { Paper, type PaperTools } from './Paper';
 import { ReportSummary } from './ReportSummary';
 import { Subtotals } from '../BookViews';
 import { labelOf, type WithModel } from './shared';
-import { needsOutside, outsideApart, shownOf, stripCounts } from './outside';
+import { listedOf, needsOutside, outsideApart, shownOf, stripCounts } from './outside';
 
 export function ReviewView(p: WithModel) {
   const t = useT();
@@ -50,7 +50,7 @@ export function ReviewView(p: WithModel) {
   // A workbook check counts every number it checked, as its list does; the key numbers are only shown first. Numbers
   // that need outside data are counted apart from 待确认.
   const counts = stripCounts(items, visible, !!model.check.book);
-  const shown = visible.filter((i) => route.filter === 'all' || shownOf(i) === route.filter);
+  const shown = listedOf(items, visible, !!model.check.book, route.filter);
   const rail = route.rail ?? 'evidence';
   const setRail = (r: Rail) => p.replace({ rail: r });
   const [pop, setPop] = useState<string | null>(null);
@@ -405,7 +405,11 @@ export function ReviewView(p: WithModel) {
             key={k}
             className={`metric m-${k}`}
             aria-pressed={route.filter === k}
-            onClick={() => p.replace({ filter: k as Filter, list: k === 'all' ? route.list : true })}
+            onClick={() => {
+              // A workbook check's boxes count every number it checked: the list under a box shows them all too.
+              if (model.check.book) setEverything(true);
+              p.replace({ filter: k as Filter, list: k === 'all' ? route.list : true });
+            }}
           >
             <strong>{n}</strong>
             <span>{label}</span>

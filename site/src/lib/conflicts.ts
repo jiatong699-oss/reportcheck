@@ -24,7 +24,8 @@ export function source(f: Finding): string | null {
           sorted(t.filters.map((x) => ('values' in x ? [x.column, [...x.values].sort()] : x))),
         ]),
       );
-    return JSON.stringify(['book', side(), side(f.book.divide_by ?? [])]);
+    // An amount and a change over the same terms, or one converted and one not, are different figures.
+    return JSON.stringify(['book', side(), side(f.book.divide_by ?? []), f.book.kind ?? 'amount', f.book.convert ?? null]);
   }
   const r = f.resolution;
   if (!r?.operation || !r.metric) return null;
@@ -67,6 +68,8 @@ export function conflicts(claims: Claim[], findings: Finding[]): Conflict[] {
     groups.set(key, [...(groups.get(key) ?? []), { place: { id: c.claim_id, literal: c.literal, verdict: f.verdict }, at }]);
   }
   return [...groups.values()]
+    // Numbers that each agree with the data do not contradict one another, whatever they were traced to.
+    .filter((g) => g.some((x) => x.place.verdict !== 'match'))
     .filter((g) => g.some((a, i) => g.slice(i + 1).some((b) => !compatible(a.at, b.at))))
     .map((g) => ({ places: g.map((x) => x.place) }));
 }

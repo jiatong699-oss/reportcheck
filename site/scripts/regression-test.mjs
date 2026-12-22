@@ -11,7 +11,7 @@ import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText }
 import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { sheetTables } from '../src/startdata.ts';
-import { outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
+import { listedOf, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -438,6 +438,9 @@ same('r13: counted apart', shownCounts(items13), { match: 1, mismatch: 1, unreso
 const key14 = items13.slice(0, 2);
 same('r14: a workbook check counts every number in every box', stripCounts(items13, key14, true), { match: 1, mismatch: 1, unresolved: 1, outside: 2, all: 5 });
 same('r14: another check counts the numbers shown', stripCounts(items13, key14, false), { match: 1, mismatch: 0, unresolved: 0, outside: 1, all: 2 });
+// r15: then the 待确认 box counted 1 while the list under it, taken from the key numbers alone, said none matched.
+same('r15: the list under a box holds the numbers it counts', listedOf(items13, key14, true, 'unresolved').map((i) => i.reported), ['3.2 万吨']);
+same('r15: and the key numbers first under the first box', listedOf(items13, key14, true, 'all').length, 2);
 // lib/exports.ts imports without file extensions, as the bundler allows: loaded through the same resolve hook as the
 // SciTab scripts.
 register('./scitab/resolve.mjs', import.meta.url);

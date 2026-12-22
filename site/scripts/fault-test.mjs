@@ -280,9 +280,9 @@ for (const kind of ['network', 'overloaded', 'rate_limited', 'hang', 'invalid_js
 // ---- the same figure written differently
 const exact = (n, d = 1) => ({ numerator: String(n), denominator: String(d) });
 const claim = (id, literal, extra = {}) => ({ claim_id: id, literal, ...extra });
-const value = (id, n, q, resolution, d = 1) => ({
+const value = (id, n, q, resolution, d = 1, verdict = 'match') => ({
   claim_id: id,
-  verdict: 'match',
+  verdict,
   resolution,
   reported: { exact: exact(n, d) },
   precision: { effective_quantum: exact(...[q].flat()) },
@@ -303,7 +303,7 @@ check(
   '120 and 125 for the same cell conflict',
   pairs(
     [claim('a', '120'), claim('b', '125')],
-    [value('a', 120, 1, north), value('b', 125, 1, { ...north, filters: [...north.filters].reverse() })],
+    [value('a', 120, 1, north), value('b', 125, 1, { ...north, filters: [...north.filters].reverse() }, 1, 'mismatch')],
   ) === '120/125',
 );
 check(
@@ -323,13 +323,27 @@ check(
     [claim('a', '6%', { direction: 'decrease' }), claim('b', '6%', { direction: 'increase' })],
     [
       value('a', 6, [1, 100], { operation: 'pct_change', metric: 'm' }, 100),
-      value('b', 6, [1, 100], { operation: 'pct_change', metric: 'm' }, 100),
+      value('b', 6, [1, 100], { operation: 'pct_change', metric: 'm' }, 100, 'mismatch'),
     ],
   ) === '6%/6%',
 );
 check(
   '"about 130" does not contradict 120',
   pairs([claim('a', '120'), claim('b', '130', { approximation: 'approx' })], [value('a', 120, 1, north), value('b', 130, 1, north)]) === '',
+);
+// Three counts of one sentence (made-up), each agreeing with the data: not the report saying one thing two ways.
+check(
+  'numbers that each agree with the data do not conflict',
+  pairs([claim('a', '6'), claim('b', '6'), claim('c', '58')], [value('a', 6, 1, north), value('b', 6, 1, north), value('c', 58, 1, north)]) === '',
+);
+const book = (id, n, kind, verdict = 'mismatch') => ({
+  ...value(id, n, 1, null, 1, verdict),
+  book: { kind, add: [{ sign: 'plus', table: 'T', function: 'sum', column: 'x', filters: [] }], divide_by: [] },
+});
+check(
+  'an amount and a change over the same terms are different figures',
+  pairs([claim('a', '120'), claim('b', '12')], [book('a', 120, 'amount'), book('b', 12, 'change')]) === '' &&
+    pairs([claim('a', '120'), claim('b', '125')], [book('a', 120, 'amount', 'match'), book('b', 125, 'amount')]) === '120/125',
 );
 check(
   'numbers without a source are left out',

@@ -1,0 +1,56 @@
+// A number that needs data the report does not give (last year's value, a figure the report publishes for the first
+// time), shown apart from the numbers that could not be settled. Display only: its verdict stays unresolved, as the
+// engine, the evaluations and the command line have it; the page and its exports show it in grey as 需外部数据 and
+// count it on its own. Plain module: site/scripts/regression-test.mjs imports it.
+import type { Block, Doc } from '../lib/docwrite';
+
+type ItemLike = { verdict: string; finding: { reason_code?: string | null } };
+
+/** The program (a comparison with last year) or the model said the number needs data from outside the report. */
+export const needsOutside = (i: ItemLike) => i.verdict === 'unresolved' && i.finding.reason_code === 'book_external';
+
+/** How a number is shown: match, mismatch, unresolved, or outside. */
+export const shownOf = (i: ItemLike) => (needsOutside(i) ? 'outside' : i.verdict);
+
+/** The words of each way a number is shown. */
+export const SHOWN: Record<string, [string, string]> = {
+  match: ['Match', '一致'],
+  mismatch: ['Mismatch', '不一致'],
+  unresolved: ['Needs review', '待确认'],
+  outside: ['Needs outside data', '需外部数据'],
+};
+
+/** Counts by how the numbers are shown. */
+export function shownCounts(items: ItemLike[]) {
+  const out: Record<string, number> = { match: 0, mismatch: 0, unresolved: 0, outside: 0 };
+  for (const i of items) out[shownOf(i)]++;
+  return out;
+}
+
+/** The export of a check (lib/exports.ts checkDoc) with the numbers that need outside data shown as on the page: their
+ *  verdict cell says 需外部数据, and the count line counts them apart from 待确认. The rows of the export's table follow
+ *  model.items, one row each. */
+export function outsideApart(doc: Doc, items: ItemLike[], lang: 'en' | 'zh'): Doc {
+  const word = (k: string) => SHOWN[k][lang === 'zh' ? 1 : 0];
+  const heading = doc.blocks.findIndex((b) => 'heading' in b && (b.heading === '核验结果' || b.heading === 'Numbers checked'));
+  if (heading < 0) return doc;
+  const blocks: Block[] = doc.blocks.map((b, k) => {
+    if (k === heading + 1 && 'text' in b) {
+      const c = shownCounts(items);
+      const outside = c.outside ? (lang === 'zh' ? `，需外部数据 ${c.outside}` : `, ${c.outside} need outside data`) : '';
+      return {
+        text:
+          lang === 'zh'
+            ? `共 ${items.length} 个数字：不一致 ${c.mismatch}，待确认 ${c.unresolved}${outside}，一致 ${c.match}。`
+            : `${items.length} numbers: ${c.mismatch} mismatch, ${c.unresolved} need review${outside}, ${c.match} match.`,
+      };
+    }
+    if (k === heading + 2 && 'table' in b) {
+      const at = b.table[0].indexOf(lang === 'zh' ? '结论' : 'Verdict');
+      if (at < 0) return b;
+      return { table: b.table.map((row, n) => (n > 0 && items[n - 1] && needsOutside(items[n - 1]) ? row.map((x, j) => (j === at ? word('outside') : x)) : row)) };
+    }
+    return b;
+  });
+  return { ...doc, blocks };
+}

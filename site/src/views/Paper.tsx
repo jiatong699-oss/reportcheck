@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, useEffect } from 'react';
 import { useT } from '../i18n';
 import { type Item, type Model } from '../lib/model';
 import { labelOf } from './shared';
+import { shownOf } from './outside';
 
 export type PaperTools = {
   pop: string | null;
@@ -84,12 +85,12 @@ export function Paper({
       out.push(
         <span key={i.id} className="lit-wrap">
           <button
-            className={`literal ${i.verdict}${current === i.id ? ' selected' : ''}`}
+            className={`literal ${shownOf(i)}${current === i.id ? ' selected' : ''}`}
             data-claim={i.id}
             aria-pressed={current === i.id}
             aria-label={t(
-              `View evidence for ${i.reported}: ${labelOf(t, i.verdict)}`,
-              `查看 ${i.reported} 的证据：${labelOf(t, i.verdict)}`,
+              `View evidence for ${i.reported}: ${labelOf(t, shownOf(i))}`,
+              `查看 ${i.reported} 的证据：${labelOf(t, shownOf(i))}`,
             )}
             aria-haspopup={tools ? 'menu' : undefined}
             aria-expanded={tools ? tools.pop === i.id : undefined}

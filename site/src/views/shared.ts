@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { type Materials } from '../lib/materials';
 import { type Model } from '../lib/model';
 import { type Check } from '../types';
+import { SHOWN } from './outside';
 
 export type Props = {
   route: Route;
@@ -26,8 +27,9 @@ export type Props = {
 
 export type WithModel = Props & { model: Model; openCell: (row: number, col: number, el: HTMLElement) => void };
 
+/** The tag of a number as the page shows it (views/outside.ts shownOf): match, mismatch, unresolved or outside. */
 export function labelOf(t: ReturnType<typeof useT>, v: string) {
-  return v === 'match' ? t('Match', '一致') : v === 'mismatch' ? t('Mismatch', '不一致') : t('Needs review', '待确认');
+  return t(...(SHOWN[v] ?? SHOWN.unresolved));
 }
 
 export function download(name: string, text: string, type: string) {

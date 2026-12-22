@@ -9,7 +9,7 @@ import { AgentContext, useAgentRunner } from './agent';
 import { AskProvider } from './ask';
 
 export type View = 'home' | 'review' | 'detail' | 'source' | 'start' | 'plan' | 'results';
-export type Filter = 'all' | 'match' | 'mismatch' | 'unresolved';
+export type Filter = 'all' | 'match' | 'mismatch' | 'unresolved' | 'outside';
 export type Route = {
   view: View;
   check: string;

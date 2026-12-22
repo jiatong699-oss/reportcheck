@@ -2,6 +2,7 @@
 // script and CI run it with the other checks. tests/test_regressions.py holds the cases in the engine. Made-up data.
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
 import fs from 'node:fs';
+import { register } from 'node:module';
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
 import { averageNote, bookFormula, bookReason, gapText, rangeNote, subtotalText } from '../src/lib/booktext.ts';
 import { inWritten } from '../src/lib/num.ts';
@@ -10,6 +11,7 @@ import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText }
 import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { sheetTables } from '../src/startdata.ts';
+import { outsideApart, shownCounts, shownOf } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -408,6 +410,44 @@ same(
   fromCsv12.map((t) => [t.headers, t.rows]),
 );
 same('r12: no data, no tables', sheetTables({ csvName: '', csvText: '', csvSource: undefined }), []);
+
+// Numbers that need data from outside the report (made-up): shown and counted apart from 待确认, in grey, on the page
+// and in its exports. Their verdict stays unresolved.
+const item13 = (reported, verdict, reason_code) => ({
+  reported,
+  verdict,
+  finding: { reason_code, book: null },
+  claim: { sentence: `全年数值 ${reported}。` },
+  headline: reason_code,
+  detail: undefined,
+  computed: undefined,
+  formulaText: undefined,
+  cellRefs: [],
+});
+const items13 = [
+  item13('120 亿元', 'match', 'consistent'),
+  item13('5.0%', 'unresolved', 'book_external'),
+  item13('3.2 万吨', 'unresolved', 'book_own_unclear'),
+  item13('88 亿美元', 'unresolved', 'book_external'),
+  item13('40 亿元', 'mismatch', 'value_differs'),
+];
+same('r13: how each number is shown', items13.map(shownOf), ['match', 'outside', 'unresolved', 'outside', 'mismatch']);
+same('r13: counted apart', shownCounts(items13), { match: 1, mismatch: 1, unresolved: 1, outside: 2 });
+// lib/exports.ts imports without file extensions, as the bundler allows: loaded through the same resolve hook as the
+// SciTab scripts.
+register('./scitab/resolve.mjs', import.meta.url);
+const { checkDoc } = await import('../src/lib/exports.ts');
+const model13 = { check: { reportName: '公报.pdf', csvName: '', title: '编造的公报' }, items: items13 };
+const doc13 = outsideApart(checkDoc(model13, null, 'zh'), items13, 'zh');
+const at13 = doc13.blocks.findIndex((b) => b.heading === '核验结果');
+same(
+  'r13: the export counts them apart and says 需外部数据 in the verdict column',
+  [doc13.blocks[at13 + 1].text, doc13.blocks[at13 + 2].table.slice(1).map((r) => r[2])],
+  ['共 5 个数字：不一致 1，待确认 1，需外部数据 2，一致 1。', ['一致', '需外部数据', '待确认', '需外部数据', '不一致']],
+);
+const en13 = outsideApart(checkDoc(model13, null, 'en'), items13, 'en');
+same('r13: in English too', en13.blocks[en13.blocks.findIndex((b) => b.heading === 'Numbers checked') + 1].text, '5 numbers: 1 mismatch, 1 need review, 2 need outside data, 1 match.');
+same('r13: the verdicts themselves are unchanged', items13.map((i) => i.verdict), ['match', 'unresolved', 'unresolved', 'unresolved', 'mismatch']);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

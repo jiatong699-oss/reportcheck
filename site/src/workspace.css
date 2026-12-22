@@ -29,6 +29,10 @@ html[data-theme='paper'] {
   background: var(--warn-bg);
   color: var(--warn);
 }
+.tag.outside {
+  background: #f1f1f3;
+  color: #55555c;
+}
 .top {
   border-bottom-color: var(--line);
 }
@@ -547,6 +551,9 @@ html[data-theme='paper'] {
 }
 .hm-status i.unresolved {
   background: #b07a22;
+}
+.hm-status i.outside {
+  background: #9a9aa2;
 }
 .hm-status i.match {
   background: #4e9a6d;

@@ -9,6 +9,7 @@ import { bucketOf } from '../lib/review';
 import { Provenance } from './Provenance';
 import { SourceRows } from './SourceTable';
 import { download, labelOf, type Props, type WithModel } from './shared';
+import { shownOf } from './outside';
 
 export function Evidence(p: WithModel & { item: Item; onAsk?: () => void }) {
   const t = useT();
@@ -18,7 +19,7 @@ export function Evidence(p: WithModel & { item: Item; onAsk?: () => void }) {
     return (
       <div className="ev-body">
         <div className="ev-tags">
-          <span className={`tag ${item.verdict}`}>{labelOf(t, item.verdict)}</span>
+          <span className={`tag ${shownOf(item)}`}>{labelOf(t, shownOf(item))}</span>
         </div>
         <h2 className="ev-title">{item.short}</h2>
         <p className="ev-sentence">{item.claim.sentence}</p>
@@ -46,7 +47,7 @@ export function Evidence(p: WithModel & { item: Item; onAsk?: () => void }) {
   return (
     <div className="ev-body">
       <div className="ev-tags">
-        <span className={`tag ${item.verdict}`}>{labelOf(t, item.verdict)}</span>
+        <span className={`tag ${shownOf(item)}`}>{labelOf(t, shownOf(item))}</span>
       </div>
       <h2 className="ev-title">{item.short}</h2>
       <p className="ev-sentence" lang="en">
@@ -100,7 +101,7 @@ export function Compare({ item }: { item: Item }) {
       </div>
       <div>
         <span>{t('Calculated value', '按数据计算')}</span>
-        <b className={`calc-${item.verdict}`}>{item.computed ?? t('Needs review', '待确认')}</b>
+        <b className={`calc-${shownOf(item)}`}>{item.computed ?? labelOf(t, shownOf(item))}</b>
         {item.computedNote && <span>{item.computedNote}</span>}
       </div>
     </div>

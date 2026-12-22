@@ -293,6 +293,11 @@ h3 {
   background: #fff5e5;
   border-bottom-color: #c3aa7e;
 }
+.literal.outside {
+  color: #55555c;
+  background: #f1f1f3;
+  border-bottom-color: #c4c4ca;
+}
 .literal.selected {
   outline: 2px solid #7ba7cf;
   outline-offset: 2px;
@@ -328,6 +333,10 @@ h3 {
 .tag.unresolved {
   background: #fff5e5;
   color: #86581b;
+}
+.tag.outside {
+  background: #f1f1f3;
+  color: #55555c;
 }
 .ev-title {
   font-size: 16px;

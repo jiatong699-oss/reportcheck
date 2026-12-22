@@ -6,6 +6,7 @@ import { claudeError } from '../lib/claude';
 import { type Item, type Model } from '../lib/model';
 import { type Summary } from '../types';
 import { labelOf } from './shared';
+import { needsOutside } from './outside';
 
 /** What the report is about and the numbers that matter, each with where it stands against the data. */
 export function ReportSummary({
@@ -61,6 +62,7 @@ export function ReportSummary({
     if (running?.queue.includes(i.id) || (!eps[i.id] && recheckable(i) && running))
       return <span className="tag">{t('Checking…', '核对中…')}</span>;
     // The same word as the count above the list; why it has no verdict is the line under the number.
+    if (needsOutside(i)) return <span className="tag outside">{labelOf(t, 'outside')}</span>;
     return <span className="tag unresolved">{labelOf(t, 'unresolved')}</span>;
   };
   return (

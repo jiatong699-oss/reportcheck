@@ -4,6 +4,7 @@ import { unitLabel } from '../lib/model';
 import { Compare } from './Evidence';
 import { SourceRows } from './SourceTable';
 import { labelOf, type WithModel } from './shared';
+import { shownOf } from './outside';
 
 export function DetailView(p: WithModel) {
   const t = useT();
@@ -34,7 +35,7 @@ export function DetailView(p: WithModel) {
       </div>
       <div className="detail-grid">
         <section className="panel detail-card">
-          <span className={`tag ${item.verdict}`}>{labelOf(t, item.verdict)}</span>
+          <span className={`tag ${shownOf(item)}`}>{labelOf(t, shownOf(item))}</span>
           <h2>{t('Original sentence', '报告原句')}</h2>
           <p className="detail-quote" lang="en">
             {item.claim.sentence}

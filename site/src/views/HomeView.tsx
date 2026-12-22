@@ -7,6 +7,7 @@ import { readDropped } from '../lib/materials';
 import { buildModel, type Model } from '../lib/model';
 import { sampleCheck, SAMPLES } from '../lib/store';
 import { type Props } from './shared';
+import { shownCounts } from './outside';
 
 export function HomeView(p: Props) {
   const t = useT();
@@ -55,10 +56,13 @@ export function HomeView(p: Props) {
     }
   };
   const status = (m: Model) => {
-    const mm = count(m, 'mismatch');
-    const ur = count(m, 'unresolved');
-    const tone = mm ? 'mismatch' : ur ? 'unresolved' : 'match';
-    const parts = [mm ? t(`${mm} mismatch`, `${mm} 不一致`) : '', ur ? t(`${ur} need review`, `${ur} 待确认`) : ''].filter(Boolean);
+    const { mismatch: mm, unresolved: ur, outside } = shownCounts(m.items);
+    const tone = mm ? 'mismatch' : ur ? 'unresolved' : outside ? 'outside' : 'match';
+    const parts = [
+      mm ? t(`${mm} mismatch`, `${mm} 不一致`) : '',
+      ur ? t(`${ur} need review`, `${ur} 待确认`) : '',
+      outside ? t(`${outside} need outside data`, `${outside} 需外部数据`) : '',
+    ].filter(Boolean);
     return (
       <span className="hm-status">
         <i className={tone} aria-hidden="true" />

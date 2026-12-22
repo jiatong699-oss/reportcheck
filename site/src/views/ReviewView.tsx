@@ -16,6 +16,7 @@ import { Paper, type PaperTools } from './Paper';
 import { ReportSummary } from './ReportSummary';
 import { Subtotals } from '../BookViews';
 import { labelOf, type WithModel } from './shared';
+import { needsOutside, outsideApart, shownCounts, shownOf } from './outside';
 
 export function ReviewView(p: WithModel) {
   const t = useT();
@@ -46,10 +47,10 @@ export function ReviewView(p: WithModel) {
   const narrows = !!summ && picked.length < items.length;
   const focused = narrows && !everything;
   const visible = focused ? picked : items;
-  const counts = { match: 0, mismatch: 0, unresolved: 0 } as Record<string, number>;
-  // A workbook check counts every number it checked, as its list does; the key numbers are only shown first.
-  (model.check.book ? items : visible).forEach((i) => counts[i.verdict]++);
-  const shown = visible.filter((i) => route.filter === 'all' || i.verdict === route.filter);
+  // A workbook check counts every number it checked, as its list does; the key numbers are only shown first. Numbers
+  // that need outside data are counted apart from 待确认.
+  const counts = shownCounts(model.check.book ? items : visible);
+  const shown = visible.filter((i) => route.filter === 'all' || shownOf(i) === route.filter);
   const rail = route.rail ?? 'evidence';
   const setRail = (r: Rail) => p.replace({ rail: r });
   const [pop, setPop] = useState<string | null>(null);
@@ -98,7 +99,8 @@ export function ReviewView(p: WithModel) {
       });
   };
   const nextAttention = () => {
-    const att = visible.filter((i) => i.verdict !== 'match');
+    // A number that needs outside data cannot be settled from these files: not one to review.
+    const att = visible.filter((i) => i.verdict !== 'match' && !needsOutside(i));
     if (!att.length) return;
     const k = att.findIndex((i) => i.id === cur?.id);
     const n = att[(k + 1) % att.length];
@@ -360,8 +362,8 @@ export function ReviewView(p: WithModel) {
           </p>
         </div>
         <div className="ws-title-actions">
-          <ExportMenu doc={() => checkDoc(model, sum && typeof sum === 'object' ? sum : null, lang)} />
-          <button className="ws-btn primary" onClick={nextAttention} disabled={!visible.some((i) => i.verdict !== 'match')}>
+          <ExportMenu doc={() => outsideApart(checkDoc(model, sum && typeof sum === 'object' ? sum : null, lang), model.items, lang)} />
+          <button className="ws-btn primary" onClick={nextAttention} disabled={!visible.some((i) => i.verdict !== 'match' && !needsOutside(i))}>
             {t('Next to review', '下一条需关注')} →
           </button>
         </div>
@@ -395,6 +397,7 @@ export function ReviewView(p: WithModel) {
             ],
             ['mismatch', labelOf(t, 'mismatch'), counts.mismatch],
             ['unresolved', labelOf(t, 'unresolved'), counts.unresolved],
+            ...(counts.outside ? ([['outside', labelOf(t, 'outside'), counts.outside]] as const) : []),
             ['match', labelOf(t, 'match'), counts.match],
           ] as const
         ).map(([k, label, n]) => (
@@ -451,7 +454,7 @@ export function ReviewView(p: WithModel) {
           ) : (
             <>
               <div className="claim-list">
-                {groupRepeats(shown, (i) => `${i.line}|${i.reported}|${i.verdict}|${shortOf(t, i, bucketOf(i, agentEps[i.id], lang))}`).map(
+                {groupRepeats(shown, (i) => `${i.line}|${i.reported}|${shownOf(i)}|${shortOf(t, i, bucketOf(i, agentEps[i.id], lang))}`).map(
                   ({ lead: i, repeats }) => (
                     <button
                       key={i.id}
@@ -462,7 +465,7 @@ export function ReviewView(p: WithModel) {
                     >
                       <span className="claim-list-top">
                         <b>{i.reported}</b>
-                        <span className={`tag ${i.verdict}`}>{labelOf(t, i.verdict)}</span>
+                        <span className={`tag ${shownOf(i)}`}>{labelOf(t, shownOf(i))}</span>
                       </span>
                       <small lang="en">{i.claim.sentence}</small>
                       <span className="claim-list-reason">

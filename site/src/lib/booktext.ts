@@ -218,11 +218,17 @@ export function bookReason(
   if (code === 'book_external')
     return {
       short: L(lang, 'Needs outside data', '需要外部数据'),
-      headline: L(
-        lang,
-        'The report’s own numbers cannot give this one: checking it needs data from outside the report.',
-        '只用报告里的数算不出这个数，需要报告以外的数据才能核对。',
-      ),
+      headline: work?.outside
+        ? L(
+            lang,
+            'The report says this number comes from a source the workbook does not hold: checking it needs that source.',
+            '报告说这个数来自工作簿以外的来源，工作簿里没有能算出它的数据，要用那个来源核对。',
+          )
+        : L(
+            lang,
+            'The report’s own numbers cannot give this one: checking it needs data from outside the report.',
+            '只用报告里的数算不出这个数，需要报告以外的数据才能核对。',
+          ),
       detail:
         work?.missing === 'compared_with_last_year'
           ? L(lang, 'It compares with last year, and last year’s value is not in the report.', '这是和上年的比较，报告里没有上年的数。')

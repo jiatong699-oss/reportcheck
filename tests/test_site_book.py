@@ -319,7 +319,7 @@ class BookTests(TestCase):
         branches = body['output_config']['format']['schema']['properties']['numbers']['items']['anyOf']
         self.assertEqual(
             [list(b['properties']) for b in branches],
-            [['id', 'reading', 'kind', 'add', 'divide_by', 'convert'], ['id', 'reading', 'missing']],
+            [['id', 'reading', 'kind', 'add', 'divide_by', 'convert'], ['id', 'reading', 'missing', 'outside']],
         )
 
     def test_rows_and_free_text_stay_on_the_page(self):

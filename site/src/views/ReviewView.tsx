@@ -16,7 +16,7 @@ import { Paper, type PaperTools } from './Paper';
 import { ReportSummary } from './ReportSummary';
 import { Subtotals } from '../BookViews';
 import { labelOf, type WithModel } from './shared';
-import { needsOutside, outsideApart, shownCounts, shownOf } from './outside';
+import { needsOutside, outsideApart, shownOf, stripCounts } from './outside';
 
 export function ReviewView(p: WithModel) {
   const t = useT();
@@ -49,7 +49,7 @@ export function ReviewView(p: WithModel) {
   const visible = focused ? picked : items;
   // A workbook check counts every number it checked, as its list does; the key numbers are only shown first. Numbers
   // that need outside data are counted apart from 待确认.
-  const counts = shownCounts(model.check.book ? items : visible);
+  const counts = stripCounts(items, visible, !!model.check.book);
   const shown = visible.filter((i) => route.filter === 'all' || shownOf(i) === route.filter);
   const rail = route.rail ?? 'evidence';
   const setRail = (r: Rail) => p.replace({ rail: r });
@@ -392,8 +392,8 @@ export function ReviewView(p: WithModel) {
           [
             [
               'all',
-              model.check.bookIds ? t('Numbers checked', '核对的数字') : focused || model.check.book ? t('Key numbers', '重点数字') : t('Checks', '核验项'),
-              visible.length,
+              model.check.bookIds || model.check.book ? t('Numbers checked', '核对的数字') : focused ? t('Key numbers', '重点数字') : t('Checks', '核验项'),
+              counts.all,
             ],
             ['mismatch', labelOf(t, 'mismatch'), counts.mismatch],
             ['unresolved', labelOf(t, 'unresolved'), counts.unresolved],

@@ -27,6 +27,14 @@ export function shownCounts(items: ItemLike[]) {
   return out;
 }
 
+/** The count strip of a check: the first box and the boxes by verdict count the same numbers. A workbook check counts
+ *  every number it checked, as its list does (the key numbers are only shown first); another check counts the numbers
+ *  shown, the key numbers alone when the page is narrowed to them. */
+export function stripCounts(items: ItemLike[], visible: ItemLike[], book: boolean): Record<string, number> & { all: number } {
+  const counted = book ? items : visible;
+  return { ...shownCounts(counted), all: counted.length };
+}
+
 /** The export of a check (lib/exports.ts checkDoc) with the numbers that need outside data shown as on the page: their
  *  verdict cell says 需外部数据, and the count line counts them apart from 待确认. The rows of the export's table follow
  *  model.items, one row each. */

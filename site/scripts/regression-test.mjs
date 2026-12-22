@@ -11,7 +11,7 @@ import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText }
 import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { pdfPagesToText } from '../src/lib/pdftext.ts';
 import { sheetTables } from '../src/startdata.ts';
-import { outsideApart, shownCounts, shownOf } from '../src/views/outside.ts';
+import { outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -433,6 +433,11 @@ const items13 = [
 ];
 same('r13: how each number is shown', items13.map(shownOf), ['match', 'outside', 'unresolved', 'outside', 'mismatch']);
 same('r13: counted apart', shownCounts(items13), { match: 1, mismatch: 1, unresolved: 1, outside: 2 });
+// r14: a bulletin checked against its own tables, the page narrowed to its key numbers: the first box said 10 numbers
+// checked while the others counted all 40. Every box counts the same numbers.
+const key14 = items13.slice(0, 2);
+same('r14: a workbook check counts every number in every box', stripCounts(items13, key14, true), { match: 1, mismatch: 1, unresolved: 1, outside: 2, all: 5 });
+same('r14: another check counts the numbers shown', stripCounts(items13, key14, false), { match: 1, mismatch: 0, unresolved: 0, outside: 1, all: 2 });
 // lib/exports.ts imports without file extensions, as the bundler allows: loaded through the same resolve hook as the
 // SciTab scripts.
 register('./scitab/resolve.mjs', import.meta.url);

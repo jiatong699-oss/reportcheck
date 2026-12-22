@@ -78,6 +78,8 @@ export type BookWork = {
   add?: BookTerm[];
   divide_by?: BookTerm[];
   missing?: string;
+  /** The report says the number comes from a source the workbook does not hold. */
+  outside?: boolean;
   other?: BookWork & { value: Exact };
   /** A figure of the report (an exchange rate) that turns the calculated value into the reported one. */
   scale?: { factor: string; times: 'times' | 'divided' };

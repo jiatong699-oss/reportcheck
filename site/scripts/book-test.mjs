@@ -303,6 +303,13 @@ same('restated: a sheet that reads as a summary comes first', readBook([northR, 
 const titled = { name: 'T3', rows: [['Table 3 Spending by service, 2023-24 to 2024-25'], ['Official statistics'], ['£ billion'], ['', '2023-24', '2024-25'], ['4. Housing', '201.3', '210.8'], ['Total(5)', '376.9', '395.3']] };
 same('a table keeps its title and unit lines', tablesOf(titled).map((t) => t.title), [['Table 3 Spending by service, 2023-24 to 2024-25', 'Official statistics', '£ billion']]);
 
+// A number the report says comes from outside the workbook: the reason says so, not that the report lacks it.
+check(
+  'a number from outside the workbook is said to need that source',
+  bookReason('book_external', { outside: true, missing: 'x' }, 'zh')?.headline.includes('工作簿以外') &&
+    bookReason('book_external', { missing: 'x' }, 'zh')?.headline.includes('报告以外'),
+);
+
 const ok = results.every(Boolean);
 console.log(ok ? 'BOOK_TEST_OK' : 'BOOK_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

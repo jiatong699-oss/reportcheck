@@ -20,7 +20,9 @@ Round 13: a figure written with the wrong sign, read once with plus and once wit
 by its unit line.
 Round 14: a ledger of Chinese text with long English product names, read by the English rules, whose numbers with
 thousands separators came out in pieces; a count whose first reading missed a filter and whose second reading
-gave it exactly."""
+gave it exactly.
+Round 15: a figure typed into a ledger whose section names a source outside the workbook (another system, a
+person's confirmation), which no table holds: it needs outside data, not a calculation that fails."""
 
 import json
 import sys
@@ -904,3 +906,41 @@ class Round14(TestCase):
         # Two readings that agree on another number: a mismatch.
         found = self.run_book([self.reading(库存属性='可售'), self.reading(库存属性='可售')])
         self.assertEqual((found['verdict'], found['reason_code']), ('mismatch', 'value_differs'))
+
+
+class Round15(TestCase):
+    """A ledger (made-up) whose last section says its figures come from another system and a person's confirmation.
+    No table holds them, so the model's tries failed and the number was shown as 没能算出 (to be confirmed). The model
+    now says the source is outside, and the number needs outside data."""
+
+    REPORT = '三、清算（来源：订单表）\n\n清算\t743\n\n四、本地部分（来源：外部系统/业务确认）\n\n本地抽检不良\t0\t本批免抽检\n'
+    TABLE = Round14.TABLE
+
+    def run_book(self, replies):
+        start = json.loads(rcweb.book_start(self.REPORT.encode()))
+        cid = next(c['claim_id'] for c in start['claims'] if c['literal'] == '0')
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(),
+                json.dumps(start),
+                json.dumps([self.TABLE]),
+                json.dumps([cid]),
+                '[]',
+                json.dumps([{'numbers': [{**r, 'id': cid}]} for r in replies]),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return next(f for f in out['ok']['result']['findings'] if f['claim_id'] == cid)
+
+    def test_r15_a_figure_from_outside_the_workbook_needs_outside_data(self):
+        outside = {'reading': '本地抽检不良', 'missing': '来自外部系统和业务确认，表里没有本地抽检的数据', 'outside': True}
+        found = self.run_book([outside, outside])
+        self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_external'))
+        self.assertTrue(found['book']['outside'])
+
+    def test_r15_a_missing_calculation_is_still_one(self):
+        # The tables should hold it and the model found no way: no outside source named, still 没找到算法.
+        missing = {'reading': '本地抽检不良', 'missing': '表里没有抽检结果这一列'}
+        found = self.run_book([missing, missing])
+        self.assertEqual((found['verdict'], found['reason_code']), ('unresolved', 'book_missing'))
+        self.assertNotIn('outside', found['book'])

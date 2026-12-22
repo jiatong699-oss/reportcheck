@@ -19,7 +19,7 @@ import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 14;
+const BOOK_VERSION = 15;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */

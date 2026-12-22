@@ -337,6 +337,8 @@ class Table:
         self.own = bool(raw.get('own'))
         # The lines above the table's column names: its title and unit ("£ million", "per cent").
         self.title = [str(x)[:120] for x in raw.get('title') or []][:4]
+        # Cells written as 35.2 in a table that says it is in per cent are 35.2%.
+        self.percent = any(_PERCENT_TITLE.search(line) for line in self.title)
 
     def numbers(self, column):
         """(row index, value) of every cell of a number column that holds a number."""
@@ -420,6 +422,12 @@ MAX_FACTOR = 1000  # a rate or unit factor; larger decimal figures are amounts, 
 # (3), (4)", "Defence [note 2]"). The report names the item without them.
 _LABEL_NUMBER = re.compile(r'^\s*\d{1,3}[.)]\s+')
 _LABEL_NOTE = re.compile(r'(?:\s*(?:\(\d{1,2}\)|\[\s*(?:note|notes|注)\s*\d{1,3}\s*\]|[*†‡]+)\s*,?)+\s*$', re.I)
+
+
+# A table whose title or unit line says its cells are percentages ("per cent", "as a per cent of GDP", "百分比").
+_PERCENT_TITLE = re.compile(
+    r'^\s*(?:per ?cent|percent(?:age)?s?|%|％|百分比)\s*$|\b(?:per ?cent|percentage) of\b|百分比|占.{1,12}比重', re.I
+)
 
 
 def label_core(value):
@@ -520,6 +528,8 @@ def take(tables, term):
                 raise CheckError('cells_without_a_number:' + term['column'])
             percent = any(c.endswith(('%', '％')) for c in cells)
             value = {'sum': sum, 'max': max, 'min': min}[term['function']](numbers)
+            if table.percent and not percent:
+                value, percent = Fraction(value) / 100, True
     done = {k: term[k] for k in ('sign', 'table', 'function', 'column', 'filters')}
     return {**done, 'rows': rows, 'value': exact(guard(Fraction(value)))}, Fraction(value), percent
 
@@ -584,6 +594,12 @@ class BookEnv:
         claim = self.claims[number['id']]
         if not 1 <= len(number['add']) <= MAX_TERMS or len(number['divide_by']) > MAX_TERMS:
             raise CheckError('one_to_four_terms')
+        # Minus is for taking one amount away from another. A reading made only of minus terms turns a figure negative
+        # to agree with a report that writes it so; it is the same calculation with plus, and a sign the report has the
+        # other way round is said as such (符号不同), not hidden. Two readings of one figure, once with plus and once
+        # with minus only, are then one reading.
+        if number['kind'] == 'amount' and number['add'] and all(t['sign'] == 'minus' for t in number['add']):
+            number = {**number, 'add': [{**t, 'sign': 'plus'} for t in number['add']]}
         terms, totals, percent = {}, {}, False
         for part in ('add', 'divide_by'):
             terms[part] = []

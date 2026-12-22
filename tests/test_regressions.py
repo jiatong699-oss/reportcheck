@@ -15,7 +15,9 @@ Round 8: a written 0.00 that stopped a review; equal numbers of different items;
 Round 9 (site only, site/scripts/regression-test.mjs): numbers the free daily allowance did not reach.
 Round 10: a figure per head divided by the population at the end of the year; ratio readings of an official report.
 Round 12 (after the workbook holdout): published tables whose row labels carry numbering and footnote marks, and
-whose unit is written above the column names."""
+whose unit is written above the column names.
+Round 13: a figure written with the wrong sign, read once with plus and once with minus alone; a table in per cent
+by its unit line."""
 
 import json
 import sys
@@ -87,11 +89,14 @@ class Regressions(TestCase):
     def test_r3_negative_columns_are_not_taken_away_again(self):
         fees = [term('Ledger', 'Storage'), term('Ledger', 'Rent')]
         doubled = [{**t, 'sign': 'minus'} for t in fees]
-        # The reading the model gave: minus storage minus rent. It is sent back, never judged.
-        retry = self.check('Expenses were -36.40.\n', '-36.40', [(doubled, None)])
-        self.assertIn('subtracts_a_negative_amount', retry['request'])
-        f = self.check('Expenses were -36.40.\n', '-36.40', [(doubled, None), (fees, None)])
+        # The reading the model gave: minus storage minus rent. Minus terms alone are the same calculation with plus
+        # (BOOK_VERSION 13): -36.40, never +36.40.
+        f = self.check('Expenses were -36.40.\n', '-36.40', [(doubled, None)])
         self.assertEqual((f['verdict'], f['reason_code']), ('match', 'consistent'))
+        # Taking a negative column away from another amount is still sent back, never judged.
+        net = [term('Ledger', 'Amount', Kind='order'), {**term('Ledger', 'Storage'), 'sign': 'minus'}]
+        retry = self.check('Net was 3633.60.\n', '3633.60', [(net, None)])
+        self.assertIn('subtracts_a_negative_amount', retry['request'])
         f = self.check('Refunds this month (negative) -17.50.\n', '-17.50', [([term('Ledger', 'Amount', Kind='refund')], None)])
         self.assertEqual((f['verdict'], f['reason_code']), ('match', 'consistent'))
 
@@ -756,3 +761,65 @@ class Round12(TestCase):
         )
         found = {f['claim_id']: f['verdict'] for f in out['ok']['result']['findings']}
         self.assertEqual([found[n['id']] for n in numbers], ['match', 'match'])
+
+
+class Round13(TestCase):
+    """A summary of published tables (made-up). One figure is written with the wrong sign: the model read it once with
+    plus and once with minus alone, two different values, so it was called uncertain instead of 符号不同. A share of
+    GDP comes from a table whose unit line says per cent, whose cells have no % sign, so the reading was refused."""
+
+    TABLE = {
+        'name': 'Table_2',
+        'title': ['Table 2 Spending by service', '£ billion'],
+        'headers': ['#1', '2023-24'],
+        'rows': [['1. Defence(1)', '46.7'], ['2. Housing', '33.9'], ['Total spending(2)', '80.6']],
+    }
+    SHARE = {
+        'name': 'Table_2b',
+        'title': ['Table 2b Spending as a per cent of GDP', 'per cent'],
+        'headers': ['#1', '2023-24'],
+        'rows': [['1. Defence(1)', '1.9'], ['Total spending(2)', '3.4']],
+    }
+    REPORT = '\t2023-24\n\nDefence\t-46.7\n\nHousing\t33.9\n\nTotal spending, per cent of GDP\t3.4%\n'
+
+    def run_book(self, replies):
+        start = json.loads(rcweb.book_start(self.REPORT.encode()))
+        ids = {c['literal']: c['claim_id'] for c in start['claims']}
+        out = json.loads(
+            rcweb.book_next(
+                self.REPORT.encode(),
+                json.dumps(start),
+                json.dumps([self.TABLE, self.SHARE]),
+                json.dumps([ids['-46.7'], ids['3.4%']]),
+                '[]',
+                json.dumps([{'numbers': [r(ids) for r in reply]} for reply in replies]),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        found = {f['claim_id']: f for f in out['ok']['result']['findings']}
+        return found[ids['-46.7']], found[ids['3.4%']]
+
+    @staticmethod
+    def reading(literal, table, row, sign='plus'):
+        return lambda ids: {
+            'id': ids[literal],
+            'reading': 'it',
+            'kind': 'amount',
+            'add': [{'sign': sign, 'table': table, 'function': 'sum', 'column': '2023-24', 'filters': [{'column': '#1', 'values': [row]}]}],
+            'divide_by': [],
+            'convert': None,
+        }
+
+    def test_r13_a_wrong_sign_read_both_ways_is_still_called_wrong(self):
+        share = self.reading('3.4%', 'Table_2b', 'Total spending(2)')
+        first = [self.reading('-46.7', 'Table_2', '1. Defence(1)'), share]
+        # The second, fresh reading takes the figure with minus alone, to agree with the minus the report writes.
+        second = [self.reading('-46.7', 'Table_2', '1. Defence(1)', sign='minus')]
+        defence, gdp = self.run_book([first, second])
+        self.assertEqual((defence['verdict'], defence['reason_code']), ('mismatch', 'sign_differs'))
+        self.assertEqual((gdp['verdict'], gdp['reason_code']), ('match', 'consistent'))
+
+    def test_r13_minus_alone_is_never_a_way_to_agree(self):
+        alone = [self.reading('-46.7', 'Table_2', '1. Defence(1)', sign='minus'), self.reading('3.4%', 'Table_2b', 'Total spending(2)')]
+        defence, _ = self.run_book([alone, [alone[0]]])
+        self.assertEqual((defence['verdict'], defence['reason_code']), ('mismatch', 'sign_differs'))

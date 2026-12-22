@@ -251,12 +251,15 @@ class BookTests(TestCase):
         self.assertEqual(self.verdict(done, '-36.40'), ('match', 'consistent'))
 
     def test_taking_away_a_negative_amount_is_sent_back(self):
-        # "Fees" read as minus storage minus rent: both are already negative, so it would come out +36.40.
+        # "Fees" read as minus storage minus rent: minus terms alone are the same calculation with plus, so -36.40
+        # agrees at once, never +36.40.
         doubled = ([{**t, 'sign': 'minus'} for t in self.FEES], [])
-        retry = self.ledger('Fees were -36.40.\n', '-36.40', [doubled])
-        self.assertIn('subtracts_a_negative_amount:Storage', retry['request'])
-        done = self.ledger('Fees were -36.40.\n', '-36.40', [doubled, (self.FEES, [])])
-        self.assertEqual((done['calls'], self.verdict(done, '-36.40')), (2, ('match', 'consistent')))
+        done = self.ledger('Fees were -36.40.\n', '-36.40', [doubled])
+        self.assertEqual((done['calls'], self.verdict(done, '-36.40')), (1, ('match', 'consistent')))
+        # Taking a negative column away from another amount would count it twice: sent back.
+        net = ([{**self.FEES[0], 'sign': 'plus'}, {**self.FEES[1], 'sign': 'minus'}], [])
+        retry = self.ledger('Fees were -36.40.\n', '-36.40', [net])
+        self.assertIn('subtracts_a_negative_amount:Rent', retry['request'])
         # A change may take away a negative start: from -17.50 to 0 is a rise of 17.50.
         self.start('Refunds rose by 17.50.\n')
         rise = ([term('Ledger', 'sum', 'Rent', Kind='refund'), {**self.REFUND, 'sign': 'minus'}], [])

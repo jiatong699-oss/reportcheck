@@ -97,14 +97,34 @@ export function ownTable(claims: ClaimLike[], noise: Set<string>, spans: Span[])
 // A rate or a change compared with last year: the words right before it in its clause.
 const COMPARED = /(?:比上年末?|比去年|同比|环比|比上月|比上季|较上年|与上年相比)[^，。；]{0,10}$|(?:增长|下降|提高|降低|减少|增加|上升|上涨|下跌|回落|扩大|收窄|缩小|增产|减产|增速|涨幅|降幅)[了为约达]?$/;
 
+// An amount of change written right after its verb: 增加 400.0 万个, 减少 100.0 万人.
+const CHANGED_BY = /(?:增加|减少|增长|下降|多|少)了?\s*$/;
+
+/** Whether a rate follows a level and the change in it, in the same sentence ("门店2400.0万个，比2018年末增加400.0万个，
+ *  增长20.0%"): the earlier level is the level less the change, so the rate needs nothing from outside. */
+function hasLevelAndChange(text: string, claims: ClaimLike[], rate: ClaimLike): boolean {
+  // A line a printed page cut off goes on after the cut; a PDF may set the next line apart as a paragraph.
+  const flat = text.slice(0, rate.location.start).replace(/⟨…⟩\s+/g, (m) => m.replace(/\n/g, ' '));
+  const from = Math.max(0, ...[...flat.matchAll(/[。；;\n]/g)].map((m) => (m.index ?? 0) + 1));
+  const before = claims
+    .filter((c) => c.location.start >= from && c.location.end <= rate.location.start && !/%|％/.test(c.literal))
+    .sort((a, b) => a.location.start - b.location.start);
+  const change = before[before.length - 1];
+  return before.length >= 2 && CHANGED_BY.test(text.slice(Math.max(from, change.location.start - 8), change.location.start));
+}
+
 /** Numbers of a report that compare with last year (比上年增长 5.0%, 提高 0.4 个百分点): a report on its own cannot give
- *  last year's value, so they need outside data and are not asked about. Rates and percentage points only. */
+ *  last year's value, so they need outside data and are not asked about. Rates and percentage points only; a rate that
+ *  follows the level and the change it is worked out from is asked about. */
 export function comparedIds(text: string, claims: ClaimLike[]): Set<string> {
   const out = new Set<string>();
   for (const c of claims) {
-    if (!/%|％|百分点/.test(c.literal) && !/^\s*个?百分点/.test(text.slice(c.location.end, c.location.end + 6))) continue;
+    const rate = /%|％/.test(c.literal);
+    if (!rate && !/百分点/.test(c.literal) && !/^\s*个?百分点/.test(text.slice(c.location.end, c.location.end + 6))) continue;
     const clause = text.slice(Math.max(0, c.location.start - 30), c.location.start).split(/[，。；：,;\n\t]/).pop() ?? '';
-    if (COMPARED.test(clause.replace(/\s+/g, '').replace(/\[\d{1,3}\]$/, ''))) out.add(c.claim_id);
+    if (!COMPARED.test(clause.replace(/\s+/g, '').replace(/\[\d{1,3}\]$/, ''))) continue;
+    if (rate && hasLevelAndChange(text, claims, c)) continue;
+    out.add(c.claim_id);
   }
   return out;
 }

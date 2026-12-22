@@ -277,6 +277,16 @@ const claims8 = ['4.6%', '8.3%', '0.7'].map((literal, k) => {
   return { claim_id: `c${k + 1}`, literal, location: { start, end: start + literal.length }, parse_reason: null };
 });
 same('r8: a rate or a change against last year needs outside data; a share does not', [...comparedIds(prose, claims8)], ['c1', 'c3']);
+// r18: a census (made-up) gives each level with its change and the rate of that change: the rate is worked out from the
+// two and is asked about; a rate without them, and a change in percentage points, still need outside data.
+const census18 = '全国共有门店2400.0万个，比2018年末增加400.0万个，增长20.0%；从业人员1900.0万人，减少100.0万人，下降5.0%。营业收入比上年增长7.5%。零售占比32.0%，比2018年末下降2.0个百分点。\n';
+let from18 = 0;
+const claims18 = ['2400.0万', '400.0万', '20.0%', '1900.0万', '100.0万', '5.0%', '7.5%', '32.0%', '2.0'].map((literal, k) => {
+  const start = census18.indexOf(literal, from18);
+  from18 = start + literal.length;
+  return { claim_id: `c${k + 1}`, literal, location: { start, end: start + literal.length }, parse_reason: null };
+});
+same('r18: a rate next to its level and change is asked about; the others need outside data', [...comparedIds(census18, claims18)], ['c7', 'c9']);
 const page = (lines) => lines.map(([str, y, extra]) => ({ str, transform: [1, 0, 0, 1, 40, y], height: 7, width: str.length * 7, hasEOL: true, ...extra }));
 same(
   'r8: the date and title a browser prints at the top of a page, and its address and page number at the bottom, are dropped',

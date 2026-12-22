@@ -34,9 +34,12 @@ OWN_NOTE = (
     'tables are the tables written in the report. Check a number against other numbers of the report and those tables: '
     'parts against their total, a share as one number divided by another, the same item written twice. A number never '
     'uses its own row. A number that needs data the report does not give (last year\'s value for a growth rate, '
-    'say) is missing: say what that number itself needs. Before that, use what the report states indirectly: a level '
-    'at the start of the year as the level at its end and the change in it the report gives as an amount, a part as '
-    'the total minus the other parts. Never work last year\'s level back from a growth rate to check that same rate. '
+    'say) is missing: say what that number itself needs. Before that, use what the report states indirectly: an '
+    'earlier level (last year\'s, or that of any year the report compares with) as the level now less the change in '
+    'it the report gives as an amount (plus it for a fall), a part as the total minus the other parts. A rate of change '
+    'next to its level and change is the change divided by that earlier level: add the change, divide by the level and '
+    'the change with sign minus (plus for a fall). Never work an earlier level back from a growth rate to check that '
+    'same rate. '
     'A figure per head divides by the population; say per head in its reading. A change in percentage points is one rate minus another, both written in the '
     'report; a change against last year is missing. A number equal to another is the same item only when both are '
     'written after the same words.'
@@ -834,7 +837,7 @@ class BookEnv:
         if passed:
             out.update(precision=precision, warnings=warnings, verdict='match', reason_code='consistent')
             return out
-        if self.own and self.ambiguous(out['book']):
+        if self.own and self.ambiguous(out['book']) and not self.rate_of_change(cid, out['book']):
             # An official report checked against itself: a reading through a ratio, a rate or a conversion may use
             # another basis (a population at the end of the year or on average, a rounded share). A difference there is
             # more likely the reading than the report, so no verdict.
@@ -954,6 +957,32 @@ class BookEnv:
             factor = Fraction(convert['figure'])
             room = room * factor if convert['by'] == 'multiply' else room / factor
         return room
+
+    def rate_of_change(self, cid, book):
+        """Whether a reading is a rate of change worked out from the level and the change its sentence gives
+        ("2400.0万个，比2018年末增加400.0万个，增长20.0%"): the change divided by the earlier level, the level less the
+        change (plus it for a fall). That is what such a rate is, not one basis among others; only rounding is allowed."""
+        add, by = book.get('add') or [], book.get('divide_by') or []
+        if len(add) != 1 or len(by) != 2 or book.get('convert') or book.get('kind') == 'change' or book.get('per_capita'):
+            return False
+
+        def claim(term):
+            table = self.tables.get(term['table'])
+            if table is None or not table.own or term['function'] != 'sum' or len(term['rows']) != 1:
+                return None
+            return table.rows[term['rows'][0]][0].strip()
+
+        change, parts = claim(add[0]), [claim(t) for t in by]
+        if add[0]['sign'] != 'plus' or None in parts or change not in parts or len(set(parts)) != 2:
+            return False
+        level = next(p for p in parts if p != change)
+        if by[parts.index(level)]['sign'] != 'plus' or not all(i in self.claims for i in (change, level)):
+            return False
+        ends = [self.claims[i]['location'] for i in (cid, change, level)]
+        units = self.report.encode('utf-16-le')
+        span = units[2 * min(e['start'] for e in ends) : 2 * max(e['end'] for e in ends)].decode('utf-16-le', 'ignore')
+        # Across a line a printed page cut off, the lost words may make it another statement.
+        return '。' not in span and '\n' not in span and '⟨…⟩' not in span
 
     def ambiguous(self, book):
         """Whether a reading of a report against its own numbers may rest on another basis: a division, a conversion, a

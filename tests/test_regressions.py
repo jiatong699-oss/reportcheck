@@ -26,7 +26,9 @@ person's confirmation), which no table holds: it needs outside data, not a calcu
 Round 16: the same figure, said once to come from outside and then, asked again, given a calculation whose filter
 value no column holds: the calculation that failed replaced the answer.
 Round 17: a figure per head whose words were cut off a printed page ("…总值 49505 元"): divided by the population at
-the year's end, though the report states its change and so the average."""
+the year's end, though the report states its change and so the average.
+Round 18: a growth rate next to the level and its change ("2400.0万个，比2018年末增加400.0万个，增长20.0%"), set
+aside as needing last year's value, though it is the change divided by the level less the change."""
 
 import json
 import sys
@@ -1001,3 +1003,51 @@ class Round17(TestCase):
 
     def test_r17_without_the_change_the_average_needs_outside_data(self):
         self.assertEqual(self.check(self.NO_CHANGE, '人均地区生产总值'), ('unresolved', 'book_per_capita'))
+
+
+class Round18(TestCase):
+    """A census report (made-up) gives each level with its change since an earlier year and the rate of that change.
+    The rate is the change divided by the earlier level, the level less the change (plus it for a fall)."""
+
+    TEXT = (
+        '全国共有门店2400.0万个，比2018年末增加400.0万个，增长20.0%；从业人员1900.0万人，减少100.0万人，下降5.0%。'
+        '仓库数量800.0万个，增加120.0万个，增长15.0%。\n'
+    )
+
+    def check(self, rate, change, level, sign):
+        start = json.loads(rcweb.book_start(self.TEXT.encode()))
+        ids = {}
+        for c in start['claims']:
+            ids.setdefault(c['literal'], c['claim_id'])
+        mine = lambda lit, s='plus': {**term('报告里的数', '数值', 编号=[ids[lit]]), 'sign': s}  # noqa: E731
+        number = {
+            'id': ids[rate],
+            'reading': 'growth rate',
+            'kind': 'amount',
+            'add': [mine(change)],
+            'divide_by': [mine(level), mine(change, sign)],
+            'convert': None,
+        }
+        out = json.loads(
+            rcweb.book_next(
+                self.TEXT.encode(),
+                json.dumps(start),
+                json.dumps([own_table(start)]),
+                json.dumps([number['id']]),
+                '[]',
+                json.dumps([{'numbers': [number]}] * 3),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        f = next(f for f in out['ok']['result']['findings'] if f['claim_id'] == number['id'])
+        return f['verdict'], f['reason_code']
+
+    def test_r18_a_rate_is_its_change_over_the_earlier_level(self):
+        self.assertEqual(self.check('20.0%', '400.0万', '2400.0万', 'minus'), ('match', 'consistent'))
+        self.assertEqual(self.check('5.0%', '100.0万', '1900.0万', 'plus'), ('match', 'consistent'))
+
+    def test_r18_a_rate_that_does_not_follow_is_wrong(self):
+        # 120.0 / (800.0 - 120.0) = 17.6%, not 15.0%: two readings agree, so it is a mismatch.
+        self.assertEqual(self.check('15.0%', '120.0万', '800.0万', 'minus')[0], 'mismatch')
+        # A change from another sentence is not this rate's change: no verdict, as for any other ratio.
+        self.assertEqual(self.check('15.0%', '100.0万', '800.0万', 'minus'), ('unresolved', 'book_own_unclear'))

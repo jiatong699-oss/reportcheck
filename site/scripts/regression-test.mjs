@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { register } from 'node:module';
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
-import { averageNote, bookFormula, bookReason, gapText, rangeNote, subtotalText } from '../src/lib/booktext.ts';
+import { averageNote, bookFormula, bookReason, gapText, rangeNote, relationNote, subtotalText } from '../src/lib/booktext.ts';
 import { inWritten } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
@@ -502,6 +502,31 @@ same(
 );
 same('r16: the page says the lines were cut', [isClipped(cut16), isClipped(census([569, 565]))], [true, false]);
 same('r16: a print whose lines stay inside the edge is left as it is', census([569, 565]).includes('⟨…⟩'), false);
+
+// ---- round 19: the same print (made-up text). A change in percentage points whose verb lost its first character at a
+// cut ("高3.6个百分点" from 提高), or whose 百分点 lost its end ("下降0.7个百分⟨…⟩"), compares with an earlier year all
+// the same. A year left at the end of a cut line ("占比与2020", 年 lost) is no figure, also where the line has no mark.
+const cut19 =
+  '东部地区门店1200.0万个，占50.0%，比2018年末下降0.7个百分⟨…⟩\n\n高3.6个百分点；北部地区300.0万个，占12.5%，占比与2020⟨…⟩\n\n' +
+  '东北地区门店90.0万个，占比与2019\n';
+let from19 = 0;
+const claims19 = ['1200.0万', '50.0%', '0.7', '3.6个百分点', '300.0万', '12.5%', '90.0万'].map((literal, k) => {
+  const start = cut19.indexOf(literal, from19);
+  from19 = start + literal.length;
+  return { claim_id: `c${k + 1}`, literal, location: { start, end: start + literal.length }, parse_reason: null };
+});
+same('r19: a change in percentage points cut at either end still compares with an earlier year', [...comparedIds(cut19, claims19)], ['c3', 'c4']);
+same(
+  'r19: a year at the end of a cut line, marked or not, is no figure',
+  ['2020⟨', '2019\n'].map((y) => noiseOf(cut19, cut19.indexOf(y), cut19.indexOf(y) + 4)),
+  ['part', 'part'],
+);
+same('r19: a year at the end of a line of a page that was not cut stays', noiseOf('占比与2019\n', 3, 7), null);
+same(
+  'r19: a reading across a cut line, and a number agreeing with the share of its sentence, say so',
+  [bookReason('book_own_unclear', { clipped: true }, 'zh')?.short, relationNote({ relation: { literal: '50.0%', reading: '' } }, 'zh')],
+  ['文字被截断', '同一句里的 50.0% 是用这个数算的，算出来与报告一致。'],
+);
 
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);

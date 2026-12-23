@@ -5,7 +5,7 @@ import { buildView, humanColumn, type CheckView, type ClaimView } from './explai
 import { formatExact, formatRaw, inWritten, writtenUnit } from './num';
 import { conflicts } from './conflicts';
 import { quietIds } from './owntables';
-import { averageNote, bookFormula, bookReason, rangeNote, rateNote, rowNote } from './booktext';
+import { averageNote, bookFormula, bookReason, rangeNote, rateNote, relationNote, rowNote } from './booktext';
 
 export type Item = ClaimView & {
   short: string;
@@ -156,16 +156,18 @@ export function buildModel(check: Check, lang: Lang): Model {
       const note =
         v.verdict === 'unresolved'
           ? (v.detail ?? v.headline)
-          : [
-              precisionNote(v, lang),
-              v.finding.warnings.includes('row_converted') ? rowNote(v.finding.book, lang) : '',
-              v.finding.warnings.includes('rate_rounding') ? rateNote(v.finding.book, lang) : '',
-              v.finding.warnings.includes('own_rounding') ? rangeNote(v.finding.book, v.claim.literal, lang) : '',
-              averageNote(v.finding.book, lang),
-              v.finding.book && v.verdict === 'mismatch' ? v.detail : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
+          : v.finding.warnings.includes('in_relation')
+            ? relationNote(v.finding.book, lang)
+            : [
+                precisionNote(v, lang),
+                v.finding.warnings.includes('row_converted') ? rowNote(v.finding.book, lang) : '',
+                v.finding.warnings.includes('rate_rounding') ? rateNote(v.finding.book, lang) : '',
+                v.finding.warnings.includes('own_rounding') ? rangeNote(v.finding.book, v.claim.literal, lang) : '',
+                averageNote(v.finding.book, lang),
+                v.finding.book && v.verdict === 'mismatch' ? v.detail : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
       return { ...v, index, short: shortTitle(v, lang), note, formulaText, line, cellRefs };
     });
   const metrics = columns.filter((c) => c.role === 'metric');

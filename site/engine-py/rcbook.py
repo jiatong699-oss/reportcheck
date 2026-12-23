@@ -266,6 +266,25 @@ def _unit(literal):
         return None
 
 
+# A share written right after its level: "300.0万个，占12.5%" (the level's unit word, a comma, 占 and a few words).
+_SHARE_AFTER = re.compile(r'^[一-鿿]?[，,]\s*占[^\d。；;，,]{0,6}$')
+_LEVEL_OF_SHARE = re.compile(r'^[一-鿿]?[，,]\s*占')
+_CHANGED_BY = re.compile(r'(?:增加|减少|增长|下降|多|少)了?\s*$')
+_CUT = '⟨…⟩'
+_CJK = re.compile(r'[一-鿿]+')
+
+
+def _common(a, b):
+    """The length of the longest run of characters two strings share."""
+    best, row = 0, [0] * (len(b) + 1)
+    for x in a:
+        prev = 0
+        for j, y in enumerate(b, 1):
+            prev, row[j] = row[j], (prev + 1 if x == y else 0)
+            best = max(best, row[j])
+    return best
+
+
 def _same_item(a, b):
     """Whether two labels name the same item: they end with the same two or more characters."""
     n = 0
@@ -567,6 +586,7 @@ class BookEnv:
         self.blocked = [i for i in self.ids if self.claims[i].get('parse_reason')]
         self.ids = [i for i in self.ids if i not in self.blocked]
         self.report = text
+        self.units = units
         self.factors = {}
         self.own = next((t for t in self.tables.values() if t.own), None)
         named = [r[0] for r in self.own.rows] if self.own else ()
@@ -837,6 +857,12 @@ class BookEnv:
         if passed:
             out.update(precision=precision, warnings=warnings, verdict='match', reason_code='consistent')
             return out
+        if self.own and self.across_cut(cid, out['book']):
+            # A line a printed page cut off lies between the number and what the reading uses: a part, or the words
+            # that tell the items apart, may be lost there. No verdict.
+            out['book'] = {**out['book'], 'clipped': True, 'gap': self.gap(cid, out['book'], value)}
+            out.update(precision=precision, warnings=warnings, reason_code='book_own_unclear')
+            return out
         if self.own and self.ambiguous(out['book']) and not self.rate_of_change(cid, out['book']):
             # An official report checked against itself: a reading through a ratio, a rate or a conversion may use
             # another basis (a population at the end of the year or on average, a rounded share). A difference there is
@@ -983,6 +1009,125 @@ class BookEnv:
         span = units[2 * min(e['start'] for e in ends) : 2 * max(e['end'] for e in ends)].decode('utf-16-le', 'ignore')
         # Across a line a printed page cut off, the lost words may make it another statement.
         return '。' not in span and '\n' not in span and '⟨…⟩' not in span
+
+    def _text(self, start, end):
+        """The report between two places, counted as the claims' locations are (UTF-16 units)."""
+        return self.units[2 * max(0, start) : 2 * max(0, end)].decode('utf-16-le', 'ignore')
+
+    def _own_ids(self, book):
+        """The report's own numbers a reading uses, by id."""
+        out = []
+        for term in [*(book.get('add') or []), *(book.get('divide_by') or [])]:
+            table = self.tables.get(term['table'])
+            if table is not None and table.own:
+                out += [table.rows[k][0].strip() for k in term['rows']]
+        return [i for i in out if i in self.claims]
+
+    def across_cut(self, cid, book):
+        """Whether a reading over the report's own numbers runs across a line a printed page cut off: the words lost
+        there may hold a part, or make the numbers on either side other items."""
+        ends = [self.claims[i]['location'] for i in (cid, *self._own_ids(book))]
+        return _CUT in self._text(min(e['start'] for e in ends), max(e['end'] for e in ends))
+
+    def _measure(self, claim):
+        """What a number counts by its written unit: 万个 for "300.0万" followed by 个."""
+        after = self._text(claim['location']['end'], claim['location']['end'] + 1)
+        word = after if _CJK.fullmatch(after) and after not in '占比较为是和与及' else ''
+        return re.sub(r'^[-+−]?[\d,.]+\s*', '', claim['literal']) + word
+
+    def share_reading(self, cid):
+        """A share written right after its level ("北部地区300.0万个，占12.5%"), as a reading: the level divided by the
+        total the report states earlier for the same measure. The total is an earlier number with the same unit, larger,
+        neither a change nor itself the level of a share, whose words share the longest run with the paragraph of the
+        share ("全国共有连锁门店" for a paragraph on "连锁门店" by region); None when there is no such number, or two fit equally. The program chooses it by the words, never by
+        whether the share comes out."""
+        if not self.own or _unit(self.claims[cid]['literal']) != 'percent':
+            return None
+        claim = self.claims[cid]
+        rows = {r[0].strip(): k for k, r in enumerate(self.own.rows)}
+        before = sorted(
+            (c for i, c in self.claims.items() if i in rows and c['location']['end'] <= claim['location']['start']),
+            key=lambda c: c['location']['start'],
+        )
+        if not before:
+            return None
+        level = before[-1]
+        size = _cell_number(level['literal'])
+        if size is None or _unit(level['literal']) in ('percent', 'pp'):
+            return None
+        if not _SHARE_AFTER.match(self._text(level['location']['end'], claim['location']['start'])):
+            return None
+        measure = self._measure(level)
+        # The paragraph of the share up to its level, read on across lines a printed page cut off.
+        flat = re.sub(_CUT + r'\s+', ' ', self._text(0, level['location']['start']))
+        lead = ''.join(_CJK.findall(flat[flat.rfind('\n') + 1 :]))
+        scored = []
+        for c in before[:-1]:
+            start, end = c['location']['start'], c['location']['end']
+            if self._measure(c) != measure or (_cell_number(c['literal']) or 0) <= size:
+                continue
+            if _CHANGED_BY.search(self._text(start - 4, start)) or _LEVEL_OF_SHARE.match(self._text(end, end + 4)):
+                continue
+            words = ''.join(_CJK.findall(re.split(r'[，。；;,\n]', self._text(start - 40, start))[-1]))
+            scored.append((_common(lead, words), c['claim_id'], words))
+        scored.sort(key=lambda s: s[0], reverse=True)
+        if not scored or scored[0][0] < 4 or (len(scored) > 1 and scored[1][0] == scored[0][0]):
+            return None
+        term = lambda i: {  # noqa: E731
+            'sign': 'plus',
+            'table': self.own.name,
+            'function': 'sum',
+            'column': self.own.headers[1],
+            'filters': [{'column': self.own.headers[0], 'values': [i]}],
+        }
+        _, total, words = scored[0]
+        return {
+            'id': cid,
+            'reading': '占' + words[-24:] + '的比重',
+            'kind': 'amount',
+            'add': [term(level['claim_id'])],
+            'divide_by': [term(total)],
+            'convert': None,
+        }
+
+    def program_share(self, cid):
+        """share_reading worked out: {'book', 'value'} as an answer would give, or None."""
+        number = self.share_reading(cid)
+        if not number:
+            return None
+        try:
+            book, value = self.compute(number)
+        except Exception:  # noqa: BLE001 - without it the number is asked about as usual
+            return None
+        return {'book': {**book, 'by_program': True}, 'value': value}
+
+    def related(self, findings):
+        """Numbers that are the inputs of a share or a rate that agrees, in its sentence ("2400.0万个，比2018年末增加
+        400.0万个，增长20.0%"): they agree with it, so they are shown as agreeing, with that share or rate named. Only
+        numbers without a verdict of their own; earlier requests' numbers too."""
+        known = {**self.prior, **findings}
+        out = {}
+        for rid, f in known.items():
+            book = f.get('book') or {}
+            if f.get('verdict') != 'match' or not book.get('divide_by') or rid not in self.claims or 'in_relation' in f.get('warnings', []):
+                continue
+            at = self.claims[rid]['location']
+            for i in self._own_ids(book):
+                mine = known.get(i)
+                if i in out or not mine or mine.get('verdict') != 'unresolved' or self.claims[i].get('parse_reason'):
+                    continue
+                where = self.claims[i]['location']
+                if '。' in self._text(min(at['start'], where['start']), max(at['end'], where['end'])):
+                    continue
+                out[i] = {
+                    **{k: v for k, v in mine.items() if k not in ('book', 'expected', 'reported', 'precision', 'reason_code')},
+                    'verdict': 'match',
+                    'reason_code': 'consistent',
+                    'steps': [],
+                    'warnings': ['in_relation'],
+                    'book': {'relation': {'literal': self.claims[rid]['literal'], 'reading': book.get('reading') or ''}},
+                }
+        return out
 
     def ambiguous(self, book):
         """Whether a reading of a report against its own numbers may rest on another basis: a division, a conversion, a
@@ -1170,12 +1315,25 @@ def run_book(env, call, max_calls=MAX_CALLS):
         return answer, outcomes
 
     blocked = {i: env.finding(i, {'blocked': env.claims[i]['parse_reason']}) for i in env.blocked}
-    if not env.ids:
-        return {'findings': blocked, 'calls': 0, 'history': []}
-    answer, outcomes = ask(env.ids, [])
+    # Settled by the program, not asked about: a share whose level and total the report states, when it comes out, and
+    # a number an earlier request already showed agreeing with a share or rate of its sentence.
+    settled, shares = {}, {i: env.program_share(i) for i in env.ids}
+    for i in env.ids:
+        if 'in_relation' in (env.prior.get(i) or {}).get('warnings', []):
+            settled[i] = env.prior[i]
+        elif shares[i]:
+            done = env.safe_finding(i, shares[i])
+            if done['verdict'] == 'match':
+                settled[i] = done
+    asked = [i for i in env.ids if i not in settled]
+    if not asked:
+        findings = {**blocked, **settled}
+        findings.update(env.related(findings))
+        return {'findings': findings, 'calls': 0, 'history': []}
+    answer, outcomes = ask(asked, [])
     # A number the model gave up on is asked about once more, like one whose calculation did not work. One the report
     # says comes from outside the workbook is not: asked again, a model makes up a calculation that fails.
-    wrong = [i for i in env.ids if 'error' in outcomes[i] or ('missing' in outcomes[i] and not outcomes[i]['outside'])]
+    wrong = [i for i in asked if 'error' in outcomes[i] or ('missing' in outcomes[i] and not outcomes[i]['outside'])]
     first = dict(outcomes)
     history = []
     if wrong:
@@ -1188,11 +1346,14 @@ def run_book(env, call, max_calls=MAX_CALLS):
         again = ask(wrong, history)[1]
         # A calculation tried only because it was asked for again, that fails, does not undo what the first answer said.
         outcomes.update({i: first[i] if 'error' in o and 'missing' in first[i] else o for i, o in again.items()})
-    findings = {**blocked, **{i: env.safe_finding(i, outcomes[i]) for i in env.ids}}
+    # A share whose level and total the report states does not need outside data, whatever the model said: the
+    # program's reading stands in for an answer without a calculation.
+    outcomes.update({i: shares[i] for i in asked if shares[i] and 'value' not in outcomes[i]})
+    findings = {**blocked, **settled, **{i: env.safe_finding(i, outcomes[i]) for i in asked}}
     # A number the same row gives in another currency, before it is called a mismatch or asked about again; numbers of
     # earlier requests too, whose other number is only checked now.
     findings.update(env.by_row(findings))
-    differ = [i for i in env.ids if findings[i]['verdict'] == 'mismatch']
+    differ = [i for i in asked if findings[i]['verdict'] == 'mismatch']
     if differ:
         # A fresh reading that is told nothing about the first one, or that the numbers do not agree.
         _, again = ask(differ, [], second=True)
@@ -1213,6 +1374,7 @@ def run_book(env, call, max_calls=MAX_CALLS):
                     except Exception:  # noqa: BLE001 - where a difference may come from is an explanation only
                         pass
                     findings[i]['book'] = {**findings[i]['book'], 'other': other}
+    findings.update(env.related(findings))
     return {'findings': findings, 'calls': calls, 'history': history}
 
 

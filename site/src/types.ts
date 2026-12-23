@@ -100,6 +100,12 @@ export type BookWork = {
   /** A reading that agrees only within the rounding of the numbers it uses: its range, and the input written to the
    *  fewest places. */
   range?: { low: Exact; high: Exact; coarse?: string };
+  /** A line a printed page cut off lies between the number and what the reading uses. */
+  clipped?: boolean;
+  /** The share or rate of the number's sentence that was worked out from it and agrees. */
+  relation?: { literal: string; reading: string };
+  /** A share the program read as its level over the total the report states earlier for the same measure. */
+  by_program?: boolean;
   /** Why a number was not reached: the request could not be sent (relay_limit, usage_limit, no_credit). */
   stopped?: string;
   /** Where the program failed on this number: the type of the error and places in the code, no values. */

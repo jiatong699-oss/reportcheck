@@ -138,6 +138,16 @@ export const rateNote = (work: BookWork | undefined, lang: Lang) =>
       )
     : '';
 
+/** A number a share or rate of its sentence is worked out from, and that share or rate agrees. */
+export const relationNote = (work: BookWork | undefined, lang: Lang) =>
+  work?.relation
+    ? L(
+        lang,
+        `The ${work.relation.literal} in the same sentence is worked out from this number and agrees with the report.`,
+        `同一句里的 ${work.relation.literal} 是用这个数算的，算出来与报告一致。`,
+      )
+    : '';
+
 /** A number that agrees as the same row's other number converted with the rate the report states. */
 export const rowNote = (work: BookWork | undefined, lang: Lang) =>
   work?.from_row && work.convert
@@ -243,6 +253,16 @@ export function bookReason(
         lang,
         'A figure per head is usually divided by the average population over the year; the report gives only the population at the year’s end, so there is no verdict.',
         '人均值通常按年平均人口计算，报告只给了年末人口，所以不下结论。',
+      ),
+      detail: null,
+    };
+  if (code === 'book_own_unclear' && work?.clipped)
+    return {
+      short: L(lang, 'Text cut off', '文字被截断'),
+      headline: L(
+        lang,
+        'A line the printed page cut off (⟨…⟩) lies between this number and the numbers it is worked out from; a part, or the words that tell the items apart, may be lost there. It does not come out, so there is no verdict.',
+        '这个数和算它用到的数之间有一行被打印时截掉了（⟨…⟩），可能少了一部分，或者丢了说明是哪一项的文字。算出来对不上，所以不下结论。',
       ),
       detail: null,
     };

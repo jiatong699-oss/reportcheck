@@ -13,7 +13,7 @@
 //
 // A fiscal or school year (2012-13, 2012/13, 2012-2013, FY25, FY2024/25) is a period like a date: not a figure to
 // check, and left readable so the model can tell which column of a table a figure belongs to.
-import { CLIPPED } from './pdftext.ts';
+import { CLIPPED, isClipped } from './pdftext.ts';
 
 export type Noise = 'date' | 'code' | 'list' | 'rate' | 'note' | 'text' | 'part';
 /** Kinds that only leave a number out; the workbook check still hides them like any figure (a rate can then be used). */
@@ -162,6 +162,9 @@ export function noiseOf(text: string, start: number, end: number): Noise | null 
   // Digits at the end of a line a printed web page cut off (pdftext.ts marks it): the rest of the number is not in the
   // file. A number whose unit word was reached ("1288亿") is whole.
   if (text.startsWith(CLIPPED, end) && /[\d.]$/.test(lit)) return 'part';
+  // A year at the end of a line of such a page, its 年 lost ("占比与2020"), also where the line stops just short of
+  // the edge and has no mark.
+  if (/^(?:19|20)\d{2}$/.test(lit) && /^[ \t]*(?:\n|$)/.test(text.slice(end, end + 3)) && isClipped(text)) return 'part';
   return null;
 }
 

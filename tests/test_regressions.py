@@ -1051,3 +1051,90 @@ class Round18(TestCase):
         self.assertEqual(self.check('15.0%', '120.0万', '800.0万', 'minus')[0], 'mismatch')
         # A change from another sentence is not this rate's change: no verdict, as for any other ratio.
         self.assertEqual(self.check('15.0%', '100.0万', '800.0万', 'minus'), ('unresolved', 'book_own_unclear'))
+
+
+class Round19(TestCase):
+    """A census report (made-up) gives levels by region with their share of the total stated earlier. The program
+    works such a share out itself; the level and the total of a share or a rate that agrees agree with it; a reading
+    across a line a printed page cut off gets no verdict."""
+
+    TEXT = (
+        '（一）门店情况。全国共有连锁门店2400.0万个，比2018年末增加400.0万个，增长20.0%；仓库800.0万个。\n\n'
+        '按区域分，东部地区连锁门店1200.0万个，占50.0%；西部地区600.0万个，占25.0%；北部地区300.0万个，占13.0%。\n'
+    )
+    MISSING = {'reading': '比重', 'missing': '报告没有给出', 'outside': False}
+
+    def run_book(self, text, asked, answer):
+        """The findings of the numbers asked about (by literal), each answered by answer(literal, ids) in every call."""
+        start = json.loads(rcweb.book_start(text.encode()))
+        ids = {}
+        for c in start['claims']:
+            ids.setdefault(c['literal'], c['claim_id'])
+        lit = {v: k for k, v in ids.items()}
+        reply = {'numbers': [{'id': ids[x], **answer(x, ids)} for x in asked]}
+        out = json.loads(
+            rcweb.book_next(
+                text.encode(),
+                json.dumps(start),
+                json.dumps([own_table(start)]),
+                json.dumps([ids[x] for x in asked]),
+                '[]',
+                json.dumps([reply] * 3),
+            )
+        )
+        self.assertTrue(out['ok'].get('done'), out)
+        return out['ok']['calls'], {lit[f['claim_id']]: f for f in out['ok']['result']['findings'] if f['claim_id'] in lit}
+
+    def test_r19_a_share_over_the_total_stated_earlier_needs_no_model(self):
+        calls, found = self.run_book(self.TEXT, ['50.0%', '25.0%'], lambda x, ids: self.MISSING)
+        self.assertEqual(calls, 0)
+        for share in ('50.0%', '25.0%'):
+            f = found[share]
+            self.assertEqual((f['verdict'], f['reason_code']), ('match', 'consistent'))
+            self.assertTrue(f['book']['by_program'])
+            self.assertEqual(f['book']['divide_by'][0]['literal'], '2400.0万')
+
+    def test_r19_a_share_that_does_not_come_out_is_never_outside_data(self):
+        # 300.0 / 2400.0 = 12.5%, not 13.0%. The model says the report lacks it; the program's reading stands in, and a
+        # ratio of the report's own numbers that does not come out gets no verdict.
+        calls, found = self.run_book(self.TEXT, ['13.0%'], lambda x, ids: self.MISSING)
+        self.assertEqual(calls, 2)
+        self.assertEqual((found['13.0%']['verdict'], found['13.0%']['reason_code']), ('unresolved', 'book_own_unclear'))
+
+    def test_r19_the_numbers_of_an_agreeing_share_or_rate_agree(self):
+        def answer(x, ids):
+            if x != '20.0%':
+                return self.MISSING
+            mine = lambda lit, s='plus': {**term('报告里的数', '数值', 编号=[ids[lit]]), 'sign': s}  # noqa: E731
+            return {
+                'reading': '增速',
+                'kind': 'amount',
+                'add': [mine('400.0万')],
+                'divide_by': [mine('2400.0万'), mine('400.0万', 'minus')],
+                'convert': None,
+            }
+
+        _, found = self.run_book(self.TEXT, ['20.0%', '400.0万', '1200.0万', '50.0%', '800.0万'], answer)
+        self.assertEqual(found['20.0%']['verdict'], 'match')
+        for level, relation in (('400.0万', '20.0%'), ('2400.0万', '20.0%'), ('1200.0万', '50.0%')):
+            f = found[level]
+            self.assertEqual((f['verdict'], f['warnings'], f['book']['relation']['literal']), ('match', ['in_relation'], relation))
+        # Not the input of an agreeing share or rate: what the model said stands.
+        self.assertEqual((found['800.0万']['verdict'], found['800.0万']['reason_code']), ('unresolved', 'book_external'))
+        # A total used by a share of another sentence is not shown as agreeing with it.
+        self.assertNotEqual(found['2400.0万']['book']['relation']['literal'], '50.0%')
+
+    def sum_of_parts(self, text):
+        def answer(x, ids):
+            mine = lambda lit: term('报告里的数', '数值', 编号=[ids[lit]])  # noqa: E731
+            return {'reading': '从业人员', 'kind': 'amount', 'add': [mine('2000.0万'), mine('1000.0万')], 'divide_by': [], 'convert': None}
+
+        return self.run_book(text, ['5000.0万'], answer)[1]['5000.0万']
+
+    def test_r19_a_reading_across_a_cut_line_gets_no_verdict(self):
+        cut = '全国从业人员5000.0万人，比上年末⟨…⟩\n\n人员1000.0万人。第一产业从业人员2000.0万人；第二产业从业人员2500⟨…⟩\n'
+        f = self.sum_of_parts(cut)
+        self.assertEqual((f['verdict'], f['reason_code'], f['book'].get('clipped')), ('unresolved', 'book_own_unclear', True))
+        # The same reading with nothing cut off is a mismatch: 2000.0 + 1000.0 is not 5000.0.
+        whole = '全国从业人员5000.0万人，其中第一产业从业人员2000.0万人，其他人员1000.0万人。\n'
+        self.assertEqual(self.sum_of_parts(whole)['verdict'], 'mismatch')

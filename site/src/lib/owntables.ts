@@ -113,16 +113,24 @@ function hasLevelAndChange(text: string, claims: ClaimLike[], rate: ClaimLike): 
   return before.length >= 2 && CHANGED_BY.test(text.slice(Math.max(from, change.location.start - 8), change.location.start));
 }
 
+// The verbs of a comparison, to read one whose first characters a printed page cut off ("提" of 提高 lost: "高").
+const VERBS = ['增长', '下降', '提高', '降低', '减少', '增加', '上升', '上涨', '下跌', '回落', '扩大', '收窄', '缩小'];
+
 /** Numbers of a report that compare with last year (比上年增长 5.0%, 提高 0.4 个百分点): a report on its own cannot give
  *  last year's value, so they need outside data and are not asked about. Rates and percentage points only; a rate that
- *  follows the level and the change it is worked out from is asked about. */
+ *  follows the level and the change it is worked out from is asked about. A line a printed page cut off may have lost
+ *  the start of the verb ("高3.6个百分点" after a cut) or the end of 百分点 ("0.7个百分⟨…⟩"). */
 export function comparedIds(text: string, claims: ClaimLike[]): Set<string> {
   const out = new Set<string>();
   for (const c of claims) {
     const rate = /%|％/.test(c.literal);
-    if (!rate && !/百分点/.test(c.literal) && !/^\s*个?百分点/.test(text.slice(c.location.end, c.location.end + 6))) continue;
+    const after = text.slice(c.location.end, c.location.end + 8);
+    if (!rate && !/百分点/.test(c.literal) && !/^\s*个?百分点/.test(after) && !/^\s*个?百分?⟨…⟩/.test(after)) continue;
     const clause = text.slice(Math.max(0, c.location.start - 30), c.location.start).split(/[，。；：,;\n\t]/).pop() ?? '';
-    if (!COMPARED.test(clause.replace(/\s+/g, '').replace(/\[\d{1,3}\]$/, ''))) continue;
+    const words = clause.replace(/\s+/g, '').replace(/\[\d{1,3}\]$/, '');
+    const line = text.lastIndexOf('\n', c.location.start - 1) + 1;
+    const cut = words && clause.length === c.location.start - line && /⟨…⟩\s*$/.test(text.slice(0, line));
+    if (!COMPARED.test(words) && !(cut && VERBS.some((v) => v.length > words.length && v.endsWith(words)))) continue;
     if (rate && hasLevelAndChange(text, claims, c)) continue;
     out.add(c.claim_id);
   }

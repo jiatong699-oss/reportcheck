@@ -14,6 +14,8 @@ import { readableSpans } from './lib/noise';
 import { ownStart, quietIds, reportTables, reviewOrder } from './lib/owntables';
 import { BOOK_BATCH, BOOK_CAP } from './lib/book';
 import { withoutNoise } from './lib/xlsx';
+import { readReportFile } from './lib/materials';
+import { renewedText } from './lib/reread';
 import records from './sample-agent-records.json';
 import { useLang } from './i18n';
 
@@ -291,12 +293,12 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     }
   };
 
-  /** A saved workbook check made new for this version: numbers in its text and tables read again without the noise
-   *  of binary arithmetic, every number back to not yet checked, and the tables' total rows checked again. The summary
-   *  is kept when the text did not change. */
+  /** A saved workbook check made new for this version: its report file read again by this version's readers, numbers
+   *  in its text and tables read again without the noise of binary arithmetic, every number back to not yet checked,
+   *  and the tables' total rows checked again. The summary is kept when the text did not change. */
   const renewed = async (check: Check): Promise<Check> => {
     const clean = withoutNoise;
-    const report = clean(check.report);
+    const report = clean(await renewedText(check, readReportFile));
     const book = (check.book ?? []).map((t) => ({
       ...t,
       rows: t.rows.map((r) => r.map(clean)),

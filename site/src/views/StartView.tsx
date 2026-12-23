@@ -8,6 +8,7 @@ import { comparedIds, ownStart, reportTables, tableIds } from '../lib/owntables'
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
 import { aloneTables, csvFrom, dataTables, enc, type Materials, ownFiles, readDropped, sampleMaterials, tableText, WHOLE } from '../lib/materials';
+import { keptFile } from '../lib/reread';
 import { newId, SAMPLES, saveCheck } from '../lib/store';
 import { type Check } from '../types';
 import { sheetTables } from '../startdata';
@@ -182,6 +183,7 @@ export function StartView(p: Props) {
       csvSize: 0,
       reportName: mat.reportName,
       report: mat.reportText,
+      reportFile: await keptFile(mat),
       csv: '',
       contract: { columns: [], status: 'confirmed' },
       result,
@@ -254,6 +256,7 @@ export function StartView(p: Props) {
       csvSize: 0,
       reportName: mat.reportName,
       report: mat.reportText,
+      reportFile: await keptFile(mat),
       csv: '',
       contract: { columns: [], status: 'confirmed' },
       result: start.result,

@@ -162,6 +162,9 @@ export type Check = {
   reportName: string;
   csv: string;
   report: string;
+  /** The report file as it was added, when its text came from a reader (PDF, Word, a web page): a check made new for
+   *  a later version reads it again, so what that version reads better reaches it. */
+  reportFile?: { name: string; bytes: Uint8Array<ArrayBuffer> };
   contract: Contract;
   result: Result;
   valueMatches?: Record<string, { row: number; column: string }[]>;

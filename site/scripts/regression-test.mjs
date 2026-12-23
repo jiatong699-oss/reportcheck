@@ -10,6 +10,7 @@ import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/en
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { isClipped, pdfPagesToText } from '../src/lib/pdftext.ts';
+import { keptFile, renewedText } from '../src/lib/reread.ts';
 import { sheetTables } from '../src/startdata.ts';
 import { listedOf, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
@@ -526,6 +527,42 @@ same(
   'r19: a reading across a cut line, and a number agreeing with the share of its sentence, say so',
   [bookReason('book_own_unclear', { clipped: true }, 'zh')?.short, relationNote({ relation: { literal: '50.0%', reading: '' } }, 'zh')],
   ['文字被截断', '同一句里的 50.0% 是用这个数算的，算出来与报告一致。'],
+);
+
+// ---- round 20: a check saved before the reader marked cut lines (the print of round 16) and made new for a later
+// version kept the text it was first read as: no line marked as cut, so none of the cut-line rules applied. A new
+// check keeps the file a reader read; a check made new reads it again.
+const pdf20 = new File([new Uint8Array([37, 80, 68, 70, 45])], '示例普查公报.pdf', { type: 'application/pdf' });
+const kept20 = await keptFile({ reportText: cut16, reportFile: pdf20 });
+same('r20: a new check keeps the file its text was read from', [kept20?.name, [...(kept20?.bytes ?? [])]], ['示例普查公报.pdf', [37, 80, 68, 70, 45]]);
+same(
+  'r20: text decoded by hand or a worksheet keeps no file',
+  (await Promise.all([{ reportSource: {} }, { reportBook: {} }, { reportSheet: 0 }].map((x) => keptFile({ reportText: 'x', reportFile: pdf20, ...x })))).map(Boolean),
+  [false, false, false],
+);
+const old20 = { report: cut16.replaceAll('⟨…⟩', ''), reportFile: kept20 };
+let read20 = null;
+const reader20 = async (f) => {
+  read20 = [f.name, [...new Uint8Array(await f.arrayBuffer())]];
+  return { reportText: cut16 };
+};
+const renewed20 = await renewedText(old20, reader20);
+same('r20: a check made new reads its file again, and its cut lines are marked', [renewed20 === cut16, isClipped(renewed20)], [true, true]);
+same('r20: the file read is the one that was kept', read20, ['示例普查公报.pdf', [37, 80, 68, 70, 45]]);
+const failed20 = async () => {
+  throw new Error('pdf_unreadable');
+};
+same(
+  'r20: with no file, or a reading that fails or is not text, the saved text stays',
+  (
+    await Promise.all([
+      renewedText({ report: old20.report }, reader20),
+      renewedText(old20, failed20),
+      renewedText(old20, async () => ({ reportText: cut16, reportSource: {} })),
+      renewedText(old20, async () => ({ reportText: ' ' })),
+    ])
+  ).map((t) => t === old20.report),
+  [true, true, true, true],
 );
 
 const ok = results.every(Boolean);

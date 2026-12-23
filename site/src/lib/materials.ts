@@ -10,6 +10,8 @@ import { htmlBytesToText, htmlTables } from './html';
 import { odsSheets, odtToText } from './odf';
 import { pdfToText } from './pdf';
 import { pptxToText } from './pptx';
+import { fetchPage, fillFromPage, type Fill } from './printed';
+import { isClipped } from './pdftext';
 import { rtfToText } from './rtf';
 import { sniff, type Kind as SniffKind } from './sniff';
 import { SAMPLES } from './store';
@@ -38,6 +40,8 @@ export type Materials = {
   /** A table to check that is a file of its own (a summary made from the data): its sheets and the one in use. It is
    *  checked against the data file the way a workbook's report sheet is checked against the other sheets. */
   reportBook?: { fileName: string; sheets: Sheet[]; sheet: number };
+  /** A PDF of a printed web page whose cut lines were filled from the page at its address, or why they were not. */
+  reportFill?: Fill;
   /** The files as chosen, so the two can be swapped. Memory only. */
   reportFile?: File;
   dataFile?: File;
@@ -82,7 +86,7 @@ export async function isDataFile(f: File): Promise<boolean> {
   return SHEET_KINDS.includes(kind) || /\.(csv|tsv|xlsx|xlsm|xls|et|ods)$/i.test(f.name);
 }
 
-type ReportFile = Pick<Materials, 'reportName' | 'reportText' | 'reportSource' | 'reportSheet' | 'reportBook' | 'reportFile'>;
+type ReportFile = Pick<Materials, 'reportName' | 'reportText' | 'reportSource' | 'reportSheet' | 'reportBook' | 'reportFile' | 'reportFill'>;
 
 /** The sheets of a spreadsheet file, or null when it is not one. CSV and other text tables are one sheet. */
 async function sheetsOf(f: File, bytes: Uint8Array, kind: SniffKind): Promise<Sheet[] | null> {
@@ -104,6 +108,7 @@ export function bookReport(fileName: string, sheets: Sheet[], sheet: number): Re
     reportSource: undefined,
     reportSheet: undefined,
     reportBook: { fileName, sheets, sheet },
+    reportFill: undefined,
   };
 }
 
@@ -121,11 +126,16 @@ export async function readReportFile(f: File): Promise<ReportFile> {
     return { ...out, reportFile: f };
   }
   let reportSource: Materials['reportSource'];
+  let reportFill: Fill | undefined;
   let text: string;
   switch (kind) {
-    case 'pdf':
-      text = await pdfToText(bytes);
+    case 'pdf': {
+      const read = await pdfToText(bytes);
+      text = read.text;
+      // A printed web page that lost the ends of its lines: they are filled from the page at the address it printed.
+      if (read.address && isClipped(text)) ({ text, fill: reportFill } = await fillFromPage(text, read.address, (a) => fetchPage(a)));
       break;
+    }
     case 'docx':
       text = await docxToText(bytes.buffer as ArrayBuffer);
       break;
@@ -152,7 +162,7 @@ export async function readReportFile(f: File): Promise<ReportFile> {
   }
   if (enc(text).length > 2 * 1024 * 1024) throw new Error('report_too_large');
   if (!text.trim()) throw new Error('report_empty');
-  return { reportName: f.name, reportText: text, reportSource, reportSheet: undefined, reportBook: undefined, reportFile: f };
+  return { reportName: f.name, reportText: text, reportSource, reportSheet: undefined, reportBook: undefined, reportFile: f, reportFill };
 }
 
 /** Text tables in any common separator (tab, semicolon, pipe) become CSV; comma-separated text stays as it is. */
@@ -188,6 +198,7 @@ export const sheetReport = (fileName: string, sheets: Sheet[], sheet: number): P
   reportText: sheetText(sheets[sheet]),
   reportSource: undefined,
   reportSheet: sheet,
+  reportFill: undefined,
 });
 
 /** A whole workbook reviewed by roles: its summary sheets are the report, its data sheets the tables. */
@@ -207,6 +218,7 @@ export function wholeBook(file: File | undefined, fileName: string, sheets: Shee
     roles,
     reportBook: undefined,
     reportFile: undefined,
+    reportFill: undefined,
     dataFile: file,
   };
 }
@@ -224,7 +236,7 @@ export function bothFromOne(file: File | undefined, fileName: string, sheets: Sh
   return wholeBook(file, fileName, sheets, roles);
 }
 
-const NO_REPORT = { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined, reportFile: undefined };
+const NO_REPORT = { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined, reportFile: undefined, reportFill: undefined };
 
 /** The person's files with a new data file: a workbook that holds its own report brings it along, unless a report was
  *  chosen already. */
@@ -233,7 +245,7 @@ export function withData(mat: Materials, data: DataFile): Materials {
   const next: Materials = {
     ...mat,
     ...data,
-    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined, roles: undefined }),
+    ...(own ? {} : { reportName: '', reportText: '', reportSource: undefined, reportSheet: undefined, reportBook: undefined, reportFill: undefined, roles: undefined }),
   };
   const src = data.csvSource;
   if (own || src?.kind !== 'xlsx' || src.sheet !== WHOLE) return next;

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import worker, { DAILY_USD, PER_VISITOR_USD, shapeProblem } from '../worker/index.js';
+import worker, { addressProblem, DAILY_USD, PAGE_BYTES, PAGES_PER_DAY, PAGES_PER_VISITOR, PER_VISITOR_USD, shapeProblem } from '../worker/index.js';
 
 function sampleFile() {
   if (process.argv[2]) return process.argv[2];
@@ -188,6 +188,112 @@ check(
     throw new Error('offline');
   })) === true,
 );
+
+// /api/page: one public web page for the page, through a fake web (no network).
+{
+  const PAGE = '<html><head><meta charset="utf-8"></head><body><p>made-up page</p></body></html>';
+  const sent = [];
+  /** A fake web: each address answers as `sites` says (a function of the request, or a Response to clone). */
+  const web = (sites) => async (address, init) => {
+    sent.push({ address, init });
+    const site = sites[address];
+    if (!site) throw new Error('no such host');
+    return typeof site === 'function' ? site(init) : site.clone();
+  };
+  const html = (body = PAGE, extra = {}) => new Response(body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...extra } });
+  const getPage = (address, env, upstream, { ip = '7.7.7.7', method = 'GET', headers = { 'x-reportcheck': 'page' } } = {}) =>
+    worker.page(
+      new Request('https://reportcheck.example.org/api/page?url=' + encodeURIComponent(address), { method, headers: { 'cf-connecting-ip': ip, cookie: 'session=secret', authorization: 'Bearer secret', ...headers } }),
+      env,
+      ctx,
+      upstream,
+    );
+  const pages = { RC_RELAY: kv() };
+  const site = web({ 'https://news.example.org/a.html': html(PAGE, { 'set-cookie': 'track=1', 'content-security-policy': 'none' }) });
+  const read = await getPage('https://news.example.org/a.html', pages, site);
+  check(
+    'page: a public page comes back as bytes, with the address it was read from',
+    read.status === 200 && (await read.text()) === PAGE && read.headers.get('x-page-url') === 'https://news.example.org/a.html',
+  );
+  check(
+    'page: no cookie or type of the other site, and served as a download',
+    read.headers.get('set-cookie') === null && read.headers.get('content-type') === 'application/octet-stream' && /attachment/.test(read.headers.get('content-disposition')) &&
+      /sandbox/.test(read.headers.get('content-security-policy')) && read.headers.get('x-page-type') === 'text/html; charset=utf-8',
+  );
+  const asked = sent[sent.length - 1]?.init ?? { headers: {} };
+  check(
+    'page: nothing of the visitor is sent on (no cookie, no authorization), only GET with a generic agent',
+    asked.method === 'GET' && asked.redirect === 'manual' && !('cookie' in asked.headers) && !('authorization' in asked.headers) && /^Mozilla\/5\.0 \(compatible; ReportCheck/.test(asked.headers['user-agent']),
+  );
+  const status = async (address, env = pages, upstream = site, opts) => (await getPage(address, env, upstream, opts)).status;
+  const typeOf = async (address, env = pages, upstream = site, opts) => (await (await getPage(address, env, upstream, opts)).json().catch(() => ({ error: {} }))).error.type;
+  check('page: only GET', (await status('https://news.example.org/a.html', pages, site, { method: 'POST' })) === 405);
+  check('page: only this site\'s page asks (a link cannot set the header)', (await status('https://news.example.org/a.html', pages, site, { headers: { 'x-reportcheck': '' } })) === 403);
+  check('page: off without its store', (await status('https://news.example.org/a.html', {}, site)) === 503);
+  const refusedAddresses = [
+    'ftp://news.example.org/a',
+    'file:///etc/passwd',
+    'http://127.0.0.1/',
+    'http://0x7f.1/',
+    'http://[::1]/',
+    'http://localhost/',
+    'http://printer.local/',
+    'http://intranet/',
+    'https://news.example.org:8443/a.html',
+    'https://user:pw@news.example.org/a.html',
+    'https://reportcheck.example.org/',
+    'not an address',
+  ];
+  const before = sent.length;
+  const refusals = await Promise.all(refusedAddresses.map((a) => typeOf(a)));
+  check('page: an address that is not a public page on its default port is refused unread', refusals.every((t) => t === 'address') && sent.length === before);
+  check('page: addressProblem agrees', refusedAddresses.every((a) => addressProblem(a, 'reportcheck.example.org') === 'address') && addressProblem('http://news.example.org:80/a') === null);
+  const kinds = web({
+    'https://files.example.org/data.pdf': new Response('%PDF-1.7', { status: 200, headers: { 'content-type': 'application/pdf' } }),
+    'https://files.example.org/big.html': new Response('x', { status: 200, headers: { 'content-type': 'text/html', 'content-length': String(PAGE_BYTES + 1) } }),
+    'https://files.example.org/stream.html': () => html(new Uint8Array(PAGE_BYTES + 10)),
+    'https://files.example.org/plain.txt': new Response('made-up text', { status: 200, headers: { 'content-type': 'text/plain; charset=gbk' } }),
+    'https://files.example.org/gone.html': new Response('', { status: 404, headers: { 'content-type': 'text/html' } }),
+  });
+  check('page: not HTML or text is refused', (await typeOf('https://files.example.org/data.pdf', pages, kinds)) === 'page_not_html');
+  check(
+    'page: more than 2 MB is refused, whether it says so or not',
+    (await typeOf('https://files.example.org/big.html', pages, kinds)) === 'page_too_large' && (await typeOf('https://files.example.org/stream.html', pages, kinds)) === 'page_too_large',
+  );
+  const plainText = await getPage('https://files.example.org/plain.txt', pages, kinds);
+  check('page: plain text is read, its type passed on', (await plainText.text()) === 'made-up text' && plainText.headers.get('x-page-type') === 'text/plain; charset=gbk');
+  check('page: a page that is not there is unreachable', (await typeOf('https://files.example.org/gone.html', pages, kinds)) === 'page_unreachable');
+  check('page: a host that does not answer is unreachable', (await typeOf('https://nowhere.example.org/', pages, kinds)) === 'page_unreachable');
+  const moved = (to) => new Response(null, { status: 302, headers: { location: to } });
+  const hops = web({
+    'https://a.example.org/1': moved('/2'),
+    'https://a.example.org/2': moved('https://b.example.org/3'),
+    'https://b.example.org/3': html(),
+    'https://c.example.org/inside': moved('http://127.0.0.1/admin'),
+    'https://d.example.org/0': moved('https://d.example.org/1'),
+    'https://d.example.org/1': moved('https://d.example.org/2'),
+    'https://d.example.org/2': moved('https://d.example.org/3'),
+    'https://d.example.org/3': moved('https://d.example.org/4'),
+    'https://d.example.org/4': html(),
+  });
+  const hopped = await getPage('https://a.example.org/1', pages, hops);
+  check('page: redirects are followed, each one checked', hopped.status === 200 && hopped.headers.get('x-page-url') === 'https://b.example.org/3');
+  const beforeInside = sent.length;
+  check('page: a redirect to a machine inside is refused unread', (await typeOf('https://c.example.org/inside', pages, hops)) === 'address' && !sent.slice(beforeInside).some((s) => s.address.includes('127.0.0.1')));
+  check('page: at most three redirects', (await typeOf('https://d.example.org/0', pages, hops)) === 'page_unreachable');
+  const capped = { RC_RELAY: kv() };
+  const one = web({ 'https://news.example.org/a.html': html() });
+  for (let i = 0; i < PAGES_PER_VISITOR; i++) await getPage('https://news.example.org/a.html', capped, one, { ip: '8.8.8.8' });
+  check(
+    'page: a visitor has a daily cap, others go on',
+    (await typeOf('https://news.example.org/a.html', capped, one, { ip: '8.8.8.8' })) === 'page_limit' &&
+      (await status('https://news.example.org/a.html', capped, one, { ip: '9.9.9.9' })) === 200,
+  );
+  const day = new Date().toISOString().slice(0, 10);
+  capped.RC_RELAY.m.set('pages:' + day, String(PAGES_PER_DAY));
+  check('page: the site has a daily cap', (await status('https://news.example.org/a.html', capped, one, { ip: '10.0.0.1' })) === 429);
+}
+
 const ok = results.every(([, v]) => v);
 console.log(ok ? 'RELAY_TEST_OK' : 'RELAY_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

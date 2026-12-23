@@ -15,13 +15,13 @@ import { ownStart, quietIds, reportTables, reviewOrder } from './lib/owntables';
 import { BOOK_BATCH, BOOK_CAP } from './lib/book';
 import { withoutNoise } from './lib/xlsx';
 import { readReportFile } from './lib/materials';
-import { renewedText } from './lib/reread';
+import { renewedReport } from './lib/reread';
 import records from './sample-agent-records.json';
 import { useLang } from './i18n';
 
 /** Raise this when the workbook check gets better: a check saved by another version is done again as a whole on
  *  opening, mismatches and matches included, so a fix reaches results already in the browser without a new upload. */
-const BOOK_VERSION = 20;
+const BOOK_VERSION = 21;
 
 export type { Episode } from './lib/recheck';
 /** A run in progress: the numbers it covers and the ones being worked on now. */
@@ -298,7 +298,8 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
    *  and the tables' total rows checked again. The summary is kept when the text did not change. */
   const renewed = async (check: Check): Promise<Check> => {
     const clean = withoutNoise;
-    const report = clean(await renewedText(check, readReportFile));
+    const reading = await renewedReport(check, readReportFile);
+    const report = clean(reading.report);
     const book = (check.book ?? []).map((t) => ({
       ...t,
       rows: t.rows.map((r) => r.map(clean)),
@@ -316,6 +317,7 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
     const fresh: Check = {
       ...check,
       report,
+      reportFill: reading.reportFill,
       book,
       result,
       ...(own ? { own: { spans: own.spans } } : {}),

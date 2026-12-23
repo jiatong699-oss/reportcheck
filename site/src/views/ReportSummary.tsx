@@ -63,8 +63,8 @@ export function ReportSummary({
     by('raw') ? t(`${by('raw')} key numbers are figures the report gives, to be checked against their source.`, `${by('raw')} 个重点数字是报告给出的原始数据，只能对照原始来源。`) : '',
     by('cut')
       ? t(
-          `${by('cut')} key numbers lost the numbers that would check them where the printed page was cut; check the page’s address or its saved text instead.`,
-          `${by('cut')} 个重点数字用来核对的数在打印网页时被截掉了，用网址或另存的网页正文重新核对就能核对。`,
+          `${by('cut')} key numbers lost the numbers that would check them where the printed page was cut; enter the page’s address on the start page, or add its saved text, to check them.`,
+          `${by('cut')} 个重点数字用来核对的数在打印网页时被截掉了，在开始页输入网页的网址或放入另存的网页正文，重新核对就能核对。`,
         )
       : '',
     by('lastyear') ? t(`${by('lastyear')} key numbers compare with last year and need last year’s data.`, `${by('lastyear')} 个重点数字是和上年的比较，需要上年数据。`) : '',

@@ -151,8 +151,8 @@ export const outsideNote = (kind: 'lastyear' | 'cut' | 'raw', lang: Lang) =>
   kind === 'cut'
     ? L(
         lang,
-        'The numbers that would check it were cut off when the web page was printed (marked ⟨…⟩). Check the page’s address or its saved text instead, and it can be checked.',
-        '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；用网址或另存的网页正文重新核对就能核对。',
+        'The numbers that would check it were cut off when the web page was printed (marked ⟨…⟩). Enter the page’s address on the start page, or add its saved text, and it can be checked.',
+        '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；在开始页输入网页的网址，或放入另存的网页正文，重新核对就能核对。',
       )
     : kind === 'raw'
       ? L(

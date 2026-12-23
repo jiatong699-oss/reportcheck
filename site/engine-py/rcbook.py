@@ -272,6 +272,9 @@ _LEVEL_OF_SHARE = re.compile(r'^[一-鿿]?[，,]\s*占')
 _CHANGED_BY = re.compile(r'(?:增加|减少|增长|下降|多|少)了?\s*$')
 _CUT = '⟨…⟩'
 _CJK = re.compile(r'[一-鿿]+')
+# A rate of change written after its level and the change in it: "1640.0万人，减少80.0万人，下降4.7%".
+_RATE_VERB = re.compile(r'(增长|下降|提高|降低|减少|增加|上升|回落)了?\s*$')
+_FALLS = ('下降', '降低', '减少', '回落', '少')
 
 
 def _common(a, b):
@@ -1090,9 +1093,66 @@ class BookEnv:
             'convert': None,
         }
 
+    def rate_reading(self, cid):
+        """A rate of change written after its level and the change in it, all in one clause ("从业人员1640.0万人，减少
+        80.0万人，下降4.7%"), as a reading: the change divided by the earlier level, the level less the change (plus it
+        for a fall). The clause runs back to the last "；", "。" or line, so a cut in another clause of the sentence does
+        not stop it; a cut in its own, a change and a rate that go different ways, or a level and a change in other
+        units do. None otherwise."""
+        if not self.own or _unit(self.claims[cid]['literal']) != 'percent':
+            return None
+        start = self.claims[cid]['location']['start']
+        clause = re.split(r'[。；;\n]', self._text(max(0, start - 200), start))[-1]
+        verb = _RATE_VERB.search(clause)
+        if not verb or _CUT in clause:
+            return None
+        begin = start - len(clause.encode('utf-16-le')) // 2
+        rows = {r[0].strip() for r in self.own.rows}
+        before = sorted(
+            (
+                c
+                for i, c in self.claims.items()
+                if i in rows
+                and begin <= c['location']['start']
+                and c['location']['end'] <= start
+                and _unit(c['literal']) not in ('percent', 'pp')
+            ),
+            key=lambda c: c['location']['start'],
+        )
+        if len(before) < 2:
+            return None
+        level, change = before[-2], before[-1]
+        moved = _CHANGED_BY.search(self._text(change['location']['start'] - 6, change['location']['start']))
+        if not moved or self._measure(level) != self._measure(change):
+            return None
+        fall = moved.group(0).strip().rstrip('了') in _FALLS
+        if fall != (verb.group(1) in _FALLS):
+            return None
+        term = lambda c, sign='plus': {  # noqa: E731
+            'sign': sign,
+            'table': self.own.name,
+            'function': 'sum',
+            'column': self.own.headers[1],
+            'filters': [{'column': self.own.headers[0], 'values': [c['claim_id']]}],
+        }
+        return {
+            'id': cid,
+            'reading': ('下降' if fall else '增长')
+            + '的幅度：'
+            + change['literal']
+            + '除以此前的'
+            + level['literal']
+            + ('加' if fall else '减')
+            + change['literal'],
+            'kind': 'amount',
+            'add': [term(change)],
+            'divide_by': [term(level), term(change, 'plus' if fall else 'minus')],
+            'convert': None,
+        }
+
     def program_share(self, cid):
-        """share_reading worked out: {'book', 'value'} as an answer would give, or None."""
-        number = self.share_reading(cid)
+        """share_reading, or rate_reading, worked out: {'book', 'value'} as an answer would give, or None."""
+        number = self.share_reading(cid) or self.rate_reading(cid)
         if not number:
             return None
         try:
@@ -1315,8 +1375,9 @@ def run_book(env, call, max_calls=MAX_CALLS):
         return answer, outcomes
 
     blocked = {i: env.finding(i, {'blocked': env.claims[i]['parse_reason']}) for i in env.blocked}
-    # Settled by the program, not asked about: a share whose level and total the report states, when it comes out, and
-    # a number an earlier request already showed agreeing with a share or rate of its sentence.
+    # Settled by the program, not asked about: a share whose level and total the report states, or a rate whose level
+    # and change its clause gives, when it comes out, and a number an earlier request already showed agreeing with a
+    # share or rate of its sentence.
     settled, shares = {}, {i: env.program_share(i) for i in env.ids}
     for i in env.ids:
         if 'in_relation' in (env.prior.get(i) or {}).get('warnings', []):
@@ -1346,8 +1407,8 @@ def run_book(env, call, max_calls=MAX_CALLS):
         again = ask(wrong, history)[1]
         # A calculation tried only because it was asked for again, that fails, does not undo what the first answer said.
         outcomes.update({i: first[i] if 'error' in o and 'missing' in first[i] else o for i, o in again.items()})
-    # A share whose level and total the report states does not need outside data, whatever the model said: the
-    # program's reading stands in for an answer without a calculation.
+    # A share whose level and total the report states, or a rate whose level and change its clause gives, does not need
+    # outside data, whatever the model said: the program's reading stands in for an answer without a calculation.
     outcomes.update({i: shares[i] for i in asked if shares[i] and 'value' not in outcomes[i]})
     findings = {**blocked, **settled, **{i: env.safe_finding(i, outcomes[i]) for i in asked}}
     # A number the same row gives in another currency, before it is called a mismatch or asked about again; numbers of

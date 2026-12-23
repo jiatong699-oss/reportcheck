@@ -8,6 +8,7 @@ import { comparedIds, ownStart, reportTables, tableIds } from '../lib/owntables'
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
 import { aloneTables, csvFrom, dataTables, enc, type Materials, ownFiles, readDropped, sampleMaterials, tableText, WHOLE } from '../lib/materials';
+import { fetchPage, fillNote, pageFile } from '../lib/printed';
 import { keptFile } from '../lib/reread';
 import { newId, SAMPLES, saveCheck } from '../lib/store';
 import { type Check } from '../types';
@@ -47,7 +48,7 @@ export function StartView(p: Props) {
       files.push({
         name: mat.reportName,
         role: !mat.reportBook
-          ? t(`${mat.reportName}: the report.`, `${mat.reportName}：报告。`)
+          ? t(`${mat.reportName}: the report.`, `${mat.reportName}：报告。`) + (mat.reportFill ? ' ' + fillNote(mat.reportFill, lang) : '')
           : dataName
             ? t(`${mat.reportName}: a table to check against the data.`, `${mat.reportName}：要核对的表格，和数据核对。`)
             : t(`${mat.reportName}: a table, looked at on its own.`, `${mat.reportName}：表格，单独查看。`),
@@ -124,6 +125,24 @@ export function StartView(p: Props) {
       setReading(false);
     }
   };
+  /** A web page by its address, read through the site as a report file of its own (kept with the check like a file). */
+  const [address, setAddress] = useState('');
+  const addAddress = async () => {
+    const typed = address.trim();
+    if (!typed) return;
+    setErr(null);
+    setReading(true);
+    try {
+      const page = await fetchPage(/^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : 'https://' + typed);
+      const have = mat.sampleId ? [] : [mat.dataFile].filter((f): f is File => !!f);
+      p.setMaterials({ ...(await readDropped([...have, pageFile(page)])), ...fresh });
+      setAddress('');
+    } catch (e) {
+      setErr(errorText((e as Error).message, lang));
+    } finally {
+      setReading(false);
+    }
+  };
   const clear = () => {
     setErr(null);
     p.setMaterials({ ...sampleMaterials(SAMPLES[0].id), sampleId: undefined, reportName: '', reportText: '', csvName: '', csvText: '', csvBytes: new Uint8Array(), base: undefined });
@@ -184,6 +203,7 @@ export function StartView(p: Props) {
       reportName: mat.reportName,
       report: mat.reportText,
       reportFile: await keptFile(mat),
+      reportFill: mat.reportFill,
       csv: '',
       contract: { columns: [], status: 'confirmed' },
       result,
@@ -257,6 +277,7 @@ export function StartView(p: Props) {
       reportName: mat.reportName,
       report: mat.reportText,
       reportFile: await keptFile(mat),
+      reportFill: mat.reportFill,
       csv: '',
       contract: { columns: [], status: 'confirmed' },
       result: start.result,
@@ -334,6 +355,26 @@ export function StartView(p: Props) {
             )}
             {whole && skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
             {mat.reportSource && mat.reportSource.encoding !== 'utf-8' && encodingPicker('report', mat.reportSource.encoding)}
+            <form
+              className="file-address"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void addAddress();
+              }}
+            >
+              <input
+                type="text"
+                inputMode="url"
+                value={address}
+                disabled={reading}
+                placeholder={t('or enter a web page’s address', '或输入网址')}
+                aria-label={t('Web page address', '网页网址')}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+              <button className="text-button" type="submit" disabled={reading || !address.trim()}>
+                {t('Read', '读取')}
+              </button>
+            </form>
             {mat.csvSource?.kind === 'text' && mat.csvSource.encoding !== 'utf-8' && encodingPicker('csv', mat.csvSource.encoding)}
           </div>
           <div className="file-actions">

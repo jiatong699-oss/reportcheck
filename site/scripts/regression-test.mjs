@@ -9,11 +9,13 @@ import { inWritten, writtenLiteral } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { comparedIds, nearCut, OWN, outsideKind, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
-import { isClipped, pdfPagesToText } from '../src/lib/pdftext.ts';
-import { keptFile, renewedText } from '../src/lib/reread.ts';
+import { CLIPPED, isClipped, pdfPagesToText, printedAddress } from '../src/lib/pdftext.ts';
+import { fetchPage, fillCuts, fillFromPage, fillNote, pageFile, pageText, SAME_SHARE } from '../src/lib/printed.ts';
+import { keptFile, renewedReport, renewedText } from '../src/lib/reread.ts';
 import { sheetTables } from '../src/startdata.ts';
 import { listedOf, OUTSIDE_KINDS, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
+import { htmlToText } from '../src/lib/html.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
 import { withoutNoise, xlsxSheets } from '../src/lib/xlsx.ts';
@@ -621,7 +623,7 @@ same(
   [outsideNote('raw', 'zh'), outsideNote('cut', 'zh'), outsideShort('lastyear', 'zh')],
   [
     '报告里没有能算出它的数（分项、总数、占比或增速），这是报告给出的原始数，只能对照原始来源。',
-    '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；用网址或另存的网页正文重新核对就能核对。',
+    '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；在开始页输入网页的网址，或放入另存的网页正文，重新核对就能核对。',
     '和上年的比较',
   ],
 );
@@ -639,6 +641,129 @@ same(
   'r21: a number written with ‰ is listed with it',
   [writtenLiteral(text21, '2.3', claims21[0].location.end), writtenLiteral(text21, '120.0万亿', claims21[1].location.end), writtenLiteral('2.3‰', '2.3‰', 4)],
   ['2.3‰', '120.0万亿', '2.3‰'],
+);
+
+// ---- round 22: a web page printed wider than the paper lost the ends of its lines, and the site asked the person to
+// find them. The footer carries the page's address: the page is read through /api/page and, when it is the same
+// document, each cut is filled with the words the page has there. Made-up bulletin and page.
+const html22 = (body) =>
+  new TextEncoder().encode(`<html><head><meta charset="utf-8"><title>示例</title></head><body><nav>首页 新闻 数据</nav>${body}</body></html>`);
+const article22 =
+  '<h1>示例城市统计公报</h1><p>全年地区生产总值8000.0亿元，比上年增长5.0%。其中，第一产业增加值400.0亿元，第二产业增加值3000.0亿元，第三产业增加值4600.0亿元。年末常住人口1200.0万人，比上年末增加12.0万人，增长1.0%；城镇人口900.0万人，乡村人口300.0万人。</p><p>全年居民人均可支配收入56000元，比上年增长6.0%。</p>';
+const page22 = pageText({ type: 'text/html', bytes: html22(article22) });
+const pdf22 =
+  '示例城市统计公报\n\n全年地区生产总值8000.0亿元，比上年增长5.0%。其中，第一产业增加值400.0亿元，第二产业增加值3000.0⟨…⟩\n\n4600.0亿元。年末常住人口1200.0万人，比上年末增加12.0万人，增长1.0%；城镇人口900.0万人，乡村人⟨…⟩\n\n全年居民人均可支配收入56000元，比上年增长6.0%。\n';
+const whole22 =
+  '示例城市统计公报\n\n全年地区生产总值8000.0亿元，比上年增长5.0%。其中，第一产业增加值400.0亿元，第二产业增加值3000.0亿元，第三产业增加值4600.0亿元。年末常住人口1200.0万人，比上年末增加12.0万人，增长1.0%；城镇人口900.0万人，乡村人口300.0万人。\n\n全年居民人均可支配收入56000元，比上年增长6.0%。\n';
+const filled22 = fillCuts(pdf22, page22);
+same('r22: the same page fills every cut, and a sentence the cut split goes on', [filled22.same, filled22.filled, filled22.text], [true, 2, whole22]);
+same('r22: a page holding its text twice still fills', fillCuts(pdf22, pageText({ type: 'text/html', bytes: html22(article22 + article22) })).text, whole22);
+const menu22 = pdf22.replace('3000.0⟨…⟩\n\n', '3000.0⟨…⟩\n\n首页 新闻 数据⟨…⟩\n\n');
+same('r22: the menu bar a browser printed between two cuts is passed over', fillCuts(menu22, page22), { text: whole22, filled: 3, same: true });
+const other22 = pageText({ type: 'text/html', bytes: html22('<p>另一份公报：全年粮食产量700.0万吨，比上年增长2.0%。年末耕地面积300.0万亩。</p>') });
+same('r22: another page is refused, nothing filled', fillCuts(pdf22, other22), { text: pdf22, filled: 0, same: false });
+check('r22: the same document means most of the PDF is in the page', SAME_SHARE >= 0.75 && SAME_SHARE < 1);
+const twice22 = pageText({
+  type: 'text/html',
+  bytes: html22(article22 + article22.replace('亿元，第三产业增加值', '亿元，其余产业增加值')),
+});
+same('r22: words that differ between two places on the page leave the cut', fillCuts(pdf22, twice22).text.split(CLIPPED).length - 1, 1);
+const get22 = (bytes) => async (address) => ({ url: address, type: 'text/html; charset=utf-8', bytes });
+const ok22 = await fillFromPage(pdf22, 'https://stats.example.org/2026/bulletin.html', get22(html22(article22)));
+const bad22 = await fillFromPage(pdf22, 'https://stats.example.org/2026/bulletin.html', get22(html22('<p>另一份公报：全年粮食产量700.0万吨，比上年增长2.0%。年末耕地面积300.0万亩，比上年增加1.0万亩。</p>')));
+const down22 = await fillFromPage(pdf22, 'https://stats.example.org/2026/bulletin.html', async () => {
+  throw new Error('page_unreachable');
+});
+same(
+  'r22: filled, or the cuts kept as they were with the reason',
+  [ok22.text === whole22, ok22.fill, bad22.text === pdf22, bad22.fill.kind, down22.text === pdf22, down22.fill.kind, isClipped(down22.text)],
+  [true, { host: 'stats.example.org', kind: 'filled', count: 2 }, true, 'mismatch', true, 'unreachable', true],
+);
+same(
+  'r22: one line says what happened, naming the site read',
+  [fillNote(ok22.fill, 'zh'), fillNote(down22.fill, 'zh'), fillNote(bad22.fill, 'zh')],
+  [
+    '这份 PDF 是打印的网页，行尾被截掉了；已从原网页（stats.example.org）补全 2 处。',
+    '这份 PDF 是打印的网页，行尾被截掉了；原网页（stats.example.org）打不开，没有补全。',
+    '这份 PDF 是打印的网页，行尾被截掉了；已读取原网页（stats.example.org），但网页内容和 PDF 对不上，没有补全。',
+  ],
+);
+same(
+  'r22: the address a browser printed in the footer, unless it was shortened',
+  [
+    printedAddress([page([['正文一行', 700], ['https://stats.example.org/2026/bulletin.html 1/2', 20]])]),
+    printedAddress([page([['正文一行', 700], ['https://stats.example.org/2026/very-long-…/bulletin.html 1/2', 20]])]),
+    printedAddress([page([['正文一行', 700], ['file:///C:/bulletin.html 1/2', 20]])]),
+  ],
+  ['https://stats.example.org/2026/bulletin.html', undefined, undefined],
+);
+const calls22 = [];
+const fake22 = (status, headers, body) => async (url, init) => {
+  calls22.push([url, init?.headers?.['x-reportcheck']]);
+  return new Response(body, { status, headers });
+};
+const got22 = await fetchPage('https://stats.example.org/a b.html', fake22(200, { 'x-page-url': 'https://stats.example.org/a%20b.html', 'x-page-type': 'text/html' }, 'x'));
+const failed22 = async (f) => {
+  try {
+    await fetchPage('https://stats.example.org/a.html', f);
+    return 'read';
+  } catch (e) {
+    return e.message;
+  }
+};
+same(
+  'r22: the page asks the site for the page, and tells its errors apart',
+  [
+    calls22[0],
+    got22.url,
+    await failed22(fake22(200, { 'content-type': 'text/html' }, '<html>the site itself</html>')),
+    await failed22(fake22(429, { 'content-type': 'application/json' }, '{"error":{"type":"page_limit"}}')),
+    await failed22(fake22(400, { 'content-type': 'application/json' }, '{"error":{"type":"address"}}')),
+    await failed22(fake22(502, {}, 'bad gateway')),
+    await failed22(async () => {
+      throw new TypeError('offline');
+    }),
+  ],
+  [['/api/page?url=https%3A%2F%2Fstats.example.org%2Fa%20b.html', 'page'], 'https://stats.example.org/a%20b.html', 'page_unreachable', 'page_limit', 'page_address', 'page_unreachable', 'page_unreachable'],
+);
+const fallback22 = errorText('no_such_code', 'zh');
+check('r22: each of those errors has words', ['page_unreachable', 'page_limit', 'page_address', 'page_not_html', 'page_too_large'].every((c) => errorText(c, 'zh') !== fallback22));
+same(
+  'r22: a page read by its address is a file named by it',
+  [
+    pageFile({ url: 'https://stats.example.org/2026/bulletin.html', type: 'text/html', bytes: html22('') }).name,
+    pageFile({ url: 'https://stats.example.org/', type: 'text/html', bytes: html22('') }).name,
+    pageFile({ url: 'https://stats.example.org/notes', type: 'text/plain; charset=utf-8', bytes: new Uint8Array([97]) }).name,
+  ],
+  ['stats.example.org · bulletin.html', 'stats.example.org.html', 'stats.example.org · notes.txt'],
+);
+same(
+  'r22: a page that holds its text again for small screens is read once; table rows and short lines may repeat',
+  htmlToText(`${article22}<table><tr><td>项目</td><td>数值</td></tr></table><p>单位：亿元</p><div class="mobile pchide">${article22}<table><tr><td>项目</td><td>数值</td></tr></table><p>单位：亿元</p></div>`),
+  [
+    '# 示例城市统计公报',
+    '全年地区生产总值8000.0亿元，比上年增长5.0%。其中，第一产业增加值400.0亿元，第二产业增加值3000.0亿元，第三产业增加值4600.0亿元。年末常住人口1200.0万人，比上年末增加12.0万人，增长1.0%；城镇人口900.0万人，乡村人口300.0万人。',
+    '全年居民人均可支配收入56000元，比上年增长6.0%。',
+    '项目\t数值',
+    '单位：亿元',
+    '# 示例城市统计公报',
+    '项目\t数值',
+    '单位：亿元',
+  ].join('\n\n') + '\n',
+);
+const saved22 = { report: whole22, reportFile: kept20, reportFill: ok22.fill };
+same(
+  'r22: a check made new reads the page again; one that cannot be read now keeps the text it was filled to',
+  [
+    await renewedReport(saved22, async () => ({ reportText: pdf22, reportFill: down22.fill })),
+    await renewedReport({ report: pdf22, reportFile: kept20 }, async () => ({ reportText: whole22, reportFill: ok22.fill })),
+    await renewedReport({ ...saved22, report: 'older' }, async () => ({ reportText: whole22, reportFill: ok22.fill })),
+  ],
+  [
+    { report: whole22, reportFill: ok22.fill },
+    { report: whole22, reportFill: ok22.fill },
+    { report: whole22, reportFill: ok22.fill },
+  ],
 );
 
 const ok = results.every(Boolean);

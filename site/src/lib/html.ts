@@ -105,12 +105,26 @@ export function htmlToText(html: string): string {
     )
     .replace(/<[^>]+>/g, '');
   s = entities(s).replace(/[  \r\f\v]+/g, ' ');
+  // A page may hold its text twice, one copy for small screens that style sheets hide on large ones: a long paragraph
+  // the same, word for word, as one before it is that copy. Table rows and short lines (a unit, a source) may repeat.
+  const seen = new Set<string>();
   return (
     s
       .split('\n')
       .map((l) => l.replace(/^[ \t]+|[ \t]+$/g, ''))
       .join('\n')
-      .replace(/\n{3,}/g, '\n\n')
+      .split(/\n{2,}/)
+      .filter((para) => {
+        const key = para.replace(/\s+/g, '');
+        if (key.length < REPEATED || para.includes('\t')) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .join('\n\n')
       .trim() + '\n'
   );
 }
+
+/** The shortest paragraph dropped when it repeats one before it. */
+const REPEATED = 20;

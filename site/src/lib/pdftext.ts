@@ -66,6 +66,17 @@ function join(a: string, b: string): string {
   return CJK.test(a.slice(-1)) || CJK.test(b[0] ?? '') ? a + b : a + ' ' + b;
 }
 
+/** The address a browser printed in the footer of a web page, when it is a whole http(s) address (a long one is
+ *  shortened with an ellipsis, and that one cannot be read). */
+export function printedAddress(pages: PdfItem[][]): string | undefined {
+  for (const page of pages)
+    for (const l of lines(page)) {
+      const m = PRINTED_FOOTER.test(l.text) ? /^(https?:\/\/\S+)\s/.exec(l.text) : null;
+      if (m && !/…|\.\.\./.test(m[1])) return m[1];
+    }
+  return undefined;
+}
+
 /** One string for the whole document: paragraphs separated by a blank line, as the report reader expects. */
 export function pdfPagesToText(pages: PdfItem[][]): string {
   const paragraphs: string[] = [];

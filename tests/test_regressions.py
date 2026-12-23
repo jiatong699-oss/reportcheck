@@ -1138,3 +1138,42 @@ class Round19(TestCase):
         # The same reading with nothing cut off is a mismatch: 2000.0 + 1000.0 is not 5000.0.
         whole = '全国从业人员5000.0万人，其中第一产业从业人员2000.0万人，其他人员1000.0万人。\n'
         self.assertEqual(self.sum_of_parts(whole)['verdict'], 'mismatch')
+
+
+class Round22(TestCase):
+    """A rate of change written after its level and the change in it, in one clause (made-up figures): the program
+    works it out itself, whatever reading the model gives, even when a later clause of the sentence runs into a line a
+    printed page cut off."""
+
+    run_book = Round19.run_book
+    TEXT = '第二产业从业人员1640.0万人，减少80.0万人，下降4.7%；第三产业从业人员2600⟨…⟩\n\n个体户从业人员1500.0万人。\n'
+
+    def level_only(self, rate, change, level):
+        """The model's reading of the rate: the change over the level now (80.0 / 1640.0 = 4.9%, not 4.7%)."""
+
+        def answer(x, ids):
+            mine = lambda lit: term('报告里的数', '数值', 编号=[ids[lit]])  # noqa: E731
+            return {'reading': '降幅', 'kind': 'amount', 'add': [mine(change)], 'divide_by': [mine(level)], 'convert': None}
+
+        return answer
+
+    def test_r22_a_rate_is_worked_out_from_its_own_clause(self):
+        # 80.0 / (1640.0 + 80.0) = 4.65%, written 4.7%: settled by the program, the model not asked.
+        calls, found = self.run_book(self.TEXT, ['4.7%'], self.level_only('4.7%', '80.0万', '1640.0万'))
+        f = found['4.7%']
+        self.assertEqual((calls, f['verdict'], f['reason_code'], f['book'].get('by_program')), (0, 'match', 'consistent', True))
+        self.assertEqual([t['literal'] for t in f['book']['divide_by']], ['1640.0万', '80.0万'])
+
+    def test_r22_a_rise_divides_by_the_level_less_the_change(self):
+        text = '门店数量2400.0万个，增加400.0万个，增长20.0%；仓库8⟨…⟩\n'
+        calls, found = self.run_book(text, ['20.0%'], self.level_only('20.0%', '400.0万', '2400.0万'))
+        self.assertEqual((calls, found['20.0%']['verdict'], found['20.0%']['book'].get('by_program')), (0, 'match', True))
+
+    def test_r22_a_cut_in_its_own_clause_or_another_direction_is_left_to_the_model(self):
+        for text in (
+            '第二产业从业人员1640.0万人，减少80.0万人，下⟨…⟩\n\n降4.7%；第三产业2600.0万人。\n',
+            '第二产业从业人员1640.0万人，增加80.0万人，下降4.7%；第三产业2600.0万人。\n',
+        ):
+            calls, found = self.run_book(text, ['4.7%'], self.level_only('4.7%', '80.0万', '1640.0万'))
+            self.assertEqual(calls, 1, text)
+            self.assertFalse(found['4.7%']['book'].get('by_program'), text)

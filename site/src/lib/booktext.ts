@@ -138,6 +138,30 @@ export const rateNote = (work: BookWork | undefined, lang: Lang) =>
       )
     : '';
 
+/** The short reason in the list for each of those kinds. */
+export const outsideShort = (kind: 'lastyear' | 'cut' | 'raw', lang: Lang) =>
+  kind === 'cut'
+    ? L(lang, 'Its checking numbers were cut off', '核对用的数被截掉了')
+    : kind === 'raw'
+      ? L(lang, 'A figure the report gives', '报告给出的原始数')
+      : L(lang, 'Compared with last year', '和上年的比较');
+
+/** Why a number of a report checked against itself has no verdict, by how it is shown (owntables.ts outsideKind). */
+export const outsideNote = (kind: 'lastyear' | 'cut' | 'raw', lang: Lang) =>
+  kind === 'cut'
+    ? L(
+        lang,
+        'The numbers that would check it were cut off when the web page was printed (marked ⟨…⟩). Check the page’s address or its saved text instead, and it can be checked.',
+        '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；用网址或另存的网页正文重新核对就能核对。',
+      )
+    : kind === 'raw'
+      ? L(
+          lang,
+          'Nothing in the report works it out (parts, a total, a share or a growth rate): it is a figure the report gives, to be checked against its source.',
+          '报告里没有能算出它的数（分项、总数、占比或增速），这是报告给出的原始数，只能对照原始来源。',
+        )
+      : L(lang, 'It compares with last year, and last year’s figure is not in the report.', '这是和上年的比较，需要上年数据，报告里没有。');
+
 /** A number a share or rate of its sentence is worked out from, and that share or rate agrees. */
 export const relationNote = (work: BookWork | undefined, lang: Lang) =>
   work?.relation

@@ -293,10 +293,18 @@ h3 {
   background: #fff5e5;
   border-bottom-color: #c3aa7e;
 }
-.literal.outside {
+.literal.outside,
+.literal.raw,
+.literal.lastyear {
   color: #55555c;
   background: #f1f1f3;
   border-bottom-color: #c4c4ca;
+}
+/* Its checking numbers were cut off when the page was printed: something the reader can act on, in a calm blue. */
+.literal.cut {
+  color: #2f5d86;
+  background: #eaf2fa;
+  border-bottom-color: #9db9d4;
 }
 .literal.selected {
   outline: 2px solid #7ba7cf;
@@ -334,9 +342,15 @@ h3 {
   background: #fff5e5;
   color: #86581b;
 }
-.tag.outside {
+.tag.outside,
+.tag.raw,
+.tag.lastyear {
   background: #f1f1f3;
   color: #55555c;
+}
+.tag.cut {
+  background: #eaf2fa;
+  color: #2f5d86;
 }
 .ev-title {
   font-size: 16px;

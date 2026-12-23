@@ -174,19 +174,71 @@ export function ownStart<R extends { claims: ClaimLike[]; findings: FindingOf[] 
   };
 }
 
+const CUT = '⟨…⟩';
+/** A figure the cut took the end of, or all of after its first digits ("总计1⟨…⟩", "5120亿⟨…⟩"). */
+const LOST_FIGURE = /\d[\d.]*[万亿千百十个人元%‰]{0,2}$/;
+/** The start of a clause that relates to the number before it. */
+const RELATES = /^\s*(?:其中|比|较|同比|增|减|下降|提高|降低|上升|占|合计|共)/;
+
+/** Whether the numbers that would check this one may be in a line a printed page cut off: its own clause runs
+ *  across a cut (its words or its level lost), a figure of its sentence was cut, or a 其中 clause after it (its parts)
+ *  was. The sentence goes on across a cut line, which the PDF reader ends with a paragraph break of its own. */
+export function nearCut(text: string, start: number, end: number): boolean {
+  if (!text.includes(CUT)) return false;
+  const real = (at: number) => text.startsWith('\n\n', at) && !text.endsWith(CUT, at);
+  let a = start;
+  while (a > 0 && text[a - 1] !== '。' && !real(a - 2)) a--;
+  let b = end;
+  while (b < text.length && text[b] !== '。' && !real(b)) b++;
+  const sentence = text.slice(a, b);
+  const at = start - a;
+  const stops = /[，,；;：:]/g;
+  const bounds = [0, ...[...sentence.matchAll(stops)].map((m) => m.index! + 1), sentence.length + 1];
+  const clauseOf = (k: number) => {
+    const i = bounds.findIndex((x) => x > k);
+    return sentence.slice(bounds[i - 1], bounds[i] - 1);
+  };
+  if (clauseOf(at).includes(CUT)) return true;
+  for (let k = sentence.indexOf(CUT); k >= 0; k = sentence.indexOf(CUT, k + 1)) {
+    if (LOST_FIGURE.test(sentence.slice(0, k))) return true;
+    // The part of the sentence the cut is in, from the last semicolon: "；其中，东⟨…⟩".
+    const part = sentence.slice(Math.max(sentence.lastIndexOf('；', k), sentence.lastIndexOf(';', k)) + 1, k);
+    if (k > at && /^\s*其中/.test(part)) return true;
+    // A clause after it that relates to it was cut: its change ("比2018年末⟨…⟩"), its share or its parts.
+    if (k > at && RELATES.test(clauseOf(k))) return true;
+  }
+  return false;
+}
+
+/** How a number of a report checked against itself that cannot be settled from it is shown, decided by the program:
+ *  compared with last year (set aside, needs last year's data); its checking numbers lost where a printed page cut a
+ *  line; or a figure the report gives with nothing in it to work the figure out from. Undefined for any other. */
+export function outsideKind(
+  text: string,
+  claim: { location: Span },
+  finding: { verdict: string; reason_code?: string | null; book?: { missing?: string } | null },
+): 'lastyear' | 'cut' | 'raw' | undefined {
+  if (finding.verdict !== 'unresolved' || (finding.reason_code !== 'book_external' && finding.reason_code !== 'book_per_capita')) return undefined;
+  if (finding.book?.missing === 'compared_with_last_year') return 'lastyear';
+  return nearCut(text, claim.location.start, claim.location.end) ? 'cut' : 'raw';
+}
+
 /** A report checked against itself, counted over all of its own numbers (not its tables' cells, dates or codes, or
- *  the few the rules leave out): how many compare with last year, how many were checked, how many of those need
- *  outside data, how many wait, and how many requests could not reach. */
+ *  the few the rules leave out): how many compare with last year, how many were checked, how many of those are
+ *  figures with nothing to work them out from (raw) and how many lost their checking numbers at a cut line (cut),
+ *  how many wait, and how many requests could not reach. */
 export function ownCounts(check: { report: string; result: { claims: ClaimLike[]; findings: FindingOf[] }; own?: { spans: Span[] } }) {
   const quiet = quietIds(check);
   const byId = new Map(check.result.findings.map((f) => [f.claim_id, f]));
-  const base = check.result.claims.filter((c) => !quiet.has(c.claim_id) && !c.parse_reason).map((c) => byId.get(c.claim_id));
-  const n = (test: (f: FindingOf) => boolean) => base.filter((f) => f && test(f)).length;
-  const lastYear = n((f) => f.reason_code === 'book_external' && f.book?.missing === 'compared_with_last_year');
-  const outside = n((f) => f.reason_code === 'book_external' || f.reason_code === 'book_per_capita') - lastYear;
+  const base = check.result.claims.filter((c) => !quiet.has(c.claim_id) && !c.parse_reason);
+  const kinds = base.map((c) => (byId.get(c.claim_id) ? outsideKind(check.report, c, byId.get(c.claim_id)!) : undefined));
+  const n = (test: (f: FindingOf) => boolean) => base.filter((c) => byId.get(c.claim_id) && test(byId.get(c.claim_id)!)).length;
+  const lastYear = kinds.filter((k) => k === 'lastyear').length;
+  const raw = kinds.filter((k) => k === 'raw').length;
+  const cut = kinds.filter((k) => k === 'cut').length;
   const waiting = n((f) => f.reason_code === 'book_pending');
   const quota = n((f) => f.reason_code === 'book_quota');
-  return { total: base.length, lastYear, outside, waiting, quota, checked: base.length - lastYear - waiting - quota };
+  return { total: base.length, lastYear, outside: raw + cut, raw, cut, waiting, quota, checked: base.length - lastYear - waiting - quota };
 }
 
 /** The numbers a review takes, in order; the first BOOK_CAP get a place. The summary's key numbers come first, since

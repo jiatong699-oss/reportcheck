@@ -4,15 +4,15 @@
 import fs from 'node:fs';
 import { register } from 'node:module';
 import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
-import { averageNote, bookFormula, bookReason, gapText, rangeNote, relationNote, subtotalText } from '../src/lib/booktext.ts';
-import { inWritten } from '../src/lib/num.ts';
+import { averageNote, bookFormula, bookReason, gapText, outsideNote, outsideShort, rangeNote, relationNote, subtotalText } from '../src/lib/booktext.ts';
+import { inWritten, writtenLiteral } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
-import { comparedIds, OWN, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
+import { comparedIds, nearCut, OWN, outsideKind, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
 import { isClipped, pdfPagesToText } from '../src/lib/pdftext.ts';
 import { keptFile, renewedText } from '../src/lib/reread.ts';
 import { sheetTables } from '../src/startdata.ts';
-import { listedOf, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
+import { listedOf, OUTSIDE_KINDS, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
 import { errorText } from '../src/lib/errors.ts';
 import { noiseOf, readableSpans } from '../src/lib/noise.ts';
 import { stepText } from '../src/lib/steps.ts';
@@ -366,7 +366,7 @@ begun10.result.findings[4] = { claim_id: 'c5', verdict: 'unresolved', reason_cod
 same(
   'r10: one count for the whole report: compared with last year, checked, not reached, waiting',
   ownCounts({ report: text10, result: begun10.result, own: { spans: [] } }),
-  { total: 5, lastYear: 1, outside: 0, waiting: 2, quota: 1, checked: 1 },
+  { total: 5, lastYear: 1, outside: 0, raw: 0, cut: 0, waiting: 2, quota: 1, checked: 1 },
 );
 same('r10: numbers with another number in their paragraph go first', related(text10, claims10, ['c5', 'c1', 'c3'], new Set()), ['c1', 'c3', 'c5']);
 same('r10: a request that failed says why on each number', bookReason('book_quota', { stopped: 'timeout' }, 'zh')?.headline, '请求等待太久，这个数没有核对。下次打开时会再试。');
@@ -443,7 +443,7 @@ const items13 = [
   item13('40 亿元', 'mismatch', 'value_differs'),
 ];
 same('r13: how each number is shown', items13.map(shownOf), ['match', 'outside', 'unresolved', 'outside', 'mismatch']);
-same('r13: counted apart', shownCounts(items13), { match: 1, mismatch: 1, unresolved: 1, outside: 2 });
+same('r13: counted apart', shownCounts(items13), { match: 1, mismatch: 1, unresolved: 1, outside: 2, cut: 0, raw: 0, lastyear: 0 });
 // r17: a figure per head whose report gives the population only at the year's end needs the average from outside; a
 // reading that does not come out through a ratio (口径可能不同) stays to be confirmed.
 same(
@@ -454,8 +454,8 @@ same(
 // r14: a bulletin checked against its own tables, the page narrowed to its key numbers: the first box said 10 numbers
 // checked while the others counted all 40. Every box counts the same numbers.
 const key14 = items13.slice(0, 2);
-same('r14: a workbook check counts every number in every box', stripCounts(items13, key14, true), { match: 1, mismatch: 1, unresolved: 1, outside: 2, all: 5 });
-same('r14: another check counts the numbers shown', stripCounts(items13, key14, false), { match: 1, mismatch: 0, unresolved: 0, outside: 1, all: 2 });
+same('r14: a workbook check counts every number in every box', stripCounts(items13, key14, true), { match: 1, mismatch: 1, unresolved: 1, outside: 2, cut: 0, raw: 0, lastyear: 0, all: 5 });
+same('r14: another check counts the numbers shown', stripCounts(items13, key14, false), { match: 1, mismatch: 0, unresolved: 0, outside: 1, cut: 0, raw: 0, lastyear: 0, all: 2 });
 // r15: then the 待确认 box counted 1 while the list under it, taken from the key numbers alone, said none matched.
 same('r15: the list under a box holds the numbers it counts', listedOf(items13, key14, true, 'unresolved').map((i) => i.reported), ['3.2 万吨']);
 same('r15: and the key numbers first under the first box', listedOf(items13, key14, true, 'all').length, 2);
@@ -563,6 +563,82 @@ same(
     ])
   ).map((t) => t === old20.report),
   [true, true, true, true],
+);
+
+// ---- round 21: a report checked against itself (made-up text, printed wider than the paper) whose numbers cannot be
+// settled from it were all shown as 需外部数据, read as the site not finishing. The program tells them apart: a figure
+// the report gives with nothing to work it out from is 原始数据; one whose checking numbers a cut line took is
+// 原文被截断; one compared with last year stays set aside (需要上年数据).
+const text21 =
+  '一、数据质量\n\n事后抽查表明，数据综合差错率为2.3‰，数据质量符合标⟨…⟩\n\n二、门店资产\n\n全国门店资产总计1⟨…⟩\n\n' +
+  '元，东区120.0万亿元。负债合计80.5万亿元；其中，东⟨…⟩\n\n元。门店营业收入50.2万亿元，利润率⟨…⟩\n\n为3.1%。全国门店630.0万个，比2020年末增长8.0%。\n';
+let from21 = 0;
+const claims21 = ['2.3', '120.0万亿', '80.5万亿', '50.2万亿', '3.1%', '630.0万', '8.0%'].map((literal, k) => {
+  const start = text21.indexOf(literal, from21);
+  from21 = start + literal.length;
+  return { claim_id: `c${k + 1}`, literal, location: { start, end: start + literal.length }, parse_reason: null };
+});
+const outside21 = (c) => ({ claim_id: c.claim_id, verdict: 'unresolved', reason_code: 'book_external', book: c.literal === '8.0%' ? { missing: 'compared_with_last_year' } : { missing: '表格中没有数据' } });
+const findings21 = claims21.map(outside21);
+const kinds21 = claims21.map((c, k) => outsideKind(text21, c, findings21[k]));
+same(
+  'r21: a figure with nothing to work it out from is raw; one whose total, parts or level a cut line took is cut; last year stays apart',
+  kinds21,
+  ['raw', 'cut', 'cut', 'raw', 'cut', 'raw', 'lastyear'],
+);
+same(
+  'r21: a cut line with no figure and no relation to the number does not make it cut; a page with no cut never does',
+  [nearCut(text21, claims21[0].location.start, claims21[0].location.end), nearCut('全国门店资产总计950.0万亿元。', 8, 13)],
+  [false, false],
+);
+same(
+  'r21: a number with a verdict, or one the review has not reached, is none of these',
+  [outsideKind(text21, claims21[0], { verdict: 'match', reason_code: 'consistent' }), outsideKind(text21, claims21[0], { verdict: 'unresolved', reason_code: 'book_pending' })],
+  [undefined, undefined],
+);
+const counts21 = ownCounts({ report: text21, result: { claims: claims21, findings: findings21 }, own: { spans: [] } });
+same('r21: the header counts each cause', [counts21.lastYear, counts21.raw, counts21.cut, counts21.outside], [1, 3, 3, 6]);
+const items21 = claims21.map((c, k) => ({ id: c.claim_id, verdict: 'unresolved', finding: findings21[k], outside: kinds21[k] }));
+const strip21 = stripCounts(items21, items21, true);
+same(
+  'r21: each cause has a box, and a box lists exactly the numbers it counts',
+  OUTSIDE_KINDS.map((k) => [k, strip21[k], listedOf(items21, items21, true, k).map((i) => i.id).join(',')]),
+  [
+    ['cut', 3, 'c2,c3,c5'],
+    ['raw', 3, 'c1,c4,c6'],
+    ['outside', 0, ''],
+    ['lastyear', 1, 'c7'],
+  ],
+);
+same('r21: shown as such, and no longer as needing outside data', [items21.map(shownOf).join(','), strip21.outside], ['raw,cut,cut,raw,cut,raw,lastyear', 0]);
+same(
+  'r21: a workbook check keeps needing outside data',
+  shownOf({ verdict: 'unresolved', finding: { reason_code: 'book_external' } }),
+  'outside',
+);
+same(
+  'r21: the reasons say why, in the words of the boxes, and never of a table',
+  [outsideNote('raw', 'zh'), outsideNote('cut', 'zh'), outsideShort('lastyear', 'zh')],
+  [
+    '报告里没有能算出它的数（分项、总数、占比或增速），这是报告给出的原始数，只能对照原始来源。',
+    '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；用网址或另存的网页正文重新核对就能核对。',
+    '和上年的比较',
+  ],
+);
+const doc21 = outsideApart(
+  { title: 'x', blocks: [{ heading: '核验结果' }, { text: '' }, { table: [['数字', '结论'], ...claims21.map((c) => [c.literal, '待确认'])] }] },
+  items21,
+  'zh',
+);
+same(
+  'r21: the export counts and labels them as the page does',
+  [doc21.blocks[1].text, doc21.blocks[2].table.slice(1).map((r) => r[1]).join(',')],
+  ['共 7 个数字：不一致 0，待确认 0，原文被截断 3，原始数据 3，需要上年数据 1，一致 0。', '原始数据,原文被截断,原文被截断,原始数据,原文被截断,原始数据,需要上年数据'],
+);
+same(
+  'r21: a number written with ‰ is listed with it',
+  [writtenLiteral(text21, '2.3', claims21[0].location.end), writtenLiteral(text21, '120.0万亿', claims21[1].location.end), writtenLiteral('2.3‰', '2.3‰', 4)],
+  ['2.3‰', '120.0万亿', '2.3‰'],
 );
 
 const ok = results.every(Boolean);

@@ -29,9 +29,15 @@ html[data-theme='paper'] {
   background: var(--warn-bg);
   color: var(--warn);
 }
-.tag.outside {
+.tag.outside,
+.tag.raw,
+.tag.lastyear {
   background: #f1f1f3;
   color: #55555c;
+}
+.tag.cut {
+  background: #eaf2fa;
+  color: #2f5d86;
 }
 .top {
   border-bottom-color: var(--line);
@@ -552,8 +558,13 @@ html[data-theme='paper'] {
 .hm-status i.unresolved {
   background: #b07a22;
 }
-.hm-status i.outside {
+.hm-status i.outside,
+.hm-status i.raw,
+.hm-status i.lastyear {
   background: #9a9aa2;
+}
+.hm-status i.cut {
+  background: #6f97bd;
 }
 .hm-status i.match {
   background: #4e9a6d;

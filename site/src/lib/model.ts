@@ -4,12 +4,15 @@ import type { Lang } from '../i18n';
 import { buildView, humanColumn, type CheckView, type ClaimView } from './explain';
 import { formatExact, formatRaw, inWritten, writtenUnit } from './num';
 import { conflicts } from './conflicts';
-import { quietIds } from './owntables';
-import { averageNote, bookFormula, bookReason, rangeNote, rateNote, relationNote, rowNote } from './booktext';
+import { outsideKind, quietIds } from './owntables';
+import { averageNote, bookFormula, bookReason, outsideNote, outsideShort, rangeNote, rateNote, relationNote, rowNote } from './booktext';
 
 export type Item = ClaimView & {
   short: string;
   note: string;
+  /** In a report checked against itself, a number it cannot settle: compared with last year, its checking numbers
+   *  lost at a cut line, or a figure the report gives with nothing to work it out from. */
+  outside?: 'lastyear' | 'cut' | 'raw';
   formulaText: string | null;
   line: number;
   cellRefs: string[];
@@ -168,6 +171,24 @@ export function buildModel(check: Check, lang: Lang): Model {
               ]
                 .filter(Boolean)
                 .join(' ');
+      // A report checked against itself: why a number it cannot settle has no verdict is the program's own sentence (a
+      // figure per head keeps its own, more precise one), never the model's words about tables the reader does not see.
+      const outside = check.own ? outsideKind(check.report, v.claim, v.finding) : undefined;
+      if (outside) {
+        const why = v.finding.reason_code === 'book_per_capita' ? note : outsideNote(outside, lang);
+        return {
+          ...v,
+          headline: why,
+          detail: null,
+          outside,
+          index,
+          short: outsideShort(outside, lang),
+          note: why,
+          formulaText,
+          line,
+          cellRefs,
+        };
+      }
       return { ...v, index, short: shortTitle(v, lang), note, formulaText, line, cellRefs };
     });
   const metrics = columns.filter((c) => c.role === 'metric');

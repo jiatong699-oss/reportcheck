@@ -17,7 +17,7 @@ import { Paper, type PaperTools } from './Paper';
 import { ReportSummary } from './ReportSummary';
 import { Subtotals } from '../BookViews';
 import { labelOf, type WithModel } from './shared';
-import { listedOf, needsOutside, outsideApart, shownOf, stripCounts } from './outside';
+import { listedOf, needsOutside, OUTSIDE_KINDS, outsideApart, shownOf, stripCounts } from './outside';
 
 export function ReviewView(p: WithModel) {
   const t = useT();
@@ -255,11 +255,21 @@ export function ReviewView(p: WithModel) {
   // Counted over all of the report's own numbers, the same base as the start page: not its tables' cells, not dates or
   // codes, not the few the rules leave out.
   const own = model.check.own ? ownCounts(model.check) : null;
+  // The tables written in the report; the last table of the check is the report's own numbers.
+  const ownTables = Math.max(0, (model.check.book?.length ?? 1) - 1);
+  // Of those checked, the numbers with no verdict, by cause: figures the report gives with nothing to work them out
+  // from, and numbers whose checking numbers a printed page cut off.
+  const ownOutsideZh = !own?.outside
+    ? ''
+    : `（其中 ${[own.raw ? `${own.raw} 个是报告给出的原始数据，只能对照原始来源` : '', own.cut ? `${own.cut} 个用来核对的数在打印网页时被截掉了` : ''].filter(Boolean).join('，')}）`;
+  const ownOutsideEn = !own?.outside
+    ? ''
+    : ` (${[own.raw ? `${own.raw} are figures the report gives, to be checked against their source` : '', own.cut ? `${own.cut} lost the numbers that would check them where the printed page was cut` : ''].filter(Boolean).join('; ')})`;
   const ownLine = !own
     ? ''
     : t(
-        ` ${own.lastYear * 2 > own.total ? 'Most numbers of this report compare with last year. ' : ''}Of its ${own.total} numbers, ${own.lastYear} compare with last year and need last year's data, so they are not checked; of the other ${own.total - own.lastYear}, ${own.checked} were checked${own.outside ? ` (${own.outside} of them cannot be worked out from the report alone)` : ''}${own.quota ? `, ${own.quota} were not reached because requests did not go through (today's free allowance, say)` : ''}${own.waiting ? `, ${own.waiting} were not checked this time (at most ${BOOK_CAP} a time)` : ''}.`,
-        `${own.lastYear * 2 > own.total ? '这份报告的数字大多是和上年的比较。' : ''}报告里共 ${own.total} 个数：${own.lastYear} 个是和上年的比较，需要上年数据，不核对；其余 ${own.total - own.lastYear} 个里，核对了 ${own.checked} 个${own.outside ? `（其中 ${own.outside} 个只用报告算不出，需要外部数据）` : ''}${own.quota ? `，${own.quota} 个因请求没有成功（例如今天的免费额度用完）没有核对` : ''}${own.waiting ? `，${own.waiting} 个这次没有核对（每次最多核 ${BOOK_CAP} 个）` : ''}。`,
+        ` ${own.lastYear * 2 > own.total ? 'Most numbers of this report compare with last year. ' : ''}Of its ${own.total} numbers, ${own.lastYear} compare with last year and need last year's data, so they are not checked; of the other ${own.total - own.lastYear}, ${own.checked} were checked${ownOutsideEn}${own.quota ? `, ${own.quota} were not reached because requests did not go through (today's free allowance, say)` : ''}${own.waiting ? `, ${own.waiting} were not checked this time (at most ${BOOK_CAP} a time)` : ''}.`,
+        `${own.lastYear * 2 > own.total ? '这份报告的数字大多是和上年的比较。' : ''}报告里共 ${own.total} 个数：${own.lastYear} 个是和上年的比较，需要上年数据，不核对；其余 ${own.total - own.lastYear} 个里，核对了 ${own.checked} 个${ownOutsideZh}${own.quota ? `，${own.quota} 个因请求没有成功（例如今天的免费额度用完）没有核对` : ''}${own.waiting ? `，${own.waiting} 个这次没有核对（每次最多核 ${BOOK_CAP} 个）` : ''}。`,
       );
   // Data with no report: what it is, its own total rows, and questions. Nothing else was checked.
   const alone = model.check.alone;
@@ -356,8 +366,8 @@ export function ReviewView(p: WithModel) {
           <p className="ws-sub">
             {model.check.own
               ? t(
-                  'There is no data file, so the report is checked against itself: its parts against its totals, its shares, and the tables it contains. A number that needs outside data says so.',
-                  '没有数据表，所以用报告自己的数和它自带的表格核对报告内部是否自洽：分项和总数、占比、同一个数前后是否一致。需要外部数据才能核的数会写明原因。',
+                  `There is no data file, so the report is checked against itself: its parts against its totals, its shares${ownTables ? `, and the ${ownTables} tables it contains` : ''}. A number the report cannot work out says why.`,
+                  `没有数据表，所以用报告自己的数${ownTables ? `和它自带的 ${ownTables} 张表` : ''}核对报告内部是否自洽：分项和总数、占比、同一个数前后是否一致。算不出的数会写明原因。`,
                 ) + ownLine
               : t('Select a number to see its calculation and source data.', '选择数字，查看计算和源数据。')}
           </p>
@@ -408,7 +418,8 @@ export function ReviewView(p: WithModel) {
             ],
             ['mismatch', labelOf(t, 'mismatch'), counts.mismatch],
             ['unresolved', labelOf(t, 'unresolved'), counts.unresolved],
-            ...(counts.outside ? ([['outside', labelOf(t, 'outside'), counts.outside]] as const) : []),
+            // Each cause of a missing verdict has a box of its own, shown when it counts any number.
+            ...OUTSIDE_KINDS.filter((k) => counts[k]).map((k) => [k, labelOf(t, k), counts[k]] as const),
             ['match', labelOf(t, 'match'), counts.match],
           ] as const
         ).map(([k, label, n]) => (

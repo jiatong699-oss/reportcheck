@@ -6,8 +6,8 @@ import { errorText } from '../lib/errors';
 import { readDropped } from '../lib/materials';
 import { buildModel, type Model } from '../lib/model';
 import { sampleCheck, SAMPLES } from '../lib/store';
-import { type Props } from './shared';
-import { shownCounts } from './outside';
+import { labelOf, type Props } from './shared';
+import { OUTSIDE_KINDS, shownCounts } from './outside';
 
 export function HomeView(p: Props) {
   const t = useT();
@@ -56,12 +56,14 @@ export function HomeView(p: Props) {
     }
   };
   const status = (m: Model) => {
-    const { mismatch: mm, unresolved: ur, outside } = shownCounts(m.items);
-    const tone = mm ? 'mismatch' : ur ? 'unresolved' : outside ? 'outside' : 'match';
+    const c = shownCounts(m.items);
+    const { mismatch: mm, unresolved: ur } = c;
+    const rest = OUTSIDE_KINDS.filter((k) => c[k]);
+    const tone = mm ? 'mismatch' : ur ? 'unresolved' : rest.length ? rest[0] : 'match';
     const parts = [
       mm ? t(`${mm} mismatch`, `${mm} 不一致`) : '',
       ur ? t(`${ur} need review`, `${ur} 待确认`) : '',
-      outside ? t(`${outside} need outside data`, `${outside} 需外部数据`) : '',
+      ...rest.map((k) => (k === 'outside' ? t(`${c[k]} need outside data`, `${c[k]} 需外部数据`) : `${c[k]} ${labelOf(t, k)}`)),
     ].filter(Boolean);
     return (
       <span className="hm-status">

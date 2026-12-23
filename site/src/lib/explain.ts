@@ -3,7 +3,7 @@ import type { Check, Claim, Column, Finding, Ref, Resolution, Verdict } from '..
 import type { Lang } from '../i18n';
 import { parseCsv, type Table } from './csv';
 import { bookReason } from './booktext';
-import { decimalsOf, formatInUnit, formatRaw, inWritten, writtenUnit } from './num';
+import { decimalsOf, formatInUnit, formatRaw, inWritten, writtenLiteral, writtenUnit } from './num';
 
 export type Cell = { row: number; col: number };
 
@@ -338,7 +338,7 @@ export function buildView(check: Check, lang: Lang): CheckView {
       label,
       scope,
       metricName,
-      reported: claim.literal,
+      reported: writtenLiteral(check.report, claim.literal, claim.location.end),
       computed,
       computedNote,
       headline,

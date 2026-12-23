@@ -103,3 +103,10 @@ export function formatInUnit(
 export function formatRaw(raw: string): string {
   return /^-?\d+(\.\d+)?$/.test(raw) ? groupThousands(raw) : raw;
 }
+
+/** A number as the report writes it: the literal and a sign right after it that the reader leaves out of the literal
+ *  (‰ in "差错率为2.3‰"), so a list never shows 2.3 for 2.3‰. */
+export function writtenLiteral(text: string, literal: string, end: number): string {
+  const sign = /^[‰‱℃]/.exec(text.slice(end, end + 1))?.[0];
+  return sign && !literal.endsWith(sign) ? literal + sign : literal;
+}

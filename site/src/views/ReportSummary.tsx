@@ -6,7 +6,7 @@ import { claudeError } from '../lib/claude';
 import { type Item, type Model } from '../lib/model';
 import { type Summary } from '../types';
 import { labelOf } from './shared';
-import { needsOutside } from './outside';
+import { needsOutside, shownOf } from './outside';
 
 /** What the report is about and the numbers that matter, each with where it stands against the data. */
 export function ReportSummary({
@@ -57,12 +57,26 @@ export function ReportSummary({
   // A report checked against itself: a key number that needs outside data gets no card; they are named in one line.
   const outsideKeys = model.check.own ? all.filter((k) => needsOutside(k.item!)) : [];
   const keys = all.filter((k) => !outsideKeys.includes(k));
+  // Those key numbers by cause, in the words of the count boxes.
+  const by = (kind: string) => outsideKeys.filter((k) => shownOf(k.item!) === kind).length;
+  const outsideLine = [
+    by('raw') ? t(`${by('raw')} key numbers are figures the report gives, to be checked against their source.`, `${by('raw')} 个重点数字是报告给出的原始数据，只能对照原始来源。`) : '',
+    by('cut')
+      ? t(
+          `${by('cut')} key numbers lost the numbers that would check them where the printed page was cut; check the page’s address or its saved text instead.`,
+          `${by('cut')} 个重点数字用来核对的数在打印网页时被截掉了，用网址或另存的网页正文重新核对就能核对。`,
+        )
+      : '',
+    by('lastyear') ? t(`${by('lastyear')} key numbers compare with last year and need last year’s data.`, `${by('lastyear')} 个重点数字是和上年的比较，需要上年数据。`) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const status = (i: Item) => {
     if (i.verdict !== 'unresolved') return <span className={'tag ' + i.verdict}>{labelOf(t, i.verdict)}</span>;
     if (running?.queue.includes(i.id) || (!eps[i.id] && recheckable(i) && running))
       return <span className="tag">{t('Checking…', '核对中…')}</span>;
     // The same word as the count above the list; why it has no verdict is the line under the number.
-    if (needsOutside(i)) return <span className="tag outside">{labelOf(t, 'outside')}</span>;
+    if (needsOutside(i)) return <span className={`tag ${shownOf(i)}`}>{labelOf(t, shownOf(i))}</span>;
     return <span className="tag unresolved">{labelOf(t, 'unresolved')}</span>;
   };
   return (
@@ -99,10 +113,7 @@ export function ReportSummary({
       {outsideKeys.length > 0 && (
         <details className="ws-outside">
           <summary>
-            {t(
-              `${outsideKeys.length} key numbers can only be checked with data from outside the report, such as last year's figures or a statistics database.`,
-              `这 ${outsideKeys.length} 个重点数字要用报告以外的数据（例如上年的数或国家统计数据库）才能核对。`,
-            )}
+            {outsideLine}
           </summary>
           <ul>
             {outsideKeys.map((k) => (

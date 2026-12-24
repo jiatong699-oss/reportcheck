@@ -324,6 +324,8 @@ export function useAgentRunner(onSaved: (c: Check) => void) {
       ...(own ? { own: { spans: own.spans } } : {}),
       subtotals: sub.ok ?? check.subtotals,
       summary: report === check.report ? check.summary : undefined,
+      // Where typed numbers are in the text holds only for the text they were read from.
+      typed: report === check.report ? check.typed : undefined,
       bookVersion: undefined,
       bookIds: undefined,
     };

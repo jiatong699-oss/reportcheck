@@ -138,6 +138,16 @@ export const rateNote = (work: BookWork | undefined, lang: Lang) =>
       )
     : '';
 
+/** A number of a workbook check typed into its cell with no formula, which nothing in the workbook works out
+ *  (owntables.ts enteredKind): the short reason in the list, and the sentence, with the other words of its row. */
+export const enteredShort = (lang: Lang) => L(lang, 'Typed in, no formula', '手填的数');
+export const enteredNote = (row: string, lang: Lang) =>
+  L(
+    lang,
+    `This number was typed into the workbook, with no formula, and nothing in the workbook works it out: it can only be checked against its own source.${row ? ` Its row says: “${row}”.` : ''}`,
+    `这个数在工作簿里是手填的，没有公式，工作簿里也没有能算出它的明细，只能对照它的原始来源。${row ? `同一行写着：“${row}”。` : ''}`,
+  );
+
 /** The short reason in the list for each of those kinds. */
 export const outsideShort = (kind: 'lastyear' | 'cut' | 'raw', lang: Lang) =>
   kind === 'cut'

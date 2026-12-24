@@ -5,8 +5,10 @@ import { readEntry } from './zip.ts';
 
 /** rows: the values as stored, for calculating. shown: the same cells with the decimal places their number format
  *  shows (0.00 → 2), the way a reader sees the sheet; used when the sheet is the report. linked: how many of its number
- *  cells are formulas that read another sheet, as a summary's are. */
-export type Sheet = { name: string; rows: string[][]; shown?: string[][]; linked?: number };
+ *  cells are formulas that read another sheet, as a summary's are. entered: for each number cell, 'f' when it is a
+ *  formula and 'v' when its value was typed in ('' for any other cell), in the shape of rows; only from a file that
+ *  keeps formulas (.xlsx). */
+export type Sheet = { name: string; rows: string[][]; shown?: string[][]; linked?: number; entered?: string[][] };
 
 const MAX_CELLS = 300_000;
 const P = '(?:[\\w.-]+:)?'; // optional namespace prefix, e.g. <x:c>
@@ -160,6 +162,8 @@ function sheetRows(xml: string, shared: string[], formats: Format[], date1904: b
   const shown: string[][] = [];
   // Formulas shared down a column are written once, on their first cell, and referred to by number on the others.
   const formulas = new Map<string, string>();
+  const entered: string[][] = [];
+  let numbers = false;
   let linked = 0;
   let next = 0;
   for (const row of all(xml, new RegExp(`<${P}row\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}row>)`, 'g'))) {
@@ -168,6 +172,7 @@ function sheetRows(xml: string, shared: string[], formats: Format[], date1904: b
     next = index + 1;
     const cells: string[] = [];
     const seen: string[] = [];
+    const kinds: string[] = [];
     let col = 0;
     for (const c of all(row[2] ?? '', new RegExp(`<${P}c\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}c>)`, 'g'))) {
       if (++budget.cells > MAX_CELLS) throw new Error('xlsx_too_large');
@@ -189,6 +194,8 @@ function sheetRows(xml: string, shared: string[], formats: Format[], date1904: b
         value = formatNumber(unescape(v), f.kind, date1904);
         show = formatNumber(unescape(v), f.kind, date1904, f.decimals);
         const formula = new RegExp(`<${P}f\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}f>)`).exec(inner);
+        kinds[at] = formula ? 'f' : 'v';
+        numbers = true;
         if (formula) {
           const si = attr(formula[0], 'si');
           const text = formula[2] ? unescape(formula[2]) : si !== undefined ? (formulas.get(si) ?? '') : '';
@@ -201,9 +208,10 @@ function sheetRows(xml: string, shared: string[], formats: Format[], date1904: b
     }
     rows[index] = Array.from(cells, (x) => x ?? '');
     shown[index] = Array.from(seen, (x) => x ?? '');
+    entered[index] = Array.from(kinds, (x) => x ?? '');
   }
-  const [kept, keptShown] = tidyWith(rows, shown);
-  return { rows: kept, shown: keptShown, ...(linked ? { linked } : {}) };
+  const [kept, keptShown, keptEntered] = tidyWith(rows, shown, entered);
+  return { rows: kept, shown: keptShown, ...(linked ? { linked } : {}), ...(numbers ? { entered: keptEntered } : {}) };
 }
 
 /** Drops empty rows and columns of a sparse grid; keeps the rest in place. */
@@ -211,16 +219,15 @@ export function tidy(rows: (string | undefined)[][]): string[][] {
   return tidyWith(rows, rows)[0];
 }
 
-/** tidy, applied to a second grid of the same shape too: the rows and columns `rows` keeps. */
-function tidyWith(rows: (string | undefined)[][], other: (string | undefined)[][]): [string[][], string[][]] {
+/** tidy, applied to other grids of the same shape too: the rows and columns `rows` keeps. */
+function tidyWith(rows: (string | undefined)[][], ...others: (string | undefined)[][][]): string[][][] {
   const grid = (g: (string | undefined)[][]) => Array.from(g, (r) => Array.from(r ?? [], (x) => x ?? ''));
   const a = grid(rows);
-  const b = grid(other);
   const keep = a.flatMap((r, i) => (r.some((x) => x.trim() !== '') ? [i] : []));
   const width = Math.max(0, ...keep.map((i) => a[i].length));
   const used = Array.from({ length: width }, (_, c) => keep.some((i) => (a[i][c] ?? '').trim() !== ''));
   const cut = (g: string[][]) => keep.map((i) => used.flatMap((u, c) => (u ? [g[i]?.[c] ?? ''] : [])));
-  return [cut(a), cut(b)];
+  return [cut(a), ...others.map((g) => cut(grid(g)))];
 }
 
 /** The table without the title lines above it: rows from the first one that reads as column names (at least two

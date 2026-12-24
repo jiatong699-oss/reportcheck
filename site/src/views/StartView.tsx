@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
-import { byRoles, defaultRoles, oneWorkbook, reviewPlan, sameFile, skippedText, BOOK_CAP } from '../lib/book';
+import { byRoles, defaultRoles, oneWorkbook, reviewPlan, sameFile, skippedText, typedSpans, BOOK_CAP } from '../lib/book';
 import { noiseIds } from '../lib/noise';
 import { keepRows, plainSummary, tablesText } from '../lib/corpus';
 import { comparedIds, ownStart, reportTables, tableIds } from '../lib/owntables';
@@ -194,6 +194,10 @@ export function StartView(p: Props) {
       book: tables,
       subtotals: sub.ok ?? [],
     };
+    // Which of the report's numbers were typed into the workbook, read from its cells (an .xlsx keeps its formulas).
+    const sheets = reportBook?.sheets ?? (mat.csvSource?.kind === 'xlsx' ? mat.csvSource.sheets : []);
+    const typed = typedSpans(mat.reportText, sheets);
+    if (sheets.some((s) => s.entered)) c.typed = typed;
     await saveCheck(c);
     p.addCheck(c);
     p.go('review', { check: id, claim: null, filter: 'all', list: false });

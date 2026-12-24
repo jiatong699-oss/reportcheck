@@ -3,12 +3,12 @@
 //   node --experimental-strip-types --no-warnings site/scripts/regression-test.mjs
 import fs from 'node:fs';
 import { register } from 'node:module';
-import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
-import { averageNote, bookFormula, bookReason, gapText, outsideNote, outsideShort, rangeNote, relationNote, subtotalText } from '../src/lib/booktext.ts';
+import { byRoles, defaultRoles, oneWorkbook, readsAsReport, reviewPlan, sameFile, sheetText, skippedText, tablesOf, typedSpans, WHOLE, BOOK_CAP } from '../src/lib/book.ts';
+import { averageNote, bookFormula, bookReason, enteredNote, enteredShort, gapText, outsideNote, outsideShort, rangeNote, relationNote, subtotalText } from '../src/lib/booktext.ts';
 import { inWritten, writtenLiteral } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
-import { comparedIds, nearCut, OWN, outsideKind, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
+import { comparedIds, enteredKind, nearCut, OWN, outsideKind, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, rowWords, tableIds } from '../src/lib/owntables.ts';
 import { CLIPPED, isClipped, pdfPagesToText, printedAddress, printedSite, printedTitle } from '../src/lib/pdftext.ts';
 import { CANDIDATES, fetchPage, fillCuts, fillNote, fillPrinted, pageText, SAME_SHARE } from '../src/lib/printed.ts';
 import { candidates, searchBody } from '../src/lib/findpage.ts';
@@ -931,6 +931,91 @@ same(
     bookReason('book_own_unclear', {}, 'zh')?.headline.includes('更可能是读法不对'),
   ],
   ['按报告里的数算出 17.875%，报告写 17.8%，相差不到末位一个单位，比取整能解释的多一点。这些数是取整后的，口径也可能不同（例如用年末数还是平均数），所以不下结论。', false, true],
+);
+
+// ---- round 25: a workbook check: a number typed into its cell with no formula, which nothing in the workbook works
+// out, is a figure of the workbook itself (原始数据), not one that needs data from outside. Made-up workbook.
+const summary25 = {
+  name: '月度汇总',
+  rows: [
+    ['类别', '数量', '说明', '来源'],
+    ['甲类', { f: 'SUM(入库!B2:B3)', v: 30 }, '', ''],
+    ['乙类', 0, '按合同约定填写', '仓库盘点表'],
+    ['丙类', 12, '', ''],
+    ['丁类增幅', '5.0%', '', ''],
+  ],
+};
+const detail25 = { name: '入库', rows: [['类别', '数量'], ['甲类', 10], ['甲类', 20]] };
+const [sum25, det25] = await xlsxSheets(withFormulas([summary25, detail25]));
+same(
+  'r25: an .xlsx says which number cells are formulas and which were typed in',
+  [sum25.entered?.slice(1, 4).map((r) => r[1]), det25.entered?.[1]?.[1]],
+  [['f', 'v', 'v'], 'v'],
+);
+const text25 = sheetText(sum25);
+const at25 = (line, lit) => {
+  const start = text25.indexOf(line) + line.indexOf(lit);
+  return { literal: lit, location: { start, end: start + lit.length } };
+};
+const zero25 = at25('乙类\t0', '0');
+const formula25 = at25('甲类\t30', '30');
+const typed25 = typedSpans(text25, [sum25, det25]);
+const ext25 = (missing) => ({ verdict: 'unresolved', reason_code: 'book_external', book: { missing } });
+same(
+  'r25: a typed number nothing in the workbook works out is a figure of the workbook; others stay as they are',
+  [
+    enteredKind({ typed: typed25 }, zero25, ext25('工作簿里没有它的记录')),
+    enteredKind({ typed: typed25 }, at25('丙类\t12', '12'), ext25('工作簿里没有它的记录')),
+    enteredKind({ typed: typed25 }, formula25, ext25('工作簿里没有它的记录')),
+    enteredKind({ typed: typed25 }, zero25, ext25('需要上年的数')),
+    enteredKind({ typed: typed25 }, zero25, ext25('缺少汇率')),
+    enteredKind({ typed: typed25 }, at25('丁类增幅\t5.0%', '5.0%'), ext25('工作簿里没有它的记录')),
+    enteredKind({}, zero25, ext25('工作簿里没有它的记录')),
+    enteredKind({ typed: typed25 }, zero25, { verdict: 'unresolved', reason_code: 'book_missing', book: { missing: 'x' } }),
+  ],
+  ['raw', 'raw', undefined, undefined, undefined, undefined, undefined, undefined],
+);
+same(
+  'r25: a line written the same in two sheets counts a cell as typed only when it is typed in both',
+  typedSpans('甲类\t30\n', [sum25, { name: '副本', rows: [['甲类', '30']], entered: [['', 'v']] }]),
+  [],
+);
+same(
+  'r25: the sentence says why, with the other words of its row',
+  [rowWords(text25, zero25.location.start), enteredNote(rowWords(text25, zero25.location.start), 'zh'), enteredShort('zh')],
+  [
+    '乙类；按合同约定填写；仓库盘点表',
+    '这个数在工作簿里是手填的，没有公式，工作簿里也没有能算出它的明细，只能对照它的原始来源。同一行写着：“乙类；按合同约定填写；仓库盘点表”。',
+    '手填的数',
+  ],
+);
+same(
+  'r25: it counts as 原始数据, not as needing outside data',
+  shownCounts([{ verdict: 'unresolved', finding: { reason_code: 'book_external' }, outside: 'raw' }, { verdict: 'unresolved', finding: { reason_code: 'book_external' } }]),
+  { match: 0, mismatch: 0, unresolved: 0, outside: 1, cut: 0, raw: 1, lastyear: 0 },
+);
+const { buildModel } = await import('../src/lib/model.ts');
+const check25 = (typed) => ({
+  id: 'c25',
+  kind: 'local',
+  createdAt: 0,
+  title: '编造的工作簿',
+  csvName: '编造.xlsx',
+  csvSize: 0,
+  reportName: '编造.xlsx',
+  report: text25,
+  csv: '',
+  contract: { columns: [], status: 'confirmed' },
+  result: { claims: [{ claim_id: 'z', literal: '0', location: zero25.location, sentence: '乙类 0' }], findings: [{ claim_id: 'z', ...ext25('工作簿里没有它的记录'), steps: [], warnings: [] }] },
+  valueMatches: {},
+  book: [{ name: '入库', headers: ['类别', '数量'], rows: [['甲类', '10']] }],
+  bookIds: ['z'],
+  ...(typed ? { typed } : {}),
+});
+same(
+  'r25: the page shows a typed number as 原始数据 with the sentence; read without formulas, as before',
+  [buildModel(check25(typed25), 'zh').items.map((i) => [shownOf(i), i.short]), buildModel(check25(null), 'zh').items.map((i) => shownOf(i))],
+  [[['raw', '手填的数']], ['outside']],
 );
 
 const ok = results.every(Boolean);

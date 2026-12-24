@@ -4,8 +4,8 @@ import type { Lang } from '../i18n';
 import { buildView, humanColumn, type CheckView, type ClaimView } from './explain';
 import { formatExact, formatRaw, inWritten, writtenUnit } from './num';
 import { conflicts } from './conflicts';
-import { outsideKind, quietIds } from './owntables';
-import { averageNote, bookFormula, bookReason, outsideNote, outsideShort, rangeNote, rateNote, relationNote, rowNote } from './booktext';
+import { enteredKind, outsideKind, quietIds, rowWords } from './owntables';
+import { averageNote, bookFormula, bookReason, enteredNote, enteredShort, outsideNote, outsideShort, rangeNote, rateNote, relationNote, rowNote } from './booktext';
 
 export type Item = ClaimView & {
   short: string;
@@ -173,16 +173,23 @@ export function buildModel(check: Check, lang: Lang): Model {
                 .join(' ');
       // A report checked against itself: why a number it cannot settle has no verdict is the program's own sentence (a
       // figure per head keeps its own, more precise one), never the model's words about tables the reader does not see.
-      const outside = check.own ? outsideKind(check.report, v.claim, v.finding) : undefined;
+      // A workbook check: a number typed into its cell, with nothing in the workbook to work it out, is a figure of the
+      // workbook itself, said so by the program with the other words of its row.
+      const entered = check.own ? undefined : enteredKind(check, v.claim, v.finding);
+      const outside = check.own ? outsideKind(check.report, v.claim, v.finding) : entered;
       if (outside) {
-        const why = v.finding.reason_code === 'book_per_capita' ? note : outsideNote(outside, lang);
+        const why = entered
+          ? enteredNote(rowWords(check.report, v.claim.location.start), lang)
+          : v.finding.reason_code === 'book_per_capita'
+            ? note
+            : outsideNote(outside, lang);
         return {
           ...v,
           headline: why,
           detail: null,
           outside,
           index,
-          short: outsideShort(outside, lang),
+          short: entered ? enteredShort(lang) : outsideShort(outside, lang),
           note: why,
           formulaText,
           line,

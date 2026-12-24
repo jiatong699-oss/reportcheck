@@ -223,6 +223,40 @@ export function outsideKind(
   return nearCut(text, claim.location.start, claim.location.end) ? 'cut' : 'raw';
 }
 
+/** Words of a reason that name data a workbook does not hold: last year's, or a rate between currencies. */
+const OUTSIDE_DATA = /上年|去年|上期|同期|同比|环比|汇率|last year|previous year|prior year|exchange rate/i;
+
+/** A workbook check: a number the workbook gives no way to work out, which the program read as typed into its cell
+ *  with no formula (check.typed, from the file's cells), is a figure of the workbook itself: shown as 原始数据, to be
+ *  checked against its own source, not as needing data from outside. A rate or percentage points is worked out from
+ *  something by nature, and a reason that names last year's data or an exchange rate does need data from outside:
+ *  those stay as they are. Undefined for any other number, and for a file read without its formulas. */
+export function enteredKind(
+  check: { typed?: [number, number][] },
+  claim: { literal: string; location: Span },
+  finding: { verdict: string; reason_code?: string | null; book?: { missing?: string } | null },
+): 'raw' | undefined {
+  if (finding.verdict !== 'unresolved' || finding.reason_code !== 'book_external') return undefined;
+  const missing = finding.book?.missing ?? '';
+  if (missing === 'compared_with_last_year' || missing === 'needs_two_rates' || OUTSIDE_DATA.test(missing)) return undefined;
+  if (/%|％|‰|百分点|percentage point/i.test(claim.literal)) return undefined;
+  return check.typed?.some(([a, b]) => a <= claim.location.start && claim.location.end <= b) ? 'raw' : undefined;
+}
+
+/** The other words of the row a number stands in (a note, a source), as the workbook writes them: the cells of its line
+ *  in the report's text that are not numbers, at most 160 characters. */
+export function rowWords(text: string, at: number): string {
+  const start = text.lastIndexOf('\n', at - 1) + 1;
+  const end = text.indexOf('\n', at);
+  const cells = text
+    .slice(start, end < 0 ? text.length : end)
+    .split('\t')
+    .map((x) => x.trim())
+    .filter((x) => x && !/^[-+−]?[\d,.]+%?$/.test(x));
+  const words = cells.join('；');
+  return words.length > 160 ? words.slice(0, 159) + '…' : words;
+}
+
 /** A report checked against itself, counted over all of its own numbers (not its tables' cells, dates or codes, or
  *  the few the rules leave out): how many compare with last year, how many were checked, how many of those are
  *  figures with nothing to work them out from (raw) and how many lost their checking numbers at a cut line (cut),

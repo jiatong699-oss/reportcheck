@@ -203,6 +203,9 @@ export type Check = {
   /** A report with no data, checked against itself: where its own tables are in the text. Their numbers are its data;
    *  `book` holds those tables and the table of its other numbers. */
   own?: { spans: { start: number; end: number }[] };
+  /** A workbook check: where the report's text holds numbers typed into the workbook with no formula ([start, end)),
+   *  read from the file's cells (lib/book.ts typedSpans). Absent when the file keeps no formulas. */
+  typed?: [number, number][];
   bookTable?: string;
   /** The version of the workbook check that produced the result. */
   bookVersion?: number;

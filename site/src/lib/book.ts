@@ -170,6 +170,39 @@ export const sheetText = (sheet: Sheet) =>
     .filter(Boolean)
     .join('\n\n') + '\n';
 
+/** Where the report's text holds a number someone typed into a sheet, with no formula: [start, end) spans. Each line of
+ *  the text that is a row of a sheet whose cells are known (an .xlsx file keeps its formulas) gives the cells of that
+ *  row typed in. A line written the same in several rows counts a cell only when it is typed in all of them. None for
+ *  sheets read without their formulas (CSV, .xls, OpenDocument). */
+export function typedSpans(text: string, sheets: Sheet[]): [number, number][] {
+  const rows = new Map<string, boolean[]>();
+  for (const s of sheets) {
+    const entered = s.entered;
+    if (!entered) continue;
+    (s.shown ?? s.rows).forEach((r, i) => {
+      const at = r.flatMap((x, c) => (x.trim() !== '' ? [c] : []));
+      const line = at.map((c) => r[c].trim().replace(/\s*\n\s*/g, ' ')).join('\t');
+      if (!line) return;
+      const typed = at.map((c) => entered[i]?.[c] === 'v');
+      const had = rows.get(line);
+      rows.set(line, had ? had.map((t, k) => t && typed[k]) : typed);
+    });
+  }
+  const out: [number, number][] = [];
+  let pos = 0;
+  for (const line of text.split('\n')) {
+    const typed = rows.get(line);
+    let start = pos;
+    if (typed)
+      line.split('\t').forEach((cell, k) => {
+        if (typed[k]) out.push([start, start + cell.length]);
+        start += cell.length + 1;
+      });
+    pos += line.length + 1;
+  }
+  return out;
+}
+
 /** The sheet number that means "every table of the workbook" as the data. */
 export const WHOLE = -1;
 

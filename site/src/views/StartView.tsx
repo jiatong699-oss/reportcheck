@@ -8,7 +8,8 @@ import { comparedIds, ownStart, reportTables, tableIds } from '../lib/owntables'
 import { decodeAs, type Encoding, encodingLabel, ENCODINGS } from '../lib/decode';
 import { errorText } from '../lib/errors';
 import { aloneTables, csvFrom, dataTables, enc, type Materials, ownFiles, readDropped, sampleMaterials, tableText, WHOLE } from '../lib/materials';
-import { fetchPage, fillNote, pageFile } from '../lib/printed';
+import { pageSearch } from '../lib/claude';
+import { fillNote } from '../lib/printed';
 import { keptFile } from '../lib/reread';
 import { newId, SAMPLES, saveCheck } from '../lib/store';
 import { type Check } from '../types';
@@ -118,25 +119,7 @@ export function StartView(p: Props) {
     try {
       const have = mat.sampleId ? [] : [mat.reportFile, mat.dataFile].filter((f): f is File => !!f);
       const all = [...have, ...picked].filter((f, i, a) => a.findIndex((g) => sameFile(f, g)) === i);
-      p.setMaterials({ ...(await readDropped(all)), ...fresh });
-    } catch (e) {
-      setErr(errorText((e as Error).message, lang));
-    } finally {
-      setReading(false);
-    }
-  };
-  /** A web page by its address, read through the site as a report file of its own (kept with the check like a file). */
-  const [address, setAddress] = useState('');
-  const addAddress = async () => {
-    const typed = address.trim();
-    if (!typed) return;
-    setErr(null);
-    setReading(true);
-    try {
-      const page = await fetchPage(/^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : 'https://' + typed);
-      const have = mat.sampleId ? [] : [mat.dataFile].filter((f): f is File => !!f);
-      p.setMaterials({ ...(await readDropped([...have, pageFile(page)])), ...fresh });
-      setAddress('');
+      p.setMaterials({ ...(await readDropped(all, { search: pageSearch(p.apiKey.trim()) })), ...fresh });
     } catch (e) {
       setErr(errorText((e as Error).message, lang));
     } finally {
@@ -355,26 +338,6 @@ export function StartView(p: Props) {
             )}
             {whole && skipped.length > 0 && <p>{skippedText(skipped, lang)}</p>}
             {mat.reportSource && mat.reportSource.encoding !== 'utf-8' && encodingPicker('report', mat.reportSource.encoding)}
-            <form
-              className="file-address"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void addAddress();
-              }}
-            >
-              <input
-                type="text"
-                inputMode="url"
-                value={address}
-                disabled={reading}
-                placeholder={t('or enter a web page’s address', '或输入网址')}
-                aria-label={t('Web page address', '网页网址')}
-                onChange={(e) => setAddress(e.target.value)}
-              />
-              <button className="text-button" type="submit" disabled={reading || !address.trim()}>
-                {t('Read', '读取')}
-              </button>
-            </form>
             {mat.csvSource?.kind === 'text' && mat.csvSource.encoding !== 'utf-8' && encodingPicker('csv', mat.csvSource.encoding)}
           </div>
           <div className="file-actions">

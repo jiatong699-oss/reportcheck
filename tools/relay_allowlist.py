@@ -20,6 +20,8 @@ for path in (ROOT, ROOT / 'tools', ROOT / 'site' / 'engine-py'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 OUT = ROOT / 'site/worker/allowlist.json'
+# The request that finds the web page a printed PDF came from: built by the page alone (site/src/lib/findpage.ts).
+FIND_PAGE = json.loads((ROOT / 'site/src/lib/findpage.json').read_text(encoding='utf-8'))
 
 
 def stable(value):
@@ -51,6 +53,7 @@ def allowlist():
             'workbook_question': hashes(rcqa.BOOK_SYSTEM, rcqa.tool_definitions(rcqa.BOOK_TOOLS)),
             'report_summary': pair(rcsum.SUMMARY_SYSTEM, rcsum.SUMMARY_SCHEMA),
             'workbook_numbers': pair(rcbook.BOOK_SYSTEM, rcbook.BOOK_SCHEMA),
+            'find_page': hashes(FIND_PAGE['system'], FIND_PAGE['tools']),
         },
     }
 

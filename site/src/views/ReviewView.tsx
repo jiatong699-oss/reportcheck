@@ -403,8 +403,8 @@ export function ReviewView(p: WithModel) {
           {isClipped(model.check.report) && (
             <p>
               {t(
-                'The ends of this PDF’s lines were cut off when the page was printed (marked ⟨…⟩): that text is not in the file, and numbers cut there are not checked. Download the original file, save the page’s text, or enter the page’s address on the start page, and check that instead.',
-                '这份 PDF 的行尾在打印网页时被截掉了（文中标 ⟨…⟩ 处），这部分文字不在文件里，被截断的数字不核对。建议下载原文件、另存网页正文，或在开始页输入网页的网址再核对。',
+                'Where a line end could not be filled in (marked ⟨…⟩), its text is not in the file, and numbers cut there are not checked.',
+                '没补回来的行尾（文中标 ⟨…⟩ 处）不在文件里，被截断的数字不核对。',
               )}
             </p>
           )}

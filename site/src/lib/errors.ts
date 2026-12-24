@@ -85,20 +85,6 @@ const MESSAGES: Record<string, [string, string]> = {
     '这个 PDF 里没有可读取的文字，可能是扫描件。请使用从原文档导出的 PDF。',
   ],
   pdf_too_long: ['The PDF has more than 200 pages.', 'PDF 超过 200 页。'],
-  page_address: [
-    'That is not the address of a public web page. Enter one starting with http:// or https://.',
-    '这不是公开网页的网址。请输入以 http:// 或 https:// 开头的网址。',
-  ],
-  page_unreachable: [
-    'The web page could not be opened. Check the address, or save the page and add the file.',
-    '网页打不开。请检查网址，或把网页另存后放入文件。',
-  ],
-  page_not_html: ['That address is not a web page (HTML or text). Download the file and add it.', '这个网址不是网页（HTML 或文本）。请下载文件后放入。'],
-  page_too_large: ['The web page is larger than 2 MB.', '网页超过 2 MB。'],
-  page_limit: [
-    'Web pages can no longer be read today. Save the page and add the file.',
-    '今天读取网页的次数已用完。请把网页另存后放入文件。',
-  ],
 };
 
 /** The message for an error code. A code without one is logged, not shown: the visitor gets a plain sentence. */

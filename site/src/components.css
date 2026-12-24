@@ -482,30 +482,6 @@ details.agent-box > summary::-webkit-details-marker {
   max-width: 220px;
 }
 
-/* A web page as the report, by its address. */
-.input-file .file-address {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  max-width: 420px;
-}
-.input-file .file-address input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text);
-  min-height: 34px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-}
-.input-file .file-address .text-button {
-  margin-left: 0;
-}
-
 /* ---------- What a re-check left open ---------- */
 .ws-choices {
   display: flex;

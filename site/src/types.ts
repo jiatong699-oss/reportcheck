@@ -1,3 +1,5 @@
+import type { Fill, OldFill } from './lib/printed';
+
 export type Exact = { numerator: string; denominator: string };
 export type Verdict = 'match' | 'mismatch' | 'unresolved';
 export type Ref = { column: string; equals: string };
@@ -165,9 +167,10 @@ export type Check = {
   /** The report file as it was added, when its text came from a reader (PDF, Word, a web page): a check made new for
    *  a later version reads it again, so what that version reads better reaches it. */
   reportFile?: { name: string; bytes: Uint8Array<ArrayBuffer> };
-  /** A printed web page's cut lines filled from the page at its address, or why they were not (memory of the reading,
-   *  not the page: its text is only what the report holds). */
-  reportFill?: { host: string; kind: 'filled' | 'unreachable' | 'mismatch'; count: number };
+  /** A printed web page's cut lines filled from the file itself and the page it came from, or why they were not
+   *  (memory of the reading and the page's address, not the page: its text is only what the report holds). Checks
+   *  saved before the file itself was looked at have the OldFill kind. */
+  reportFill?: Fill | OldFill;
   contract: Contract;
   result: Result;
   valueMatches?: Record<string, { row: number; column: string }[]>;

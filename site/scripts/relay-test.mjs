@@ -294,6 +294,36 @@ check(
   check('page: the site has a daily cap', (await status('https://news.example.org/a.html', capped, one, { ip: '10.0.0.1' })) === 429);
 }
 
+// The request that finds the web page a printed PDF came from: the model's web search, through the relay, charged to
+// the visitor with the searches it made.
+{
+  const find = await import('../src/lib/findpage.ts').catch(() => null);
+  const body = find ? JSON.parse(find.searchBody({ name: 'a.pdf', title: 'made-up title', lines: 'made-up lines' })) : null;
+  check('search: the page\'s search request passes', !!body && (await shapeProblem(body)) === null);
+  check(
+    'search: another search tool or a looser one is refused',
+    !!body &&
+      (await shapeProblem({ ...body, tools: [{ ...body.tools[0], max_uses: 20 }] })) === 'not_allowed' &&
+      (await shapeProblem({ ...body, tools: [...body.tools, { type: 'web_fetch_20250910', name: 'web_fetch' }] })) === 'not_allowed',
+  );
+  const searched = { ANTHROPIC_API_KEY: 'k', RC_RELAY: kv() };
+  const searching = async () =>
+    new Response(
+      JSON.stringify({ stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 500, server_tool_use: { web_search_requests: 2 } }, content: [] }),
+      { status: 200 },
+    );
+  if (body)
+    await worker.relay(
+      new Request('https://x/api/claude', { method: 'POST', body: JSON.stringify(body), headers: { 'cf-connecting-ip': '5.5.5.5' } }),
+      searched,
+      ctx,
+      searching,
+    );
+  await new Promise((r) => setTimeout(r, 10));
+  const spent = [...searched.RC_RELAY.m.entries()].filter(([k]) => k.startsWith('v$:')).map(([, v]) => Number(v));
+  check('search: each search counts against the visitor\'s share', spent.length === 1 && Math.abs(spent[0] - (3000 * 4e-6 + 500 * 20e-6 + 2 * 0.01)) < 1e-9);
+}
+
 const ok = results.every(([, v]) => v);
 console.log(ok ? 'RELAY_TEST_OK' : 'RELAY_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

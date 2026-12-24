@@ -3,6 +3,7 @@ import { useAgent } from '../agent';
 import { warmEngine } from '../engine/client';
 import { useLang, useT } from '../i18n';
 import { errorText } from '../lib/errors';
+import { pageSearch } from '../lib/claude';
 import { readDropped } from '../lib/materials';
 import { buildModel, type Model } from '../lib/model';
 import { sampleCheck, SAMPLES } from '../lib/store';
@@ -47,7 +48,7 @@ export function HomeView(p: Props) {
     if (!files?.length) return;
     setErr(null);
     try {
-      const mat = await readDropped(Array.from(files));
+      const mat = await readDropped(Array.from(files), { search: pageSearch(p.apiKey.trim()) });
       p.setMaterials({ ...mat, sampleId: undefined, base: undefined, rows: undefined });
       warmEngine();
       p.go('start');

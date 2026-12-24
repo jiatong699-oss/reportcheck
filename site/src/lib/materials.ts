@@ -10,7 +10,7 @@ import { htmlBytesToText, htmlTables } from './html';
 import { odsSheets, odtToText } from './odf';
 import { pdfToText } from './pdf';
 import { pptxToText } from './pptx';
-import { fetchPage, fillFromPage, type Fill } from './printed';
+import { fillPrinted, type Fill, type Look, type OldFill } from './printed';
 import { isClipped } from './pdftext';
 import { rtfToText } from './rtf';
 import { sniff, type Kind as SniffKind } from './sniff';
@@ -41,7 +41,7 @@ export type Materials = {
    *  checked against the data file the way a workbook's report sheet is checked against the other sheets. */
   reportBook?: { fileName: string; sheets: Sheet[]; sheet: number };
   /** A PDF of a printed web page whose cut lines were filled from the page at its address, or why they were not. */
-  reportFill?: Fill;
+  reportFill?: Fill | OldFill;
   /** The files as chosen, so the two can be swapped. Memory only. */
   reportFile?: File;
   dataFile?: File;
@@ -112,7 +112,8 @@ export function bookReport(fileName: string, sheets: Sheet[], sheet: number): Re
   };
 }
 
-export async function readReportFile(f: File): Promise<ReportFile> {
+/** A report file read for what it is. `look`: how to find the page a printed web page came from (fillPrinted). */
+export async function readReportFile(f: File, look?: Look): Promise<ReportFile> {
   if (f.size > 30 * 1024 * 1024) throw new Error('report_too_large');
   const bytes = new Uint8Array(await f.arrayBuffer());
   const kind = sniff(f.name, bytes);
@@ -132,8 +133,8 @@ export async function readReportFile(f: File): Promise<ReportFile> {
     case 'pdf': {
       const read = await pdfToText(bytes);
       text = read.text;
-      // A printed web page that lost the ends of its lines: they are filled from the page at the address it printed.
-      if (read.address && isClipped(text)) ({ text, fill: reportFill } = await fillFromPage(text, read.address, (a) => fetchPage(a)));
+      // A printed web page that lost the ends of its lines: they are filled from the file itself and the page it came from.
+      if (isClipped(text)) ({ text, fill: reportFill } = await fillPrinted(text, { name: f.name, address: read.address, site: read.site, title: read.title }, look));
       break;
     }
     case 'docx':
@@ -308,21 +309,21 @@ export function aloneTables(mat: Materials): BookTable[] {
 }
 
 /** The two files the other way round: the report file becomes the data and the data file the report. */
-export async function swapped(mat: Materials): Promise<Materials> {
+export async function swapped(mat: Materials, look?: Look): Promise<Materials> {
   if (!mat.reportFile || !mat.dataFile) return mat;
-  const report = await readReportFile(mat.dataFile);
+  const report = await readReportFile(mat.dataFile, look);
   return withData({ ...NO_FILES, ...report }, await readDataFile(mat.reportFile));
 }
 
 /** Files dropped together: documents are the report; of several tables, the largest file is the data and the next
  *  one, when no document came, the table to check. */
-export async function readDropped(files: File[]): Promise<Materials> {
+export async function readDropped(files: File[], look?: Look): Promise<Materials> {
   const kinds = await Promise.all(files.map(isDataFile));
   const docs = files.filter((_, i) => !kinds[i]);
   const tables = files.filter((_, i) => kinds[i]).sort((a, b) => b.size - a.size);
   let mat: Materials = NO_FILES;
   if (tables[0]) mat = withData(mat, await readDataFile(tables[0]));
   const report = docs[0] ?? tables[1];
-  if (report) mat = { ...mat, ...(await readReportFile(report)) };
+  if (report) mat = { ...mat, ...(await readReportFile(report, look)) };
   return mat;
 }

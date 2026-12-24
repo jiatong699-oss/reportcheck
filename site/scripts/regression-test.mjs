@@ -9,8 +9,9 @@ import { inWritten, writtenLiteral } from '../src/lib/num.ts';
 import { crashes, markFailed, markStopped, tracebackPlaces } from '../src/lib/enginelog.ts';
 import { ALONE_ROWS, columnRoles, isCorpus, keepRows, plainSummary, tablesText } from '../src/lib/corpus.ts';
 import { comparedIds, nearCut, OWN, outsideKind, ownCounts, ownStart, ownTable, quietIds, related, reportTables, reviewOrder, tableIds } from '../src/lib/owntables.ts';
-import { CLIPPED, isClipped, pdfPagesToText, printedAddress } from '../src/lib/pdftext.ts';
-import { fetchPage, fillCuts, fillFromPage, fillNote, pageFile, pageText, SAME_SHARE } from '../src/lib/printed.ts';
+import { CLIPPED, isClipped, pdfPagesToText, printedAddress, printedSite, printedTitle } from '../src/lib/pdftext.ts';
+import { CANDIDATES, fetchPage, fillCuts, fillNote, fillPrinted, pageText, SAME_SHARE } from '../src/lib/printed.ts';
+import { candidates, searchBody } from '../src/lib/findpage.ts';
 import { keptFile, renewedReport, renewedText } from '../src/lib/reread.ts';
 import { sheetTables } from '../src/startdata.ts';
 import { listedOf, OUTSIDE_KINDS, outsideApart, shownCounts, shownOf, stripCounts } from '../src/views/outside.ts';
@@ -623,7 +624,7 @@ same(
   [outsideNote('raw', 'zh'), outsideNote('cut', 'zh'), outsideShort('lastyear', 'zh')],
   [
     '报告里没有能算出它的数（分项、总数、占比或增速），这是报告给出的原始数，只能对照原始来源。',
-    '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处）；在开始页输入网页的网址，或放入另存的网页正文，重新核对就能核对。',
+    '用来核对它的数在打印网页时被截掉了（文中标 ⟨…⟩ 处），本文件和原网页都没能补回来。',
     '和上年的比较',
   ],
 );
@@ -669,23 +670,26 @@ const twice22 = pageText({
 });
 same('r22: words that differ between two places on the page leave the cut', fillCuts(pdf22, twice22).text.split(CLIPPED).length - 1, 1);
 const get22 = (bytes) => async (address) => ({ url: address, type: 'text/html; charset=utf-8', bytes });
-const ok22 = await fillFromPage(pdf22, 'https://stats.example.org/2026/bulletin.html', get22(html22(article22)));
-const bad22 = await fillFromPage(pdf22, 'https://stats.example.org/2026/bulletin.html', get22(html22('<p>另一份公报：全年粮食产量700.0万吨，比上年增长2.0%。年末耕地面积300.0万亩，比上年增加1.0万亩。</p>')));
-const down22 = await fillFromPage(pdf22, 'https://stats.example.org/2026/bulletin.html', async () => {
-  throw new Error('page_unreachable');
+const at22 = { name: 'bulletin.pdf', address: 'https://stats.example.org/2026/bulletin.html' };
+const ok22 = await fillPrinted(pdf22, at22, { get: get22(html22(article22)) });
+const bad22 = await fillPrinted(pdf22, at22, { get: get22(html22('<p>另一份公报：全年粮食产量700.0万吨，比上年增长2.0%。年末耕地面积300.0万亩，比上年增加1.0万亩。</p>')) });
+const down22 = await fillPrinted(pdf22, at22, {
+  get: async () => {
+    throw new Error('page_unreachable');
+  },
 });
 same(
   'r22: filled, or the cuts kept as they were with the reason',
-  [ok22.text === whole22, ok22.fill, bad22.text === pdf22, bad22.fill.kind, down22.text === pdf22, down22.fill.kind, isClipped(down22.text)],
-  [true, { host: 'stats.example.org', kind: 'filled', count: 2 }, true, 'mismatch', true, 'unreachable', true],
+  [ok22.text === whole22, ok22.fill, bad22.text === pdf22, bad22.fill.why, down22.text === pdf22, down22.fill.why, isClipped(down22.text)],
+  [true, { own: 0, page: 2, left: 0, host: 'stats.example.org', url: 'https://stats.example.org/2026/bulletin.html' }, true, 'mismatch', true, 'unreachable', true],
 );
 same(
   'r22: one line says what happened, naming the site read',
   [fillNote(ok22.fill, 'zh'), fillNote(down22.fill, 'zh'), fillNote(bad22.fill, 'zh')],
   [
-    '这份 PDF 是打印的网页，行尾被截掉了；已从原网页（stats.example.org）补全 2 处。',
-    '这份 PDF 是打印的网页，行尾被截掉了；原网页（stats.example.org）打不开，没有补全。',
-    '这份 PDF 是打印的网页，行尾被截掉了；已读取原网页（stats.example.org），但网页内容和 PDF 对不上，没有补全。',
+    '这份 PDF 是打印的网页，行尾被截掉了 2 处：从原网页（stats.example.org）补全 2 处。',
+    '这份 PDF 是打印的网页，行尾被截掉了 2 处，没有补全：原网页（stats.example.org）打不开。',
+    '这份 PDF 是打印的网页，行尾被截掉了 2 处，没有补全：读取了原网页（stats.example.org），但网页内容和 PDF 对不上。',
   ],
 );
 same(
@@ -726,17 +730,6 @@ same(
   ],
   [['/api/page?url=https%3A%2F%2Fstats.example.org%2Fa%20b.html', 'page'], 'https://stats.example.org/a%20b.html', 'page_unreachable', 'page_limit', 'page_address', 'page_unreachable', 'page_unreachable'],
 );
-const fallback22 = errorText('no_such_code', 'zh');
-check('r22: each of those errors has words', ['page_unreachable', 'page_limit', 'page_address', 'page_not_html', 'page_too_large'].every((c) => errorText(c, 'zh') !== fallback22));
-same(
-  'r22: a page read by its address is a file named by it',
-  [
-    pageFile({ url: 'https://stats.example.org/2026/bulletin.html', type: 'text/html', bytes: html22('') }).name,
-    pageFile({ url: 'https://stats.example.org/', type: 'text/html', bytes: html22('') }).name,
-    pageFile({ url: 'https://stats.example.org/notes', type: 'text/plain; charset=utf-8', bytes: new Uint8Array([97]) }).name,
-  ],
-  ['stats.example.org · bulletin.html', 'stats.example.org.html', 'stats.example.org · notes.txt'],
-);
 same(
   'r22: a page that holds its text again for small screens is read once; table rows and short lines may repeat',
   htmlToText(`${article22}<table><tr><td>项目</td><td>数值</td></tr></table><p>单位：亿元</p><div class="mobile pchide">${article22}<table><tr><td>项目</td><td>数值</td></tr></table><p>单位：亿元</p></div>`),
@@ -764,6 +757,154 @@ same(
     { report: whole22, reportFill: ok22.fill },
     { report: whole22, reportFill: ok22.fill },
   ],
+);
+
+// ---- round 23: the lost ends of a printed web page's lines are found without the person: first in the file itself
+// (a sentence it prints again in full elsewhere), then in the page it came from; without an address in the footer, a
+// web search by its title and first lines names candidates, each read and used only when it is the same document.
+// Made-up report and pages.
+const own23 =
+  [
+    '示例县农业发展报告',
+    '要点：全县粮食播种面积达到52.0万亩，比上年增加1.5万亩；粮食总产量26.0万吨，比上年增长3.0%。',
+    '一、粮食生产。全县粮食播种面积达到52.0万亩，比上年增加1.5万⟨…⟩',
+    '总产量26.0万吨，比上年增长3.0%。',
+    '二、畜牧生产。全年生猪出栏18.0万头，比上年增长2.0%；牛出栏1.2万⟨…⟩',
+    '羊出栏3.5万只。',
+  ].join('\n\n') + '\n';
+const half23 = own23.replace('增加1.5万⟨…⟩\n\n总产量', '增加1.5万亩；粮食总产量');
+const whole23 = half23.replace('牛出栏1.2万⟨…⟩\n\n羊出栏', '牛出栏1.2万头，比上年增长1.0%；羊出栏');
+const article23 = whole23
+  .trim()
+  .split('\n\n')
+  .map((p, i) => (i ? `<p>${p}</p>` : `<h1>${p}</h1>`))
+  .join('');
+const pages23 = {
+  'https://news.example.org/a.html': html22('<p>示例县召开秋收工作会议，部署粮食收购和仓储工作，要求各乡镇做好秋粮收购准备。会议还通报了今年以来的天气情况。</p>'),
+  'https://agri.example.gov/report.html': html22(article23),
+};
+const read23 = [];
+const get23 = async (address) => {
+  read23.push(address);
+  if (!pages23[address]) throw new Error('page_unreachable');
+  return { url: address, type: 'text/html', bytes: pages23[address] };
+};
+const asked23 = [];
+const search23 = (found) => async (q) => {
+  asked23.push(q);
+  return found;
+};
+const hints23 = { name: '农业报告.pdf', title: '示例县农业发展报告', site: 'agri.example.gov' };
+same('r23: a cut is filled from the place in the file that prints the same sentence in full', fillCuts(own23, own23, true), { text: half23, filled: 1, same: true });
+const both23 = await fillPrinted(own23, hints23, { get: get23, search: search23(['https://news.example.org/a.html', 'https://agri.example.gov/report.html']) });
+same(
+  'r23: without an address the page a search names is read, and another document among them is passed over',
+  [both23.text === whole23, both23.fill, read23.splice(0), asked23.splice(0).map((q) => [q.name, q.title, q.site, q.lines.includes('牛出栏1.2万'), q.lines.includes(CLIPPED)])],
+  [
+    true,
+    { own: 1, page: 1, left: 0, host: 'agri.example.gov', url: 'https://agri.example.gov/report.html' },
+    ['https://news.example.org/a.html', 'https://agri.example.gov/report.html'],
+    [['农业报告.pdf', '示例县农业发展报告', 'agri.example.gov', true, false]],
+  ],
+);
+same(
+  'r23: the line names the source of each fill',
+  [fillNote(both23.fill, 'zh'), fillNote((await fillPrinted(half23, hints23)).fill, 'zh')],
+  ['这份 PDF 是打印的网页，行尾被截掉了 2 处：从本文件补全 1 处，从原网页（agri.example.gov）补全 1 处。', '这份 PDF 是打印的网页，行尾被截掉了 1 处，没有补全：PDF 页脚没有完整网址，这次没能联网查找原网页。'],
+);
+const none23 = await fillPrinted(own23, hints23, { get: get23, search: search23(['https://news.example.org/a.html']) });
+const off23 = await fillPrinted(own23, hints23, {
+  get: get23,
+  search: async () => {
+    throw new Error('relay_unavailable');
+  },
+});
+same(
+  'r23: no page found, or no search possible: what the file gave is kept, and the line says why the rest is not filled',
+  [none23.text === half23, none23.fill, fillNote(none23.fill, 'zh'), off23.fill.why, fillNote(off23.fill, 'zh')],
+  [
+    true,
+    { own: 1, page: 0, left: 1, why: 'not_found' },
+    '这份 PDF 是打印的网页，行尾被截掉了 2 处：从本文件补全 1 处；其余 1 处没有补全：PDF 页脚没有完整网址，按标题和开头的文字也没有找到和它对得上的原网页。',
+    'no_search',
+    '这份 PDF 是打印的网页，行尾被截掉了 2 处：从本文件补全 1 处；其余 1 处没有补全：PDF 页脚没有完整网址，这次没能联网查找原网页。',
+  ],
+);
+read23.splice(0);
+const many23 = Array.from({ length: 6 }, (_, i) => `https://news.example.org/${i}.html`);
+await fillPrinted(own23, hints23, { get: get23, search: search23([...many23, 'https://agri.example.gov/report.html']) });
+same('r23: only the first few candidates are read', read23.splice(0), many23.slice(0, CANDIDATES));
+asked23.splice(0);
+const again23 = await fillPrinted(own23, hints23, { url: 'https://agri.example.gov/report.html', get: get23, search: search23([]) });
+same('r23: the page found before is read again without a search', [again23.text === whole23, asked23.length, read23.splice(0)], [true, 0, ['https://agri.example.gov/report.html']]);
+const guard23 = [
+  'A行：示例指标甲比上年增长2.0%，其中第一项⟨…⟩\n\n乙项3.0，丙项4.0。\n\nB行：示例指标甲比上年增长2.0%，其中第一项⟨…⟩\n\n乙项3.0，丙项4.0。\n',
+  'X：今年示例产量达到10.0万吨，比上年增加1.0万⟨…⟩\n\n总量继续提高。\n\n摘要一：今年示例产量达到10.0万吨，比上年增加1.0万吨，总量继续提高。\n\n摘要二：今年示例产量达到10.0万吨，比上年增加1.0万箱，总量继续提高。\n',
+  '比上年增长⟨…⟩\n\n全年合计。\n\n乙地比上年增长5%，全年合计。\n',
+  'C段：今年示例产量达到10.0万吨，比上年增加1.0万⟨…⟩\n\n总量继续提高。\n\n今年示例产量达到10.0万吨，比上年增加1.0万吨。\n\n总量继续提高。\n',
+];
+same(
+  'r23: the file fills nothing from a copy cut too, from copies that disagree, from a short phrase, or across a paragraph',
+  guard23.map((t) => fillCuts(t, t, true).filled),
+  [0, 0, 0, 0],
+);
+same(
+  'r23: the site and title a browser printed when the address is shortened',
+  [
+    printedSite([page([['2026/5/8 10:30 示例县农业发展报告', 800], ['正文一行', 700], ['https://agri.example.gov/2026/very-long-…/report.html 1/2', 20]])]),
+    printedTitle([page([['2026/5/8 10:30 示例县农业发展报告', 800], ['正文一行', 700], ['https://agri.example.gov/2026/very-long-…/report.html 1/2', 20]])]),
+    printedSite([page([['正文一行', 700], ['https://agri.exam…/report.html 1/2', 20]])]),
+  ],
+  ['agri.example.gov', '示例县农业发展报告', undefined],
+);
+const reply23 = [
+  { type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: '示例县农业发展报告' } },
+  {
+    type: 'web_search_tool_result',
+    tool_use_id: 's1',
+    content: [
+      { type: 'web_search_result', url: 'https://news.example.org/a.html', title: 'a' },
+      { type: 'web_search_result', url: 'https://agri.example.gov/report.html', title: 'b' },
+    ],
+  },
+  { type: 'text', text: 'https://agri.example.gov/report.html。\nhttps://mirror.example.net/r.html' },
+];
+same(
+  'r23: candidates are the model\'s picks first, then the search results, each once',
+  [candidates(reply23), candidates([{ type: 'web_search_tool_result', content: { type: 'web_search_tool_result_error', error_code: 'unavailable' } }]), candidates(null)],
+  [['https://agri.example.gov/report.html', 'https://mirror.example.net/r.html', 'https://news.example.org/a.html'], [], []],
+);
+// With dynamic filtering the search runs from code: the reply also has code execution blocks, the search blocks carry
+// the call that made them, and a failed search's content is one error object, not a list.
+const filtered23 = [
+  { type: 'server_tool_use', id: 'c1', name: 'code_execution', input: { code: 'results = web_search(query)' } },
+  { type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: '示例县农业发展报告' }, caller: { type: 'code_execution_20260120', tool_id: 'c1' } },
+  {
+    type: 'web_search_tool_result',
+    tool_use_id: 's1',
+    caller: { type: 'code_execution_20260120', tool_id: 'c1' },
+    content: [{ type: 'web_search_result', url: 'https://agri.example.gov/report.html', title: 'b', encrypted_content: 'x' }],
+  },
+  { type: 'server_tool_use', id: 's2', name: 'web_search', input: { query: '示例县' }, caller: { type: 'code_execution_20260120', tool_id: 'c1' } },
+  { type: 'web_search_tool_result', tool_use_id: 's2', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } },
+  { type: 'code_execution_tool_result', tool_use_id: 'c1', content: { type: 'code_execution_result', stdout: 'https://agri.example.gov/report.html', stderr: '', return_code: 0 } },
+  { type: 'text', text: '-' },
+];
+same('r23: a reply of the filtered search, with code blocks and a failed search, gives its results', candidates(filtered23), ['https://agri.example.gov/report.html']);
+const body23 = JSON.parse(searchBody({ ...hints23, lines: '示例' }));
+same(
+  'r23: the search request sends only what the PDF tells of its page, with the web search tool',
+  [JSON.parse(body23.messages[0].content), body23.tools.map((x) => [x.type, x.max_uses]), body23.output_config],
+  [{ name: '农业报告.pdf', title: '示例县农业发展报告', site: 'agri.example.gov', lines: '示例' }, [['web_search_20260209', 2]], { effort: 'low' }],
+);
+const urls23 = [];
+same(
+  'r23: a check made new reads the page its cuts were filled from before, and keeps more filled text',
+  [
+    await renewedReport({ report: whole23, reportFile: kept20, reportFill: both23.fill }, async (f, url) => (urls23.push(url), { reportText: half23, reportFill: none23.fill })),
+    urls23,
+  ],
+  [{ report: whole23, reportFill: both23.fill }, ['https://agri.example.gov/report.html']],
 );
 
 const ok = results.every(Boolean);

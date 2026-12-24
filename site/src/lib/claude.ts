@@ -4,6 +4,8 @@
 import { classify, errorCode, joinError } from './apierror';
 import { attempt, type Reply } from './attempt';
 import { errorText } from './errors';
+import { candidates, searchBody } from './findpage';
+import { type Search } from './printed';
 
 const PRICE_IN = 4; // USD per million input tokens, claude-opus-5-5
 const PRICE_OUT = 20;
@@ -72,7 +74,8 @@ async function once(body: string, key: string, signal: AbortSignal, tools = fals
       ? { input_tokens: data.usage.input_tokens, output_tokens: data.usage.output_tokens }
       : undefined;
   const stop = data?.stop_reason;
-  if (stop !== 'end_turn' && !(tools && stop === 'tool_use')) return { error: stop === 'refusal' ? 'refused' : 'incomplete', usage };
+  // A turn of the web search tool may pause after its searches; what it found is in the reply.
+  if (stop !== 'end_turn' && !(tools && (stop === 'tool_use' || stop === 'pause_turn'))) return { error: stop === 'refusal' ? 'refused' : 'incomplete', usage };
   const content = Array.isArray(data.content) ? data.content : [];
   if (tools) return content.length ? { answer: content, usage } : { error: 'incomplete', usage };
   const text = content
@@ -85,6 +88,18 @@ async function once(body: string, key: string, signal: AbortSignal, tools = fals
     return { error: 'invalid_json', usage };
   }
 }
+
+/** Looks for the page a printed PDF came from with the model's web search: with the visitor's key, otherwise through
+ *  the relay (its cost counts against the visitor's daily share). Throws when neither can be used. */
+export const pageSearch =
+  (key: string): Search =>
+  async (q) => {
+    if (!key && !(await relayAvailable())) throw new Error('relay_unavailable');
+    const r = await callWithTools(searchBody(q), key, SEARCH_MS);
+    if (r.error !== undefined) throw new Error(r.error);
+    return candidates(r.answer);
+  };
+const SEARCH_MS = 90000;
 
 export function claudeError(error: string, lang: 'en' | 'zh'): string {
   const code = errorCode(error);

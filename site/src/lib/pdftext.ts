@@ -77,6 +77,24 @@ export function printedAddress(pages: PdfItem[][]): string | undefined {
   return undefined;
 }
 
+/** The site of a printed web page whose footer address was shortened with an ellipsis, when its host is whole. */
+export function printedSite(pages: PdfItem[][]): string | undefined {
+  for (const page of pages)
+    for (const l of lines(page)) {
+      const m = PRINTED_FOOTER.test(l.text) ? /^https?:\/\/([^/\s…]+)\//.exec(l.text) : null;
+      if (m && !/\.\.\./.test(m[1])) return m[1];
+    }
+  return undefined;
+}
+
+/** The title a browser printed at the top of a web page, after the date and time. */
+export function printedTitle(pages: PdfItem[][]): string | undefined {
+  for (const page of pages)
+    // NFKC: a font may map a character to its radical form (⽰ for 示).
+    for (const l of lines(page)) if (PRINTED_HEADER.test(l.text)) return l.text.replace(PRINTED_HEADER, '').normalize('NFKC').trim() || undefined;
+  return undefined;
+}
+
 /** One string for the whole document: paragraphs separated by a blank line, as the report reader expects. */
 export function pdfPagesToText(pages: PdfItem[][]): string {
   const paragraphs: string[] = [];

@@ -290,6 +290,33 @@ export function bookReason(
       ),
       detail: null,
     };
+  if (code === 'book_own_rounding' && work?.boundary) {
+    const b = work.boundary;
+    const steps = !b.step
+      ? ['', '']
+      : b.how === 'half_even'
+        ? [` (rounding first to ${b.step}, then half to even, gives ${b.reported})`, `（先保留到 ${b.step}，再按“四舍六入五成双”取一位，就是 ${b.reported}）`]
+        : [` (rounding first to ${b.step}, then half up, gives ${b.reported})`, `（先保留到 ${b.step}，再四舍五入取一位，就是 ${b.reported}）`];
+    return {
+      short: L(lang, 'Off only in rounding', '差在取整'),
+      headline: L(
+        lang,
+        `Worked out from the report’s numbers it is ${b.value}, which rounds to ${b.rounded}; the report writes ${b.reported}. They differ only in the last place, right at the edge between two roundings${steps[0]}, so there is no verdict.`,
+        `按报告里的数算出 ${b.value}，四舍五入应写 ${b.rounded}，报告写 ${b.reported}，只差末位，正好在取整的边界上${steps[1]}，所以不下结论。`,
+      ),
+      detail: null,
+    };
+  }
+  if (code === 'book_own_unclear' && work?.near)
+    return {
+      short: L(lang, 'Basis may differ', '口径可能不同'),
+      headline: L(
+        lang,
+        `Worked out from the report’s numbers it is ${work.near.value}; the report writes ${work.near.reported}. They are within one unit of the last place, a little more than rounding explains; the report’s numbers are rounded and may rest on another basis (the year’s end or the average, say), so there is no verdict.`,
+        `按报告里的数算出 ${work.near.value}，报告写 ${work.near.reported}，相差不到末位一个单位，比取整能解释的多一点。这些数是取整后的，口径也可能不同（例如用年末数还是平均数），所以不下结论。`,
+      ),
+      detail: null,
+    };
   if (code === 'book_own_unclear')
     return {
       short: L(lang, 'Basis may differ', '口径可能不同'),

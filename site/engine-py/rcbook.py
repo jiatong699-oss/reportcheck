@@ -217,6 +217,34 @@ def _half_step(literal):
     return Fraction(1, 2 * 10 ** len((m.group(1) if m else None) or ''))
 
 
+# How far past the edge of the reported number's rounding a calculation may be and still be on that edge, in units of
+# the reported number's last place (the rounding of the numbers it uses allowed for first).
+BOUNDARY = Fraction(1, 10)
+
+
+def _round(value, step, even=False):
+    """value rounded to a multiple of step: half away from zero, or half to even."""
+    n = abs(value) / step
+    whole = int(n)
+    rest = n - whole
+    if rest > Fraction(1, 2) or (rest == Fraction(1, 2) and (not even or whole % 2)):
+        whole += 1
+    return (whole if value >= 0 else -whole) * step
+
+
+def _written(literal, value, parsed, more):
+    """value written the way literal writes its number, with `more` places beyond it: '17.8%' and 0.178542 → '17.854%'."""
+    m = re.search(r'\d[\d,]*(?:\.(\d+))?', literal)
+    if not m:
+        return literal
+    places = len(m.group(1) or '') + more
+    shown = _round(abs(value) / parsed['factor'], Fraction(1, 10**places))
+    whole = int(shown)
+    text = f'{whole}.{int((shown - whole) * 10**places):0{places}d}' if places else f'{whole}'
+    sign = '-' if value < 0 and '-' not in literal[: m.start()] else ''
+    return literal[: m.start()] + sign + text + literal[m.end() :]
+
+
 MAX_PAIR_ROWS = 5000
 MAX_PLACES = 6  # candidates listed for where a difference or a number may come from
 PAIR_COLUMN_ROWS = 200
@@ -866,11 +894,20 @@ class BookEnv:
             out['book'] = {**out['book'], 'clipped': True, 'gap': self.gap(cid, out['book'], value)}
             out.update(precision=precision, warnings=warnings, reason_code='book_own_unclear')
             return out
+        boundary = self.on_boundary(compared, parsed, out['book'], claim['literal']) if self.own else None
+        if boundary:
+            # The calculation lands on the edge between two roundings of the last place the report writes, and the
+            # report took the other side (as rounding in two steps does). Neither a match nor a mismatch.
+            out['book'] = {**out['book'], 'boundary': boundary}
+            out.update(precision=precision, warnings=warnings, reason_code='book_own_rounding')
+            return out
         if self.own and self.ambiguous(out['book']) and not self.rate_of_change(cid, out['book']):
             # An official report checked against itself: a reading through a ratio, a rate or a conversion may use
             # another basis (a population at the end of the year or on average, a rounded share). A difference there is
-            # more likely the reading than the report, so no verdict.
-            out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value)}
+            # more likely the reading than the report, so no verdict. Within one unit of the last place it is not far:
+            # the calculated value is given instead.
+            near = self.near(compared, parsed, out['book'], claim['literal'])
+            out['book'] = {**out['book'], 'gap': self.gap(cid, out['book'], value), **({'near': near} if near else {})}
             out.update(precision=precision, warnings=warnings, reason_code='book_own_unclear')
             return out
         # Before a mismatch: does a known difference of convention explain it? Each is named; none is a match.
@@ -952,6 +989,32 @@ class BookEnv:
             out.update(change=c['literal'], direction=m.group(1), start=exact(guard(begin)), average=exact(guard((begin + end) / 2)))
             return out
         return out
+
+    def on_boundary(self, compared, parsed, book, literal):
+        """A calculation over the report's own numbers that differs from the reported number by one unit of its last
+        place, only at the edge between two roundings: the rounding of the numbers it uses allowed for, it is past the
+        edge of the reported number's rounding by at most BOUNDARY of that unit. The numbers to say so, written as the
+        report writes the number: the calculated value, the value rounded half up, and, when rounding in two steps
+        (first to one more place) gives the reported number, that step and how it rounds. None otherwise."""
+        q, reported, room = parsed['q'], parsed['value'], self.own_room(book)
+        if not q or room is None:
+            return None
+        past = abs(compared - reported) - q / 2 - room
+        rounded = _round(compared, q)
+        if not 0 < past <= q * BOUNDARY or abs(rounded - reported) != q:
+            return None
+        step = _round(compared, q / 10)
+        how = next((name for name, even in (('half_up', False), ('half_even', True)) if _round(step, q, even) == reported), None)
+        out = {'value': _written(literal, compared, parsed, 2), 'rounded': _written(literal, rounded, parsed, 0), 'reported': literal}
+        return {**out, 'step': _written(literal, step, parsed, 1), 'how': how} if how else out
+
+    def near(self, compared, parsed, book, literal):
+        """A calculation over the report's own numbers that is off by no more than one unit of the reported number's
+        last place beyond what rounding allows: the calculated value, written as the report writes the number."""
+        q, room = parsed['q'], self.own_room(book) or Fraction(0)
+        if not q or abs(compared - parsed['value']) - q / 2 - room > q:
+            return None
+        return {'value': _written(literal, compared, parsed, 2), 'reported': literal}
 
     def own_room(self, book):
         """How far a calculation over the report's own numbers may be from exact because each of them is rounded as

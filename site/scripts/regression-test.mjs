@@ -907,6 +907,32 @@ same(
   [{ report: whole23, reportFill: both23.fill }, ['https://agri.example.gov/report.html']],
 );
 
+// ---- round 24: a share worked out from a report's own numbers that lands on the edge between two roundings of its
+// last place says so, with the numbers the program worked out (made-up figures); "more likely the reading" is said only
+// of a number far off.
+const edge24 = { value: '17.854%', rounded: '17.9%', reported: '17.8%', step: '17.85%', how: 'half_even' };
+same(
+  'r24: a number on the edge of rounding: its own label, and a sentence with the numbers',
+  [bookReason('book_own_rounding', { boundary: edge24 }, 'zh'), bookReason('book_own_rounding', { boundary: { ...edge24, step: undefined, how: undefined } }, 'zh')?.headline],
+  [
+    {
+      short: '差在取整',
+      headline: '按报告里的数算出 17.854%，四舍五入应写 17.9%，报告写 17.8%，只差末位，正好在取整的边界上（先保留到 17.85%，再按“四舍六入五成双”取一位，就是 17.8%），所以不下结论。',
+      detail: null,
+    },
+    '按报告里的数算出 17.854%，四舍五入应写 17.9%，报告写 17.8%，只差末位，正好在取整的边界上，所以不下结论。',
+  ],
+);
+same(
+  'r24: within a unit the value is given; only far off is the reading more likely wrong',
+  [
+    bookReason('book_own_unclear', { near: { value: '17.875%', reported: '17.8%' } }, 'zh')?.headline,
+    bookReason('book_own_unclear', { near: { value: '17.875%', reported: '17.8%' } }, 'zh')?.headline.includes('更可能是读法不对'),
+    bookReason('book_own_unclear', {}, 'zh')?.headline.includes('更可能是读法不对'),
+  ],
+  ['按报告里的数算出 17.875%，报告写 17.8%，相差不到末位一个单位，比取整能解释的多一点。这些数是取整后的，口径也可能不同（例如用年末数还是平均数），所以不下结论。', false, true],
+);
+
 const ok = results.every(Boolean);
 console.log(ok ? 'REGRESSION_TEST_OK' : 'REGRESSION_TEST_FAIL', results.length);
 process.exit(ok ? 0 : 1);

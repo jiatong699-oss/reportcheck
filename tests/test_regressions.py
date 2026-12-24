@@ -1177,3 +1177,43 @@ class Round22(TestCase):
             calls, found = self.run_book(text, ['4.7%'], self.level_only('4.7%', '80.0万', '1640.0万'))
             self.assertEqual(calls, 1, text)
             self.assertFalse(found['4.7%']['book'].get('by_program'), text)
+
+
+class Round23(TestCase):
+    """A share worked out from the report's own numbers (made-up figures) that lands on the edge between two roundings
+    of its last place gets a reason of its own with the numbers, not the general one; a share a little further off is
+    given its calculated value; only one far off keeps the general reason."""
+
+    run_book = Round19.run_book
+    MISSING = Round19.MISSING
+
+    def share(self, part, literal):
+        text = (
+            '全国共有连锁门店2400.0万个。\n\n'
+            f'按区域分，东部地区连锁门店1200.0万个，占50.0%；北部地区{part}万个，占{literal}；西部地区600.0万个，占25.0%。\n'
+        )
+        calls, found = self.run_book(text, ['50.0%', literal, '25.0%'], lambda x, ids: self.MISSING)
+        self.assertEqual([found[x]['verdict'] for x in ('50.0%', '25.0%')], ['match', 'match'])
+        return found[literal]
+
+    def test_r23_a_share_on_the_edge_of_rounding_says_so_with_its_numbers(self):
+        # 428.5 / 2400.0 = 17.854%: half up 17.9%, the report 17.8% (17.85% first, then half to even).
+        f = self.share('428.5', '17.8%')
+        self.assertEqual((f['verdict'], f['reason_code']), ('unresolved', 'book_own_rounding'))
+        self.assertEqual(
+            f['book']['boundary'], {'value': '17.854%', 'rounded': '17.9%', 'reported': '17.8%', 'step': '17.85%', 'how': 'half_even'}
+        )
+
+    def test_r23_the_other_side_of_the_edge_rounded_half_up_in_two_steps(self):
+        # 428.3 / 2400.0 = 17.846%: half up 17.8%, the report 17.9% (17.85% first, then half up).
+        f = self.share('428.3', '17.9%')
+        self.assertEqual((f['verdict'], f['reason_code']), ('unresolved', 'book_own_rounding'))
+        self.assertEqual((f['book']['boundary']['value'], f['book']['boundary']['how']), ('17.846%', 'half_up'))
+
+    def test_r23_off_by_less_than_a_unit_gives_the_value_far_off_keeps_the_general_reason(self):
+        # 429.0 / 2400.0 = 17.875%: past the edge, within one unit of 17.8%.
+        near = self.share('429.0', '17.8%')
+        self.assertEqual((near['reason_code'], near['book'].get('near')), ('book_own_unclear', {'value': '17.875%', 'reported': '17.8%'}))
+        # 408.0 / 2400.0 = 17.0%, written 17.8%: far off.
+        far = self.share('408.0', '17.8%')
+        self.assertEqual((far['reason_code'], 'near' in far['book'], 'boundary' in far['book']), ('book_own_unclear', False, False))

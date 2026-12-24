@@ -104,6 +104,12 @@ export type BookWork = {
   range?: { low: Exact; high: Exact; coarse?: string };
   /** A line a printed page cut off lies between the number and what the reading uses. */
   clipped?: boolean;
+  /** A calculation over the report's own numbers on the edge between two roundings of the last place, written as the
+   *  report writes the number: the value, the value rounded half up, and rounding in two steps when that gives the
+   *  reported number. */
+  boundary?: { value: string; rounded: string; reported: string; step?: string; how?: 'half_up' | 'half_even' };
+  /** A calculation over the report's own numbers off by no more than one unit of the last place beyond rounding. */
+  near?: { value: string; reported: string };
   /** The share or rate of the number's sentence that was worked out from it and agrees. */
   relation?: { literal: string; reading: string };
   /** A share the program read as its level over the total the report states earlier for the same measure. */
